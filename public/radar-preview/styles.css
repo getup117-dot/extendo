@@ -569,3 +569,9 @@ body.radar-open .share-fab{display:none}
 .share-card.is-on .share-active{background:#fff;border-color:#fff;color:#c62828}
 .leaflet-tooltip.me-only-tip{background:#fff;color:#1a5fb4;border:1px solid #b9d3f5;border-radius:10px;padding:3px 8px;font-size:11px;font-weight:800;box-shadow:0 1px 4px #0002}
 .leaflet-tooltip.me-only-tip:before{border-top-color:#b9d3f5}
+/* 確認ポップアップ：やめる＝安心の緑、共有＝危険の赤（2026-12-02） */
+.share-ask .share-safe{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;background:#1b7a52;color:#fff;font-size:16px;border:0}
+.share-ask .share-safe svg{width:20px;height:20px}
+.share-ask .share-go{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;background:#d32f2f;color:#fff;border:0;font-size:14px}
+.share-ask .share-go svg{width:17px;height:17px;color:#fff}
+.share-times input:checked+span{background:#fdecec;color:#c62828;border-color:#e53935}
