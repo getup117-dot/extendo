@@ -1,4 +1,4 @@
--- Beybe Radar：フリバスペース（スタジアムがあって遊べる場所）（2026-12-02）
+-- Beybe Radar：フリバスペース（スタジアムがあって遊べる場所）（2026-12-02、本番DBに実行済み）
 -- 人とは切り離した「場所」の情報。見るのは誰でも、登録・更新はニックネーム登録した人。登録者は画面に出さない。
 -- 状態：遊べる(open)／休止中(paused、いつまで・理由は任意)／なくなった(gone、1人の登録で「過去にあった場所」へ)。
 -- 「情報を直す」で保存すると最終確認日(confirmed_at)が今日になる（内容を変えなくても）。
@@ -24,9 +24,15 @@ drop policy if exists "bspots_read" on public.battle_spots;
 create policy "bspots_read" on public.battle_spots for select to anon, authenticated
   using (not public.is_hidden('battle_spot', id::text));
 drop policy if exists "bspots_insert" on public.battle_spots;
+-- 1日10件までの上限。登録者の列は利用者に見せないので、数えるのは関数（security definer）で行う
+create or replace function public.bspot_recent_count() returns int
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.battle_spots where created_by = auth.uid() and created_at > now() - interval '1 day'
+$$;
+revoke all on function public.bspot_recent_count() from public;
+grant execute on function public.bspot_recent_count() to authenticated;
 create policy "bspots_insert" on public.battle_spots for insert to authenticated
-  with check (created_by = auth.uid()
-    and (select count(*) from public.battle_spots s where s.created_by = auth.uid() and s.created_at > now() - interval '1 day') < 10);
+  with check (created_by = auth.uid() and public.bspot_recent_count() < 10);
 drop policy if exists "bspots_update" on public.battle_spots;
 create policy "bspots_update" on public.battle_spots for update to authenticated using (true) with check (true);
 drop policy if exists "bspots_delete" on public.battle_spots;
@@ -35,7 +41,7 @@ create policy "bspots_delete" on public.battle_spots for delete to authenticated
 -- 登録者（created_by）は読めないように列ごとに許可
 revoke all on public.battle_spots from anon, authenticated;
 grant select (id, name, lat, lng, equipment, paid, price_note, status, paused_until, status_note, created_at, confirmed_at, updated_at) on public.battle_spots to anon, authenticated;
-grant insert (name, lat, lng, equipment, paid, price_note) on public.battle_spots to authenticated;
+grant insert (name, lat, lng, equipment, paid, price_note, status, paused_until, status_note) on public.battle_spots to authenticated;
 grant update (name, equipment, paid, price_note, status, paused_until, status_note) on public.battle_spots to authenticated;
 grant delete on public.battle_spots to authenticated;
 
