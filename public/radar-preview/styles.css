@@ -567,3 +567,5 @@ body.radar-open .share-fab{display:none}
 .share-card.is-on{background:#d32f2f;border-color:#d32f2f}.share-card.is-on .danger-title,.share-card.is-on .sw-state{color:#fff}
 .share-card.is-on .sw-track{background:#fff}.share-card.is-on .sw-label{color:#c62828}.share-card.is-on .sw-knob{background:#d32f2f}
 .share-card.is-on .share-active{background:#fff;border-color:#fff;color:#c62828}
+.leaflet-tooltip.me-only-tip{background:#fff;color:#1a5fb4;border:1px solid #b9d3f5;border-radius:10px;padding:3px 8px;font-size:11px;font-weight:800;box-shadow:0 1px 4px #0002}
+.leaflet-tooltip.me-only-tip:before{border-top-color:#b9d3f5}

@@ -320,9 +320,9 @@
   function goMyLocation(){
     if(!navigator.geolocation||!window.isSecureContext){notify('この開き方では現在地を使えません');return;}
     navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!state.mapReady)return;
-      if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);}
+      if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);state.meDot.bindTooltip('自分にだけ表示',{permanent:true,direction:'top',offset:[0,-10],className:'me-only-tip'});}
       else{state.meDot.setLatLng(ll);state.meHalo.setLatLng(ll).setRadius(p.coords.accuracy||30);}
-      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});},
+      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この現在地はあなたにだけ見えています。みんなには共有されません');},
       ()=>notify('現在地を取得できません。位置情報の許可を確認してください'),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
   }
   function hideRadar(){$('radarResult').hidden=true;document.body.classList.remove('radar-open');}
