@@ -454,11 +454,12 @@
     (show('areas')?spots:[]).forEach(sp=>{
       const mine=sp.users.includes(selfId()),label=`たまり場：${sp.name}（常連${sp.users.length}人）`,faces=sp.users.slice().sort((a,b)=>(b===selfId())-(a===selfId())).slice(0,sp.users.length>6?5:6),more=sp.users.length-faces.length;
             const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
+      const planned=spotVisits(sp).length>0||activeEvents().some(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
       // 人数ごとの重ね方（中心からのずれ）と吹き出しの大きさ。人数が増えるほど吹き出しも大きくなる
       const n=faces.length+(more?1:0),PILE={1:[[0,0]],2:[[-12,0],[12,0]],3:[[-24,0],[0,0],[24,0]],4:[[-12,-11],[12,-11],[-12,11],[12,11]],5:[[-24,-11],[0,-11],[24,-11],[-12,11],[12,11]],6:[[-24,-11],[0,-11],[24,-11],[-24,11],[0,11],[24,11]]}[n],BOX={1:[60,54],2:[80,56],3:[104,56],4:[82,76],5:[106,78],6:[106,78]}[n];
       const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${BOX[0]/2+PILE[k][0]-17}px;top:${BOX[1]/2+PILE[k][1]-17}px;z-index:${10+k}">${avatarChip(id)}</span>`).join('')+(more?`<span class="spot-slot" style="left:${BOX[0]/2+PILE[5][0]-17}px;top:${BOX[1]/2+PILE[5][1]-17}px;z-index:16"><span class="spot-face spot-plus">+${more}</span></span>`:'');
       const w=BOX[0]+12,hh=(going?22:0)+BOX[1]+22;
-      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${mine?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
+      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${planned?'':' is-quiet'}${mine?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
       labelMarker(m,label);
       const open=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:sp.lat,lng:sp.lng,name:sp.name},false);return;}state.popByKey[sp.key]=spotPop(sp);showInfo(state.popByKey[sp.key],sp.lat,sp.lng,sp.key);};
       state.popByKey[sp.key]=spotPop(sp);m.on('click',open);state.markers.push(m);
