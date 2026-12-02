@@ -460,6 +460,7 @@
     else if(st==='gone')h+=`<div class="bspot-status is-gone">過去にあった場所（なくなった）</div>`;
     else if(b.status==='paused')h+=`<div class="bspot-status">休止は${mdText(b.paused_until)}まで。再開しているかも（未確認）</div>`;
     h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${EQUIP[b.equipment]||''}</span><span class="bspot-tag${b.paid?' is-paidtag':''}">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
+    if(b.memo)h+=`<div class="bspot-memo">${esc(b.memo)}</div>`;
     if(b.confirmed_at)h+=`<div class="popup-muted">最終確認：${daysAgo(b.confirmed_at)}</div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
     h+=`<div class="bspot-actions">${b.url&&SAFE_URL.test(b.url)?`<a class="tiny-btn bspot-site" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`:''}<button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
@@ -474,7 +475,7 @@
     $('bspotName').value=b.name&&!/^(地図で選んだ場所|現在地|選んだ場所)$/.test(b.name)?b.name:'';
     document.querySelector(`input[name="bspotEquip"][value="${b.equipment||'stadium'}"]`).checked=true;
     document.querySelector(`input[name="bspotPaid"][value="${b.paid?'paid':'free'}"]`).checked=true;
-    $('bspotNote').value=b.price_note||'';$('bspotUrl').value=b.url||'';$('bspotNoteField').hidden=!b.paid;
+    $('bspotNote').value=b.price_note||'';$('bspotUrl').value=b.url||'';$('bspotMemo').value=b.memo||'';$('bspotNoteField').hidden=!b.paid;
     {const stv=b.status||'open';document.querySelector(`input[name="bspotStatus"][value="${stv}"]`).checked=true;$('bspotStatusField').hidden=!b.id;$('bspotPauseFields').hidden=stv!=='paused';$('bspotUntil').value=b.paused_until||'';$('bspotReason').value=b.status==='paused'?(b.status_note||''):'';$('bspotSame').hidden=!b.id;}
     $('bspotDialogTitle').textContent=b.id?'フリバスペースの情報を直す':'フリバスペースを登録';$('bspotSave').textContent=b.id?'保存する':'登録する';
     closePlace();openModal('bspot');
@@ -485,8 +486,9 @@
     if(!name)throw Error('場所の名前を入れてください');if(name.length>60||note.length>40)throw Error('入力できる文字数を超えています');
     const status=d.id?(document.querySelector('input[name="bspotStatus"]:checked')?.value||'open'):'open',until=status==='paused'?($('bspotUntil').value||null):null,reason=status==='paused'?clean($('bspotReason').value):'';
     if(reason.length>40)throw Error('理由は40文字までです');
+    const memo=clean($('bspotMemo').value);if(memo.length>60)throw Error('メモは60文字までです');
     const url=clean($('bspotUrl').value);if(url&&(!SAFE_URL.test(url)||url.length>300))throw Error('公式サイトは https:// から始まるアドレスを入れてください');
-    const rec={name,equipment,paid,price_note:note,status,paused_until:until,status_note:reason,url};
+    const rec={name,equipment,paid,price_note:note,status,paused_until:until,status_note:reason,url,memo};
     const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng});
     const {error}=await q;if(error)throw Error('登録できませんでした');
     closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?(status==='gone'?'過去にあった場所に移しました':'情報を直しました'):'フリバスペースを登録しました');
@@ -1427,7 +1429,7 @@
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
     state.traces=[]; // 気配は廃止（2026-12-02）。共有を止めたら何も残さない
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
-    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at,url').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
+    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at,url,memo').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
   }
   function noticeRequests(){

@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://basemaps.cartocdn.com">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=202612030140u">
+<link rel="stylesheet" href="styles.css?v=202612030150m">
 </head>
 <body>
 <header class="header">
@@ -160,6 +160,7 @@
     <div class="field"><span class="field-label">設備</span><div class="mode-switch" role="radiogroup"><label><input type="radio" name="bspotEquip" value="fixture"><span>公式什器あり</span></label><label><input type="radio" name="bspotEquip" value="stadium" checked><span>スタジアムのみ</span></label></div></div>
     <div class="field"><span class="field-label">料金</span><div class="mode-switch" role="radiogroup"><label><input type="radio" name="bspotPaid" value="free" checked><span>無料</span></label><label><input type="radio" name="bspotPaid" value="paid"><span>有料</span></label></div></div>
     <div class="field" id="bspotNoteField" hidden><label for="bspotNote">料金のひとこと（任意）</label><input autocomplete="off" id="bspotNote" maxlength="40" placeholder="例：1時間500円、ワンドリンク制"></div>
+    <div class="field"><label for="bspotMemo">ひとことメモ（任意）</label><input autocomplete="off" id="bspotMemo" maxlength="60" placeholder="例：スタジアム2台、店員さんに声をかけて利用"></div>
     <div class="field"><label for="bspotUrl">公式サイト（任意・お店の場合）</label><input autocomplete="off" id="bspotUrl" type="url" inputmode="url" maxlength="300" placeholder="https://"></div>
     <div class="field" id="bspotStatusField" hidden><span class="field-label">いまの状態</span><div class="mode-switch three" role="radiogroup"><label><input type="radio" name="bspotStatus" value="open" checked><span>遊べる</span></label><label><input type="radio" name="bspotStatus" value="paused"><span>休止中</span></label><label><input type="radio" name="bspotStatus" value="gone"><span>なくなった</span></label></div></div>
     <div id="bspotPauseFields" hidden><div class="grid2"><div class="field"><label for="bspotUntil">いつまで（任意）</label><input id="bspotUntil" type="date"></div><div class="field"><label for="bspotReason">理由（任意）</label><input id="bspotReason" maxlength="40" autocomplete="off" placeholder="例：クリスマス催事"></div></div></div>
@@ -172,5 +173,5 @@
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="core.js?v=202612022340p"></script>
-<script src="app.js?v=202612030140u"></script>
+<script src="app.js?v=202612030150m"></script>
 </body></html>
