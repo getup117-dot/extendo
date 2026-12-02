@@ -454,7 +454,7 @@
   function bspotPop(b){
     const near=spotList().filter(sp=>meters(sp,b)<300);
     const st=bstatus(b);
-    let h=`<div class="bspot-kicker">🏟 フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
+    let h=`<div class="bspot-kicker">フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
     if(st==='paused')h+=`<div class="bspot-status is-paused">休止中${b.paused_until?`（〜${mdText(b.paused_until)}）`:''}${b.status_note?`　${esc(b.status_note)}`:''}</div>`;
     else if(st==='gone')h+=`<div class="bspot-status is-gone">過去にあった場所（なくなった）</div>`;
     else if(b.status==='paused')h+=`<div class="bspot-status">休止は${mdText(b.paused_until)}まで。再開しているかも（未確認）</div>`;
