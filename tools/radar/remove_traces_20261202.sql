@@ -1,7 +1,7 @@
--- Beybe Radar：気配（traces）の廃止 2026-12-02
--- 位置共有をやめたら何も残さないため、記録の仕組みと過去の記録を消す。
+-- Beybe Radar：気配（traces）の廃止 2026-12-02（実行済み）
+-- 新しい記録を止め、管理者（しょうたエクステンド）以外の過去の記録を消した。
 drop trigger if exists positions_log_trace on public.positions;
 drop function if exists public.log_trace();
-drop table if exists public.traces;
--- 共有が終わった（期限切れ・5分以上更新なし）位置の行も消す
+delete from public.traces where user_id <> '8df0a8bd-f414-4375-92b3-4bb5efdde9e6';
+-- 共有が終わった（期限切れ・更新なし）位置の行も消す
 delete from public.positions where expires_at < now() or (kind = 'live' and updated_at < now() - interval '10 minutes');
