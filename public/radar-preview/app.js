@@ -322,7 +322,7 @@
     navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!state.mapReady)return;
       if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);state.meDot.bindTooltip('自分にだけ表示',{permanent:true,direction:'top',offset:[0,-10],className:'me-only-tip'});}
       else{state.meDot.setLatLng(ll);state.meHalo.setLatLng(ll).setRadius(p.coords.accuracy||30);}
-      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この現在地はあなたにだけ見えています。みんなには共有されません');},
+      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この青い点はあなたの画面にだけ表示されます。サーバーには送られず、ほかの人には見えません');},
       ()=>notify('現在地を取得できません。位置情報の許可を確認してください'),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
   }
   function hideRadar(){$('radarResult').hidden=true;document.body.classList.remove('radar-open');}
@@ -1423,7 +1423,7 @@
       if(state.user)qs.push(client.from('power_slots').select('*').gte('day',new Date(Date.now()+9*3600e3-864e5).toISOString().slice(0,10)),client.rpc('my_power_results'));
       const pr=await Promise.all(qs);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.powerReady=state.extras&&!pr[0].error;
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
-    {const tr=await client.from('traces').select('user_id,lat,lng,seen_at').gt('seen_at',new Date(Date.now()-7*864e5).toISOString()).order('seen_at',{ascending:false}).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.traces=tr.error?[]:(tr.data||[]);}
+    state.traces=[]; // 気配は廃止（2026-12-02）。共有を止めたら何も残さない
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
     {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
