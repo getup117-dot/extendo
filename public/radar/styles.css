@@ -464,3 +464,60 @@ body.radar-open .mapfloat{display:none}
 .spot-pin{background:rgba(255,122,26,.62);box-shadow:0 4px 12px #0002;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}.spot-pin::after{border-top-color:rgba(255,122,26,.62)}
 .spot-pin.is-quiet{background:rgba(122,92,255,.55)}.spot-pin.is-quiet::after{border-top-color:rgba(122,92,255,.55)}
 .spot-pin.is-mine{box-shadow:0 0 0 3px #152a34,0 4px 12px #0002}
+/* フリバスペース（2026-12-02） */
+.bspot-key{display:inline-block;width:14px;height:14px;border-radius:4px;background:#0f8f6e;box-shadow:inset 0 0 0 3px #0f8f6e,inset 0 0 0 5px #fff}
+.bspot-free{font-size:13px}.bspot-free.active{background:#0f8f6e;color:#fff}
+.bspot-hit{display:flex;align-items:flex-end;justify-content:center}
+.bspot-pin{position:relative;display:block;width:34px;height:40px}
+.bspot-pin .battle-pin{position:absolute;left:2px;top:0}
+.bspot-pin.is-fixture .battle-pin{background:#f2c200;box-shadow:0 0 0 1px #6b5200,0 3px 7px #12273040}
+.bspot-star{position:absolute;left:-8px;top:-8px;font-style:normal;font-size:13px;color:#f2a900;background:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;box-shadow:0 1px 3px #0003}
+.bspot-yen{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#152a34;border:2px solid #fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
+.bspot-kicker{font-size:12px;font-weight:900;color:#0f8f6e;margin-bottom:2px}
+.bspot-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.bspot-tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e8f5f0;color:#0f6e55}
+.bspot-tag.is-fixture{background:#fff3cc;color:#7a5600}
+.bspot-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.spot-faces-inline{display:inline-flex}.spot-faces-inline .spot-face{width:24px;height:24px;font-size:11px;margin-left:-6px}.spot-faces-inline .spot-face:first-child{margin-left:0}
+.bspot-btn{background:#e8f5f0;color:#0f6e55;border:1.5px solid #0f8f6e}
+/* 出没予定：主催者のアイコンを入れたピン */
+.event-hit{display:flex;justify-content:center;align-items:flex-end}
+.event-pin{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#ff9238;border:2px solid #fff;box-shadow:0 0 0 1px #643619,0 3px 7px #12273040;margin-bottom:8px}
+.event-face{transform:rotate(45deg);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#7a5cff;color:#fff;font-weight:900;font-size:12px;overflow:hidden;position:relative}
+.leaflet-container .event-face img,.event-face img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;border-radius:50%}
+/* フリバスペース探しボタン（右の丸ボタン）とモード表示 */
+.bspot-mode-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bspot-mode-btn .battle-pin{transform:rotate(-45deg) scale(.95)}
+.bspot-mode-label{font-size:10px;font-weight:900;color:#3c4043;line-height:1;margin-top:4px}
+.bspot-mode-btn.active{background:#ff9238}.bspot-mode-btn.active .bspot-mode-label{color:#fff}
+.bspot-mode-btn.active .battle-pin{border-color:#fff}
+body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-k){display:none}
+.bspot-count{background:#ff9238!important;color:#fff!important}.bspot-count .battle-pin.mini{width:16px;height:16px;border-width:1.5px;margin-right:2px}.bspot-count .battle-pin.mini::after{width:7px;height:4px;border-width:1.5px;box-shadow:0 1px #392b22}
+.bspot-x{margin-left:6px;font-size:15px;opacity:.85}
+.mapfloat .bspot-mode-btn{width:58px;height:58px;min-height:58px;border-radius:50%;background:#fff;padding:0;box-shadow:0 2px 10px #0003}.mapfloat .bspot-mode-btn.active{background:#ff9238}
+/* フリバスペースの色：無料＝緑、有料＝青（出没予定のオレンジと区別） */
+.bspot-pin.is-free .battle-pin{background:#22a06b;box-shadow:0 0 0 1px #0d4f33,0 3px 7px #12273040}
+.bspot-pin.is-paid .battle-pin{background:#3b7cf0;box-shadow:0 0 0 1px #173a7a,0 3px 7px #12273040}
+.bspot-pin.is-paid .bspot-yen{background:#173a7a}
+.bspot-tag{background:#e3f5ec;color:#126b46}.bspot-tag.is-fixture{background:#e3f5ec;color:#126b46}
+.bspot-tag.is-paidtag{background:#e6efff;color:#1d4fae}
+.mapfloat .bspot-mode-btn .battle-pin{background:#22a06b;box-shadow:0 0 0 1px #0d4f33,0 3px 7px #12273040;transform:rotate(-45deg) scale(1.1)}
+.mapfloat .bspot-mode-btn.active{background:#22a06b}.mapfloat .bspot-mode-btn.active .battle-pin{background:#fff;box-shadow:none}
+.bspot-count{background:#22a06b!important}.bspot-count .battle-pin.mini{background:#fff}
+.bspot-free.active{background:#22a06b;color:#fff}
+.bspot-kicker{color:#126b46}
+.bspot-filter{display:contents}
+.bspot-k{gap:6px;background:#fff;color:#9aa0a6}.bspot-k.active{color:#202124}
+.bspot-dot{display:inline-block;width:12px;height:12px;border-radius:50%;opacity:.35}.bspot-k.active .bspot-dot{opacity:1}
+.bspot-dot.is-free{background:#22a06b}.bspot-dot.is-paid{background:#3b7cf0}
+body.bspot-mode .map-keys .mapchip.bspot-k{display:inline-flex}
+.map-keys .mapchip.bspot-k{background:#f1f3f4;color:#9aa0a6;border-color:transparent;box-shadow:0 1px 4px #0002}.map-keys .mapchip.bspot-k.active{background:#fff;color:#202124;border-color:transparent;box-shadow:0 2px 8px #0003}
+/* フリバの状態：休止中・過去にあった場所 */
+.bspot-dot.is-paused{background:#9aa0a6}.bspot-dot.is-gone{background:#fff;border:2px solid #9aa0a6;width:10px;height:10px}
+.bspot-pin.is-paused .battle-pin{background:#b8bcc2!important;box-shadow:0 0 0 1px #6b7075,0 3px 7px #12273030!important}
+.bspot-pin.is-gone{opacity:.7}.bspot-pin.is-gone .battle-pin{background:#d5d8dc!important;box-shadow:0 0 0 1px #8a8f94!important}
+.bspot-mark{position:absolute;left:-7px;top:-8px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#6b7075;border:2px solid #fff;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;z-index:2}
+.bspot-mark.is-x{background:#d93025;font-size:13px}
+.bspot-status{font-size:14px;font-weight:700;color:#5f6368;background:#f1f3f4;border-radius:10px;padding:6px 10px;margin:4px 0 6px}
+.bspot-status.is-paused{color:#3c4043}.bspot-status.is-gone{color:#a50e0e;background:#fce8e6}
+.mode-switch.three{grid-template-columns:repeat(3,1fr)}
