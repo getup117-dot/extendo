@@ -450,10 +450,9 @@
   function bspotPop(b){
     const near=spotList().filter(sp=>meters(sp,b)<300);
     let h=`<div class="bspot-kicker">🏟 フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
-    h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${b.equipment==='fixture'?'★ ':''}${EQUIP[b.equipment]||''}</span><span class="bspot-tag">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
-    h+=`<div class="popup-muted">最終確認：${daysAgo(b.confirmed_at)}${b.gone_count?`（なくなってた ${b.gone_count}件）`:''}</div>`;
+    h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${EQUIP[b.equipment]||''}</span><span class="bspot-tag">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
-    h+=`<div class="bspot-actions"><button class="tiny-btn" data-action="bspot-check" data-id="${esc(b.id)}" data-ok="1">まだあった</button><button class="tiny-btn" data-action="bspot-check" data-id="${esc(b.id)}" data-ok="0">なくなってた</button><button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
+    h+=`<div class="bspot-actions"><button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
     if(state.bspotsSample)h+=`<div class="popup-muted">試作のサンプル表示です</div>`;
     return h;
   }
@@ -478,12 +477,7 @@
     const {error}=await q;if(error)throw Error('登録できませんでした');
     closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?'情報を直しました':'フリバスペースを登録しました');
   }
-  async function checkBspot(id,ok){
-    if(state.bspotsSample)throw Error('試作のサンプル表示中です（DBの準備後に使えます）');
-    if(!state.user)throw Error('ニックネームではじめると使えます');
-    const {error}=await state.sb.from('battle_spot_checks').upsert({spot_id:id,user_id:selfId(),ok,created_at:new Date().toISOString()});
-    if(error)throw Error('送れませんでした');await loadLive();notify(ok?'ありがとう！確認日を更新しました':'ありがとう！2人分たまると地図から消えます');
-  }
+
 
   function renderMap() {
     const people=activePeople(), events=activeEvents();
@@ -503,7 +497,7 @@
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
     (state.mapLayer==='bspots'?shownBspots():[]).forEach(b=>{
       const fx=b.equipment==='fixture',label=`フリバスペース：${b.name}（${EQUIP[b.equipment]}・${b.paid?'有料':'無料'}）`;
-      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin${fx?' is-fixture':''}" aria-hidden="true"><span class="battle-pin"></span>${fx?'<i class="bspot-star">★</i>':''}${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
+      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin" aria-hidden="true"><span class="battle-pin"></span>${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
       labelMarker(m,label);state.popByKey['b'+b.id]=bspotPop(b);
       m.on('click',()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:b.lat,lng:b.lng,name:b.name},false);return;}state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);});
       state.markers.push(m);
@@ -1399,7 +1393,7 @@
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
     {const tr=await client.from('traces').select('user_id,lat,lng,seen_at').gt('seen_at',new Date(Date.now()-7*864e5).toISOString()).order('seen_at',{ascending:false}).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.traces=tr.error?[]:(tr.data||[]);}
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
-    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,confirmed_at,gone_count').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
+    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
   }
   function noticeRequests(){
@@ -1491,7 +1485,6 @@
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
         else if(action==='close-bspot'){closeModal('bspot');state.bspotDraft=null;}
-        else if(action==='bspot-check')await checkBspot(id,t.dataset.ok==='1');
         else if(action==='spot-go'){if(!logged()){closePlace();state.tab='account';setSheet(isMobile());render();notify('ニックネームを登録すると使えます');}else await toggleSpotVisit(id,t.dataset.day);}
         else if(action==='edit-area'){const a=myAreas().find(x=>x.id===id);if(a)openArea(a);}
         else if(action==='delete-area')await deleteArea(id);
