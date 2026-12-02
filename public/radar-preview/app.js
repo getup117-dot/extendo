@@ -452,13 +452,13 @@
     if (data===state.markerKey) return; state.markerKey=data;
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
     (show('areas')?spots:[]).forEach(sp=>{
-      const mine=sp.users.includes(selfId()),label=`たまり場：${sp.name}（常連${sp.users.length}人）`,faces=sp.users.slice().sort((a,b)=>(b===selfId())-(a===selfId())).slice(0,3);
-      const circle=L.circle([sp.lat,sp.lng],{radius:200,color:'#ff7a1a',weight:2,dashArray:'5 6',opacity:sp.fresh?.85:.4,fillColor:'#ff7a1a',fillOpacity:sp.fresh?.12:.05,interactive:true,bubblingMouseEvents:false,className:'area-circle'}).addTo(state.map);
-      const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
-      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`<span class="spot-pin${mine?' is-mine':''}" aria-hidden="true">${faces.map(avatarChip).join('')}<b>${sp.users.length}</b></span>${going?`<span class="spot-today">今日${going}人</span>`:''}`,iconSize:[96,40],iconAnchor:[48,20],popupAnchor:[0,-16]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
+      const mine=sp.users.includes(selfId()),label=`たまり場：${sp.name}（常連${sp.users.length}人）`,faces=sp.users.slice().sort((a,b)=>(b===selfId())-(a===selfId())).slice(0,sp.users.length>4?3:4),more=sp.users.length-faces.length;
+            const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
+      const w=faces.length*34+(more?34:0)+16,hh=(going?22:0)+56;
+      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${mine?' is-mine':''}" aria-hidden="true">${faces.map(avatarChip).join('')}${more?`<b class="spot-more">+${more}</b>`:''}</span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
       labelMarker(m,label);
       const open=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:sp.lat,lng:sp.lng,name:sp.name},false);return;}state.popByKey[sp.key]=spotPop(sp);showInfo(state.popByKey[sp.key],sp.lat,sp.lng,sp.key);};
-      state.popByKey[sp.key]=spotPop(sp);m.on('click',open);circle.on('click',open);state.markers.push(circle,m);
+      state.popByKey[sp.key]=spotPop(sp);m.on('click',open);state.markers.push(m);
     });
     (show('areas')?areas.filter(a=>!inSpot.has(a.id)):[]).forEach(a=>{
       const stale=areaStale(a),mine=a.user_id===selfId(),label=`出没エリア：${a.name}（${nameFor(a.user_id)}）`;
