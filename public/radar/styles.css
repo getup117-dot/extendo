@@ -437,3 +437,25 @@ body.radar-open .mapfloat{display:none}
 .now-row label{font-size:14px;font-weight:800;color:#152a34}
 .now-row select{flex:1;max-width:220px}
 #nowOverlay .remove-btn{margin-top:8px}
+/* たまり場（2026-12-02）：大きな吹き出しに常連のアイコンが重なってたまる */
+.spot-hit{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.spot-pin{position:relative;display:block;border-radius:48%;background:#ff7a1a;box-shadow:0 5px 16px #0005;margin-bottom:14px}
+.spot-pin::after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);border:9px solid transparent;border-top:15px solid #ff7a1a;border-bottom:0}
+.spot-pin.is-quiet{background:#7a5cff}.spot-pin.is-quiet::after{border-top-color:#7a5cff}.spot-pin.is-quiet .spot-plus{color:#7a5cff}
+.spot-pin.is-mine{box-shadow:0 0 0 3px #152a34,0 5px 16px #0005}
+.spot-slot{position:absolute;display:block;line-height:0}
+.spot-pin .spot-face{width:34px;height:34px;font-size:14px;border:2.5px solid #fff;box-shadow:0 2px 4px #0003}
+.spot-count{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:#ff7a1a;border:2px solid #ff7a1a;font-size:13px;font-weight:900;display:grid;place-items:center;z-index:20}
+.spot-pin.is-mine .spot-count{color:#152a34;border-color:#152a34}
+.spot-face{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#7a5cff;color:#fff;font-weight:900;font-size:14px;border:2px solid #fff;overflow:hidden;flex:none}
+.spot-face.has-img{background:#ddd}.spot-face img{width:100%;height:100%;object-fit:cover;display:block}
+.spot-today{margin-bottom:3px;font-size:11px;font-weight:900;color:#ff7a1a;background:#fff;border:1.5px solid #ff7a1a;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.spot-sub{color:#5f6368;font-size:13px;margin-bottom:8px}
+.spot-faces{display:flex;flex-wrap:wrap;gap:4px}.spot-names{font-size:13px;color:#3c4043;margin:4px 0 6px}
+.spot-sec{font-size:12px;font-weight:900;color:#ff7a1a;margin:10px 0 3px;letter-spacing:.04em}
+.spot-row{font-size:14px;line-height:1.55}.spot-row strong{display:inline-block;min-width:3.2em}
+.spot-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.spot-day{min-height:40px;border-radius:10px;border:1.5px solid #dadce0;background:#fff;font-weight:700;font-size:13px;color:#3c4043;padding:0}
+.spot-day.on{background:#ff7a1a;border-color:#ff7a1a;color:#fff}
+.spot-face.spot-plus{background:#fff;color:#ff7a1a;font-size:13px}
+.spot-pin.is-quiet .spot-face:not(.has-img):not(.spot-plus){background:#4b33b8}

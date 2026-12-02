@@ -92,7 +92,7 @@
     renderKey:'', sheetCollapsed:false, previousFocus:null, confirmResolve:null,
     lastPosition:0, lastPush:0, freshRequest:false, selected:null, selectedMarker:null,
     mapSearchRequest:0, mapHits:[], tileLoaded:0, tileErrors:0, selectedEventId:null,
-    areas:[], battles:[], traces:[], power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
+    areas:[], battles:[], traces:[], visits:[], visitsReady:false, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
   };
   const shares=C.createShareQueue();
   const selfId=()=>state.mode==='demo'?'demo-me':state.user?.id;
@@ -388,6 +388,54 @@
   function labelMarker(marker,label) {
     marker.getElement()?.setAttribute('aria-label',label);
   }
+  // たまり場：出没エリアが2人以上重なる場所（同じ店名、または150m以内）を1つにまとめる
+  const SPOT_JOIN_M=150,SPOT_NEAR_M=250,SPOT_TRACE_M=500;
+  const normPlace=t=>String(t||'').replace(/[\s　()（）・]/g,'').toLowerCase();
+  function spotList(){
+    const list=state.extras?state.areas.filter(C.validPoint):[];
+    const parent=list.map((_,i)=>i),find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+      const a=list[i],b=list[j],same=normPlace(a.name)&&normPlace(a.name)===normPlace(b.name)&&meters(a,b)<3000;
+      if(same||meters(a,b)<SPOT_JOIN_M)parent[find(i)]=find(j);
+    }
+    const groups={};list.forEach((a,i)=>(groups[find(i)]=groups[find(i)]||[]).push(a));
+    return Object.values(groups).map(g=>{
+      const users=[...new Set(g.map(a=>a.user_id))];if(users.length<2)return null;
+      const lat=g.reduce((t,a)=>t+a.lat,0)/g.length,lng=g.reduce((t,a)=>t+a.lng,0)/g.length;
+      const count={};g.forEach(a=>{const n=String(a.name||'').trim();if(n)count[n]=(count[n]||0)+1;});
+      const name=Object.keys(count).sort((x,y)=>count[y]-count[x]||x.length-y.length)[0]||'たまり場';
+      const ids=g.map(a=>a.id).sort();
+      return {key:'s'+ids[0],name,lat,lng,areas:g,users,fresh:g.some(a=>!areaStale(a))};
+    }).filter(Boolean).sort((a,b)=>b.users.length-a.users.length);
+  }
+  const dayLabel=(ymd,i)=>{const d=new Date(ymd+'T00:00:00+09:00');return i===0?'今日':i===1?'明日':'日月火水木金土'[d.getDay()];};
+  const nextDays=()=>Array.from({length:7},(_,i)=>new Date(Date.now()+9*3600e3+i*864e5).toISOString().slice(0,10));
+  function spotVisits(sp){return state.visits.filter(v=>meters(v,sp)<SPOT_NEAR_M);}
+  function avatarChip(id){const av=avatarUrl(id);return `<span class="spot-face${av?' has-img':''}" title="${esc(fullName(id))}">${av?`<img src="${av}" alt="">`:esc(initial(nameFor(id)))}</span>`;}
+  function spotPop(sp){
+    const me=selfId(),days=nextDays(),vis=spotVisits(sp),now=activePeople().filter(p=>C.validPoint(p)&&meters(p,sp)<SPOT_NEAR_M).map(p=>p.user_id);
+    const evs=activeEvents().filter(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
+    const recent=[...new Set((state.traces||[]).filter(t=>meters(t,sp)<SPOT_TRACE_M&&!now.includes(t.user_id)).map(t=>t.user_id))];
+    const regulars=sp.users.slice().sort((a,b)=>(b===me)-(a===me));
+    let h=`<div class="popup-title">${esc(sp.name)}</div><div class="spot-sub">たまり場・常連 ${sp.users.length}人</div>`;
+    h+=`<div class="spot-faces">${regulars.map(avatarChip).join('')}</div><div class="spot-names">${regulars.map(id=>esc(nameFor(id))+(id===me?'（あなた）':'')).join('、')}</div>`;
+    if(now.length)h+=`<div class="spot-row"><strong>いまいる</strong> ${now.map(id=>esc(nameFor(id))).join('、')}</div>`;
+    const plan=days.map((d,i)=>{const who=[...new Set(vis.filter(v=>v.day===d).map(v=>v.user_id))];return who.length?`<div class="spot-row"><strong>${dayLabel(d,i)}</strong> ${who.map(id=>esc(nameFor(id))).join('、')} が行くかも</div>`:'';}).join('');
+    const evh=evs.map(e=>`<div class="spot-row"><strong>${esc(shortWhen(e))}</strong> ${esc(e.title)}（${esc(nameFor(e.user_id))}）</div>`).join('');
+    h+=plan||evh?`<div class="spot-sec">今週</div>${plan}${evh}`:`<div class="spot-sec">今週</div><div class="popup-muted">まだ誰も予定を入れていません</div>`;
+    if(recent.length)h+=`<div class="spot-sec">最近このへんに来た</div><div class="spot-row">${recent.slice(0,8).map(id=>esc(nameFor(id))).join('、')}</div>`;
+    if(state.visitsReady){
+      h+=`<div class="spot-sec">行くかも</div><div class="spot-days">${days.map((d,i)=>{const on=vis.some(v=>v.user_id===me&&v.day===d);return `<button class="spot-day${on?' on':''}" data-action="spot-go" data-id="${esc(sp.key)}" data-day="${d}" aria-pressed="${on}">${dayLabel(d,i)}</button>`;}).join('')}</div>`;
+    }
+    return h;
+  }
+  async function toggleSpotVisit(key,day){
+    const sp=spotList().find(x=>x.key===key);if(!sp||!state.sb)return;
+    const mine=spotVisits(sp).filter(v=>v.user_id===selfId()&&v.day===day);
+    const q=mine.length?state.sb.from('spot_visits').delete().in('id',mine.map(v=>v.id)).eq('user_id',selfId()):state.sb.from('spot_visits').insert({lat:sp.lat,lng:sp.lng,place_name:sp.name.slice(0,80),day});
+    const {error}=await q;if(error)throw Error('保存できませんでした');
+    await loadLive();notify(mine.length?'取り消しました':'「行くかも」を入れました');
+  }
   function renderMap() {
     const people=activePeople(), events=activeEvents();
     $('mapPeople').textContent=`いまいる ${people.length}人`;
@@ -399,10 +447,24 @@
     if($('mapAreas')){$('mapAreas').textContent=`出没エリア ${areas.length}件`;$('mapAreas').parentElement.hidden=!state.extras;}
     const L_=state.mapLayer||'';document.querySelectorAll('[data-action="map-layer"]').forEach(b=>{const on=b.dataset.layer===L_;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
     const show=k=>!L_||L_===k;
-    const data=JSON.stringify([people,events,areas,state.profiles,selfId(),state.battles.map(b=>b.id+b.status).join(),state.power.map(p=>p.user_id+p.rating+p.best+p.calibrated).join(),state.slots.length,L_]);
+    const spots=spotList(),inSpot=new Set(spots.flatMap(sp=>sp.areas.map(a=>a.id)));
+    const data=JSON.stringify([people,events,areas,state.visits.length,state.profiles,selfId(),state.battles.map(b=>b.id+b.status).join(),state.power.map(p=>p.user_id+p.rating+p.best+p.calibrated).join(),state.slots.length,L_]);
     if (data===state.markerKey) return; state.markerKey=data;
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
-    (show('areas')?areas:[]).forEach(a=>{
+    (show('areas')?spots:[]).forEach(sp=>{
+      const mine=sp.users.includes(selfId()),label=`たまり場：${sp.name}（常連${sp.users.length}人）`,faces=sp.users.slice().sort((a,b)=>(b===selfId())-(a===selfId())).slice(0,sp.users.length>6?5:6),more=sp.users.length-faces.length;
+            const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
+      const planned=spotVisits(sp).length>0||activeEvents().some(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
+      // 人数ごとの重ね方（中心からのずれ）と吹き出しの大きさ。人数が増えるほど吹き出しも大きくなる
+      const n=faces.length+(more?1:0),PILE={1:[[0,0]],2:[[-12,0],[12,0]],3:[[-24,0],[0,0],[24,0]],4:[[-12,-11],[12,-11],[-12,11],[12,11]],5:[[-24,-11],[0,-11],[24,-11],[-12,11],[12,11]],6:[[-24,-11],[0,-11],[24,-11],[-24,11],[0,11],[24,11]]}[n],BOX={1:[60,54],2:[80,56],3:[104,56],4:[82,76],5:[106,78],6:[106,78]}[n];
+      const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${BOX[0]/2+PILE[k][0]-17}px;top:${BOX[1]/2+PILE[k][1]-17}px;z-index:${10+k}">${avatarChip(id)}</span>`).join('')+(more?`<span class="spot-slot" style="left:${BOX[0]/2+PILE[5][0]-17}px;top:${BOX[1]/2+PILE[5][1]-17}px;z-index:16"><span class="spot-face spot-plus">+${more}</span></span>`:'');
+      const w=BOX[0]+12,hh=(going?22:0)+BOX[1]+22;
+      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${planned?'':' is-quiet'}${mine?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
+      labelMarker(m,label);
+      const open=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:sp.lat,lng:sp.lng,name:sp.name},false);return;}state.popByKey[sp.key]=spotPop(sp);showInfo(state.popByKey[sp.key],sp.lat,sp.lng,sp.key);};
+      state.popByKey[sp.key]=spotPop(sp);m.on('click',open);state.markers.push(m);
+    });
+    (show('areas')?areas.filter(a=>!inSpot.has(a.id)):[]).forEach(a=>{
       const stale=areaStale(a),mine=a.user_id===selfId(),label=`出没エリア：${a.name}（${nameFor(a.user_id)}）`;
       const circle=L.circle([a.lat,a.lng],{radius:160,color:mine?'#152a34':'#7a5cff',weight:2,dashArray:'5 6',opacity:stale?.35:.8,fillColor:'#7a5cff',fillOpacity:stale?.05:.14,interactive:true,bubblingMouseEvents:false,className:'area-circle'}).addTo(state.map);
       const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'area-hit',html:`${specialOf(a.user_id)?`<img class="sprite-pin" src="${specialOf(a.user_id).sprite}" alt="" aria-hidden="true">`:`<span class="area-dot${stale?' is-stale':''}${mine?' is-mine':''}${avatarUrl(a.user_id)?' has-img':''}" aria-hidden="true">${avatarUrl(a.user_id)?`<img src="${avatarUrl(a.user_id)}" alt="">`:esc(initial(nameFor(a.user_id)))}</span>`}`,iconSize:specialOf(a.user_id)?[44,54]:[30,30],iconAnchor:specialOf(a.user_id)?[22,46]:[15,15],popupAnchor:[0,-12]}),title:label,alt:label,zIndexOffset:-500}).addTo(state.map);
@@ -1279,6 +1341,7 @@
       const pr=await Promise.all(qs);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.powerReady=state.extras&&!pr[0].error;
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
     {const tr=await client.from('traces').select('user_id,lat,lng,seen_at').gt('seen_at',new Date(Date.now()-7*864e5).toISOString()).order('seen_at',{ascending:false}).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.traces=tr.error?[]:(tr.data||[]);}
+    {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
   }
   function noticeRequests(){
@@ -1365,6 +1428,7 @@
         else if(action==='add-area-map')addAreaFromMap();
         else if(action==='edit-now')editNow();else if(action==='close-now')closeModal('now');else if(action==='now-stop'){closeModal('now');await stopShare();}
         else if(action==='remove-area')await deleteArea(id);
+        else if(action==='spot-go'){if(!logged()){closePlace();state.tab='account';setSheet(isMobile());render();notify('ニックネームを登録すると使えます');}else await toggleSpotVisit(id,t.dataset.day);}
         else if(action==='edit-area'){const a=myAreas().find(x=>x.id===id);if(a)openArea(a);}
         else if(action==='delete-area')await deleteArea(id);
         else if(action==='close-area'){closeModal('area');state.areaDraft=null;}
