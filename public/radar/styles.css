@@ -477,7 +477,8 @@ body.radar-open .mapfloat{display:none}
 .bspot-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
 .bspot-tag{font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e8f5f0;color:#0f6e55}
 .bspot-tag.is-fixture{background:#fff3cc;color:#7a5600}
-.bspot-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bspot-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.bspot-site{text-decoration:none;display:inline-block;background:#e6f4ee;border-color:#bfe2d3;color:#1f9466}
 .spot-faces-inline{display:inline-flex}.spot-faces-inline .spot-face{width:24px;height:24px;font-size:11px;margin-left:-6px}.spot-faces-inline .spot-face:first-child{margin-left:0}
 .bspot-btn{background:#e8f5f0;color:#0f6e55;border:1.5px solid #0f8f6e}
 /* 出没予定：主催者のアイコンを入れたピン */
