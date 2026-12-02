@@ -322,7 +322,7 @@
     navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!state.mapReady)return;
       if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);state.meDot.bindTooltip('自分にだけ表示',{permanent:true,direction:'top',offset:[0,-10],className:'me-only-tip'});}
       else{state.meDot.setLatLng(ll);state.meHalo.setLatLng(ll).setRadius(p.coords.accuracy||30);}
-      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この青い点はあなたの画面にだけ表示されます。サーバーには送られず、ほかの人には見えません');},
+      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この位置情報（青い点）は、あなたにしか見えません。');},
       ()=>notify('現在地を取得できません。位置情報の許可を確認してください'),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
   }
   function hideRadar(){$('radarResult').hidden=true;document.body.classList.remove('radar-open');}
