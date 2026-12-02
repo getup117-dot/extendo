@@ -495,3 +495,14 @@ body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-free){display:no
 .bspot-count{background:#ff9238!important;color:#fff!important}.bspot-count .battle-pin.mini{width:16px;height:16px;border-width:1.5px;margin-right:2px}.bspot-count .battle-pin.mini::after{width:7px;height:4px;border-width:1.5px;box-shadow:0 1px #392b22}
 .bspot-x{margin-left:6px;font-size:15px;opacity:.85}
 .mapfloat .bspot-mode-btn{width:58px;height:58px;min-height:58px;border-radius:50%;background:#fff;padding:0;box-shadow:0 2px 10px #0003}.mapfloat .bspot-mode-btn.active{background:#ff9238}
+/* フリバスペースの色：無料＝緑、有料＝青（出没予定のオレンジと区別） */
+.bspot-pin.is-free .battle-pin{background:#22a06b;box-shadow:0 0 0 1px #0d4f33,0 3px 7px #12273040}
+.bspot-pin.is-paid .battle-pin{background:#3b7cf0;box-shadow:0 0 0 1px #173a7a,0 3px 7px #12273040}
+.bspot-pin.is-paid .bspot-yen{background:#173a7a}
+.bspot-tag{background:#e3f5ec;color:#126b46}.bspot-tag.is-fixture{background:#e3f5ec;color:#126b46}
+.bspot-tag.is-paidtag{background:#e6efff;color:#1d4fae}
+.mapfloat .bspot-mode-btn .battle-pin{background:#22a06b;box-shadow:0 0 0 1px #0d4f33,0 3px 7px #12273040;transform:rotate(-45deg) scale(1.1)}
+.mapfloat .bspot-mode-btn.active{background:#22a06b}.mapfloat .bspot-mode-btn.active .battle-pin{background:#fff;box-shadow:none}
+.bspot-count{background:#22a06b!important}.bspot-count .battle-pin.mini{background:#fff}
+.bspot-free.active{background:#22a06b;color:#fff}
+.bspot-kicker{color:#126b46}

@@ -450,7 +450,7 @@
   function bspotPop(b){
     const near=spotList().filter(sp=>meters(sp,b)<300);
     let h=`<div class="bspot-kicker">🏟 フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
-    h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${EQUIP[b.equipment]||''}</span><span class="bspot-tag">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
+    h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${EQUIP[b.equipment]||''}</span><span class="bspot-tag${b.paid?' is-paidtag':''}">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
     h+=`<div class="bspot-actions"><button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
     if(state.bspotsSample)h+=`<div class="popup-muted">試作のサンプル表示です</div>`;
@@ -497,7 +497,7 @@
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
     (state.mapLayer==='bspots'?shownBspots():[]).forEach(b=>{
       const fx=b.equipment==='fixture',label=`フリバスペース：${b.name}（${EQUIP[b.equipment]}・${b.paid?'有料':'無料'}）`;
-      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin" aria-hidden="true"><span class="battle-pin"></span>${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
+      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin ${b.paid?'is-paid':'is-free'}" aria-hidden="true"><span class="battle-pin"></span>${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
       labelMarker(m,label);state.popByKey['b'+b.id]=bspotPop(b);
       m.on('click',()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:b.lat,lng:b.lng,name:b.name},false);return;}state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);});
       state.markers.push(m);
