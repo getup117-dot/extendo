@@ -532,3 +532,46 @@ body.bspot-mode .map-keys .mapchip.bspot-k{display:inline-flex}
 .mapfloat .bspot-mode-btn.active{background:#1f9466}
 .bspot-count{background:#1f9466!important}
 .bspot-tag.is-paidtag{background:#e9eef9;color:#2f52a8}
+/* 位置共有：オフが基本、オンの時だけ赤く目立たせる（2026-12-02） */
+.place-pair{display:flex;gap:8px;margin-top:8px}.place-pair .btn{flex:1;min-width:0;margin-top:0;padding:11px 6px;font-size:14px;border-radius:24px;min-height:48px;white-space:nowrap}.place-pair:not(:has(.btn:not([hidden]))){display:none}
+.share-fab{position:absolute;left:20px;bottom:34px;z-index:700;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:22px;background:#fff;color:#c62828;border:2px solid #e53935;font-size:14px;font-weight:800;box-shadow:0 2px 10px #0003;cursor:pointer}
+.share-fab svg{width:18px;height:18px;flex-shrink:0}
+.share-fab.on{background:#d32f2f;color:#fff;border-color:#d32f2f}
+.fab-stop{width:11px;height:11px;border-radius:2px;background:#fff;margin:0 2px}
+.share-banner{position:absolute;top:0;left:0;right:0;z-index:950;display:flex;align-items:center;gap:10px;padding:9px 14px;background:#d32f2f;color:#fff;box-shadow:0 2px 8px #0003}
+.share-banner[hidden]{display:none}
+.share-banner-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}.share-banner-text b{font-size:15px;font-weight:800}.share-banner-text span{font-size:12px}
+.share-banner-stop{margin-left:auto;flex-shrink:0;background:#fff;color:#c62828;border:0;border-radius:18px;padding:0 18px;min-height:36px;font-weight:800;font-size:14px;cursor:pointer}
+.share-dot{width:10px;height:10px;border-radius:50%;background:#fff;flex-shrink:0;animation:shareBlink 1.2s infinite}
+@keyframes shareBlink{50%{opacity:.25}}
+body.is-sharing .map-search{top:72px}body.is-sharing .map-top{top:140px}
+.share-ask-title{display:flex;align-items:center;gap:8px;color:#c62828;font-size:19px;margin:0 0 10px}.share-ask-title svg{width:24px;height:24px;flex-shrink:0}
+.share-ask-text{font-size:14px;line-height:1.7;margin:0 0 14px}.share-ask-text b{color:#c62828}
+.share-times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.share-times input{position:absolute;opacity:0;pointer-events:none}
+.share-times span{display:flex;align-items:center;justify-content:center;min-height:42px;border:1.5px solid #cfd8d4;border-radius:21px;font-weight:700;font-size:14px;cursor:pointer;background:#fff}
+.share-times input:checked+span{background:#16212b;color:#fff;border-color:#16212b}.share-times input:focus-visible+span{outline:2px solid #e53935;outline-offset:2px}
+.share-ask .btn.dark{margin-top:16px}.share-go{margin-top:8px;background:#fff;color:#c62828;border:1.5px solid #e53935}
+body.radar-open .share-fab{display:none}
+@media(prefers-reduced-motion:reduce){.share-dot{animation:none}}
+@media(max-width:800px){
+  .share-fab{left:12px;bottom:calc(var(--sheet-height) + 14px)}
+  body:not(.side-collapsed) .share-fab,body.place-selected .share-fab,body.keyboard-open .share-fab,body.radar-open .share-fab{display:none}
+  .share-banner{position:fixed;padding-top:calc(env(safe-area-inset-top,0px) + 9px);z-index:1100}
+  body.is-sharing .map-search{top:calc(env(safe-area-inset-top,0px) + 68px)}
+  body.is-sharing .map-top{top:calc(env(safe-area-inset-top,0px) + 128px)}
+}
+/* マイページの位置共有は「危険ゾーン」として赤で（2026-12-02） */
+.share-card{border:1.5px solid #f0b4b4;background:#fff6f6}
+.share-card .danger-title{display:flex;align-items:center;gap:6px;color:#c62828}.share-card .danger-title svg{width:18px;height:18px;flex-shrink:0}
+.danger-note{margin:12px 0 0;font-size:12px;font-weight:700;color:#c62828}
+.share-card.is-on{background:#d32f2f;border-color:#d32f2f}.share-card.is-on .danger-title,.share-card.is-on .sw-state{color:#fff}
+.share-card.is-on .sw-track{background:#fff}.share-card.is-on .sw-label{color:#c62828}.share-card.is-on .sw-knob{background:#d32f2f}
+.share-card.is-on .share-active{background:#fff;border-color:#fff;color:#c62828}
+.leaflet-tooltip.me-only-tip{background:#fff;color:#1a5fb4;border:1px solid #b9d3f5;border-radius:10px;padding:3px 8px;font-size:11px;font-weight:800;box-shadow:0 1px 4px #0002}
+.leaflet-tooltip.me-only-tip:before{border-top-color:#b9d3f5}
+/* 確認ポップアップ：やめる＝安心の緑、共有＝危険の赤（2026-12-02） */
+.share-ask .share-safe{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;background:#1b7a52;color:#fff;font-size:16px;border:0}
+.share-ask .share-safe svg{width:20px;height:20px}
+.share-ask .share-go{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;background:#d32f2f;color:#fff;border:0;font-size:14px}
+.share-ask .share-go svg{width:17px;height:17px;color:#fff}
+.share-times input:checked+span{background:#fdecec;color:#c62828;border-color:#e53935}

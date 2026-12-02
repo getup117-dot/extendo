@@ -320,9 +320,9 @@
   function goMyLocation(){
     if(!navigator.geolocation||!window.isSecureContext){notify('この開き方では現在地を使えません');return;}
     navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(!state.mapReady)return;
-      if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);}
+      if(!state.meDot){state.meDot=L.circleMarker(ll,{radius:8,weight:3,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(state.map);state.meHalo=L.circle(ll,{radius:p.coords.accuracy||30,weight:0,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(state.map);state.meDot.bindTooltip('自分にだけ表示',{permanent:true,direction:'top',offset:[0,-10],className:'me-only-tip'});}
       else{state.meDot.setLatLng(ll);state.meHalo.setLatLng(ll).setRadius(p.coords.accuracy||30);}
-      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});},
+      if(isMobile())setSheet(true);state.map.flyTo(ll,Math.max(state.map.getZoom(),16),{duration:.5});notify('この位置情報（青い点）は、あなたにしか見えません。');},
       ()=>notify('現在地を取得できません。位置情報の許可を確認してください'),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
   }
   function hideRadar(){$('radarResult').hidden=true;document.body.classList.remove('radar-open');}
@@ -606,7 +606,7 @@
     $('panelContent').innerHTML=!logged()&&(state.tab==='account'||!viewing())?loginWall():(!logged()?viewBanner():'')+(state.tab==='account'?nudgeHTML():'')+(state.tab==='now'?renderNow():state.tab==='plans'?renderPlans():state.tab==='battle'?renderBattle():renderAccount());
     document.body.dataset.tab=state.tab;
     if(document.body.dataset.lastTab!==state.tab){document.body.dataset.lastTab=state.tab;document.body.classList.remove('scrolled-down');}
-    {const m=$('mainAction');if(state.tab==='now'){m.dataset.action='go-gps';m.textContent='📍 いまここにいる';m.className='btn teal wide';}else if(state.tab==='battle'){m.dataset.action='new-battle';m.textContent='＋ 対戦を記録';m.className='btn primary wide';}else{m.dataset.action='new-event';m.textContent='＋ 出没予定を登録';m.className='btn primary wide';}}
+    {const m=$('mainAction');if(state.tab==='now'){m.dataset.action='new-event';m.textContent='＋ 出没予定を登録';m.className='btn primary wide';}else if(state.tab==='battle'){m.dataset.action='new-battle';m.textContent='＋ 対戦を記録';m.className='btn primary wide';}else{m.dataset.action='new-event';m.textContent='＋ 出没予定を登録';m.className='btn primary wide';}}
     {const n=state.extras&&state.user?incomingRequests().length:0;document.querySelectorAll('[data-tab="battle"]').forEach(el=>{el.classList.toggle('has-count',n>0);el.dataset.count=n>9?'9+':String(n);});}
     restoreFields(saved); renderMap(); refreshInfo(); updateShareIndicator();
   }
@@ -764,12 +764,12 @@
           <button class="btn dark wide" type="submit">プロフィールを保存</button>
         </form>
       </div>
-      <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'start-share'}"><span class="sw-text"><strong>位置の共有</strong><span class="sw-state">${sharing?'オン：地図にあなたの位置が出ています':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>
-      ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:`<div class="field share-settings"><label for="shareDuration">オンにしたときの共有時間</label><select id="shareDuration"><option value="30">30分</option><option value="60" selected>1時間</option><option value="120">2時間</option><option value="360">6時間</option></select></div><button class="btn outline wide manual-button" data-action="manual-share">地図で選んだ地点を共有</button>`}
-      </div>
       ${recoveryHTML()}
       ${areaAccountHTML()}
       <div class="setting-card"><strong>保存した場所</strong><div class="saved-places">${savedSpots().map((p,i)=>`<button class="saved-place" data-action="open-saved" data-index="${i}"><span>☆</span><span>${esc(p.name)}</span><span>地図</span></button>`).join('')||'<p class="hint">まだありません。</p>'}</div></div>
+      <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong class="danger-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置の共有</strong><span class="sw-state">${sharing?'オン：現在地が全員に公開中':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>${sharing?'':'<p class="danger-note">オンにすると、現在地が世界中に公開されます。</p>'}
+      ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
+      </div>
       ${state.mode==='demo'?'<button class="btn outline wide" data-action="reset-demo">試用データを最初に戻す</button>':'<button class="btn outline wide" data-action="logout">ログアウト</button>'}`;
   }
   const RECOVERY_DOMAIN='users.beybe-radar.app';
@@ -851,6 +851,7 @@
     return `<div class="setting-card"><div class="section-title">出没エリア <span class="count">${list.length}/${AREA_MAX}</span></div>${list.map(a=>`<div class="battle-row"><div><strong>${esc(a.name)}</strong><div class="person-sub">${a.when_text?'よくいる：'+esc(a.when_text):'曜日・時間帯は未設定'}</div></div><div class="battle-actions"><button class="tiny-btn" data-action="go-area" data-id="${esc(a.id)}">地図</button><button class="tiny-btn" data-action="edit-area" data-id="${esc(a.id)}">編集</button><button class="tiny-btn" data-action="delete-area" data-id="${esc(a.id)}">外す</button></div></div>`).join('')||'<p class="hint">よく行くお店や公園を地図に出しておけます。</p>'}${list.length<AREA_MAX?'<button class="btn outline wide" style="margin-top:10px" data-action="add-area-map">地図で場所を選んで追加</button>':''}</div>`;
   }
   function updateShareIndicator() {
+    updateShareUI();
     const el=$('shareStatus'); if(!el)return;
     const share=state.share, mine=activePeople().find(p=>p.user_id===selfId());
     if(state.stopFailed){el.textContent='GPS更新は止まりました。通信が戻ったら公開停止を再試行してください。更新から5分で地図から消えます。';return;}
@@ -1015,8 +1016,6 @@
     if(!state.selected.address&&config.searchUrl){const sel=state.selected,u=config.searchUrl.replace(/search\/?$/,'reverse')+`?format=jsonv2&zoom=17&accept-language=ja&lat=${sel.lat}&lon=${sel.lng}`;
       fetch(u).then(r=>r.ok?r.json():null).then(j=>{if(!j||state.selected!==sel)return;const a=j.address||{};const txt=[a.city||a.town||a.village||'',a.suburb||a.quarter||a.neighbourhood||'',a.road||''].filter(Boolean).join(' ')||j.display_name;if(txt){sel.address=txt;$('selectedDetail').textContent=txt+(j.name?`（${j.name}付近）`:'');}}).catch(()=>{});}
     $('selectedNearby').hidden=true;$('selectedPlace').hidden=false;document.body.classList.add('place-selected');
-    {const saved=Number(storage.get(CHECKIN_KEY,60));if(CHECKIN_CHOICES.includes(saved))$('checkinDuration').value=String(saved);}
-    updateCheckinNote();
     updateSavedButton();
     $('areaHereButton').hidden=!(state.extras&&state.mode==='live');{const b=$('bspotHereButton');if(b)b.hidden=!(state.mode==='live'&&(state.bspotsReady||state.bspotsSample));}
     if(state.mapReady){
@@ -1063,7 +1062,7 @@
     storage.set(key,next);state.selected=place;updateSavedButton();render();notify(exists?'場所の保存を解除しました':'場所をこの端末に保存しました');
   }
   const CHECKIN_KEY='beyspot_checkin_minutes';
-  const CHECKIN_CHOICES=[30,60,120,180,360];
+  const CHECKIN_CHOICES=[30,60,120,180];
   const minutesLabel=m=>m<60?`${m}分`:`${m/60}時間`;
   function checkinMinutes(){const v=Number($('checkinDuration')?.value);return CHECKIN_CHOICES.includes(v)?v:60;}
   function updateCheckinNote(){return;const m=checkinMinutes();$('selectedNote').textContent=state.mode==='demo'?`「ここにいる」は選んだ地点を${minutesLabel(m)}、端末内に登録します。`:`「ここにいる」は選んだ地点を${minutesLabel(m)}、利用者に共有します。あとから停止できます。`;}
@@ -1210,12 +1209,33 @@
     else{state.share.phase=state.lastPush?'active':'locating';notify('GPSを取得できません。窓際で試すか、地図から指定してください');}
     render();
   }
-  function startGps() {
+  const SHARE_KEY='beyspot_share_minutes';
+  function askShare(){
+    if(!logged())throw Error('ログインしてください');
+    if(state.share||myNow())return;
+    const saved=Number(storage.get(SHARE_KEY,60)),m=CHECKIN_CHOICES.includes(saved)?saved:60;
+    document.querySelectorAll('input[name="shareMinutes"]').forEach(r=>{r.checked=Number(r.value)===m;});
+    closePlace();openModal('shareAsk');setTimeout(()=>$('shareAskOverlay').querySelector('[data-action="close-share-ask"]').focus(),0);
+  }
+  function confirmShare(){
+    const m=Number(document.querySelector('input[name="shareMinutes"]:checked')?.value)||60;
+    storage.set(SHARE_KEY,m);closeModal('shareAsk');startGps(m);
+  }
+  function updateShareUI(){
+    const mine=logged()?myNow():null,on=!!state.share||!!mine;
+    document.body.classList.toggle('is-sharing',on);
+    const b=$('shareBanner'),f=$('shareFab');if(!b)return;
+    b.hidden=!on;
+    if(on){const left=Math.max(0,Math.ceil((nowUntil()-Date.now())/60000));const t=state.share?.phase==='locating'?'位置を取得中…':`残り${left>=60?`${Math.floor(left/60)}時間${left%60?left%60+'分':''}`:`${left}分`}・全員に表示`;if($('shareBannerLeft').textContent!==t)$('shareBannerLeft').textContent=t;}
+    const html=on?'<span class="fab-stop" aria-hidden="true"></span>共有を止める':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置情報を共有';
+    if(f&&f.dataset.on!==String(on)){f.dataset.on=String(on);f.innerHTML=html;f.classList.toggle('on',on);}
+  }
+  function startGps(minutes) {
     if(!logged())throw Error('ログインしてください');
     if(state.share)return;
     if(!navigator.geolocation||!window.isSecureContext)throw Error('GPSにはHTTPSまたはlocalhostで開く必要があります。地図からの指定も使えます');
-    const settings=shareSettings(),token=shares.begin();
-    state.share={token,until:Date.now()+Math.min(360,Math.max(1,settings.minutes))*60000,privacy:settings.privacy,kind:'gps',phase:'locating'};
+    const settings={minutes:Number(minutes)||60,privacy:'exact'},token=shares.begin();
+    state.share={token,until:Date.now()+Math.min(180,Math.max(1,settings.minutes))*60000,privacy:settings.privacy,kind:'gps',phase:'locating'};
     state.stopFailed=false;state.lastPosition=0;state.lastPush=0;
     state.geowatch=navigator.geolocation.watchPosition(p=>receiveGps(p,token),e=>gpsError(e,token),{enableHighAccuracy:settings.privacy==='exact',maximumAge:10000,timeout:15000});render();
   }
@@ -1403,7 +1423,7 @@
       if(state.user)qs.push(client.from('power_slots').select('*').gte('day',new Date(Date.now()+9*3600e3-864e5).toISOString().slice(0,10)),client.rpc('my_power_results'));
       const pr=await Promise.all(qs);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.powerReady=state.extras&&!pr[0].error;
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
-    {const tr=await client.from('traces').select('user_id,lat,lng,seen_at').gt('seen_at',new Date(Date.now()-7*864e5).toISOString()).order('seen_at',{ascending:false}).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.traces=tr.error?[]:(tr.data||[]);}
+    state.traces=[]; // 気配は廃止（2026-12-02）。共有を止めたら何も残さない
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
     {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
@@ -1478,7 +1498,7 @@
       if(t.dataset.tab){closePlace();endPick();$('mapSearchResults').hidden=true;state.tab=t.dataset.tab;setSheet(isMobile()&&state.tab==='now');render();return;}
       if(t.dataset.filter){state.filter=t.dataset.filter;render();return;}
       const action=t.dataset.action,id=t.dataset.id;
-      if(!logged()&&/^(new-event|event-here|register-here|manual-share|start-share|rsvp|report|report-reason|edit-event|delete-event|pick-map|save-spot|area-here|add-area-map|edit-area|delete-area|new-battle|join-ranking|join-match|leave-match|cancel-match|confirm-battle|reject-battle|delete-battle)$/.test(action)){closePlace();endPick();state.tab='account';setSheet(isMobile());render();notify('登録や参加は、ニックネームではじめると使えます');return;}
+      if(!logged()&&/^(new-event|event-here|register-here|manual-share|start-share|ask-share|share-fab|confirm-share|rsvp|report|report-reason|edit-event|delete-event|pick-map|save-spot|area-here|add-area-map|edit-area|delete-area|new-battle|join-ranking|join-match|leave-match|cancel-match|confirm-battle|reject-battle|delete-battle)$/.test(action)){closePlace();endPick();state.tab='account';setSheet(isMobile());render();notify('登録や参加は、ニックネームではじめると使えます');return;}
       if(action==='confirm-no'){resolveConfirm(false);return;}if(action==='confirm-yes'){resolveConfirm(true);return;}
       await runBusy(t,async()=>{
         if(action==='new-event')newEvent();
@@ -1542,7 +1562,7 @@
         else if(action==='admin-delete-user'){if(await askConfirm('この人の位置共有を管理者として消します。','管理者削除','消す')){const {error}=await state.sb.from('positions').delete().eq('user_id',id);if(error)throw error;await loadLive();notify('位置共有を消しました');}}
         else if(action==='delete-event')await deleteEvent(id);else if(action==='rsvp')await rsvp(id);
         else if(action==='go-account'){state.tab='account';setSheet(false);render();}
-        else if(action==='start-share')startGps();else if(action==='manual-share')manualShare();else if(action==='stop-share')await stopShare();
+        else if(action==='start-share'||action==='ask-share')askShare();else if(action==='share-fab'){if(state.share||myNow())await stopShare();else askShare();}else if(action==='confirm-share')confirmShare();else if(action==='close-share-ask')closeModal('shareAsk');else if(action==='manual-share')manualShare();else if(action==='stop-share')await stopShare();
         else if(action==='center-map')mapGo(...TOKYO);
         else if(action==='go-gps')locateMe();
         else if(action==='logout'){if(state.user?.is_anonymous&&!(await askConfirm('合言葉が未設定のため、ログアウトすると同じアカウントには戻れません。先にマイページの「引き継ぎ」で合言葉を設定するのがおすすめです。','ログアウトしますか？','ログアウトする')))return;await logout();}
@@ -1563,7 +1583,6 @@
     });
     $('listSearch').addEventListener('input',()=>{state.listQueries[state.tab]=$('listSearch').value;render();});
     $('mapSearch').addEventListener('focus',()=>{if(state.selected||!$('mapEvent').hidden)closePlace();if(isMobile())setSheet(true);showSavedResults();});
-    $('checkinDuration').addEventListener('change',updateCheckinNote);
     $('nowDuration').addEventListener('change',()=>changeNowTime().catch(e=>notify(e.message)));
     document.addEventListener('toggle',e=>{if(e.target.id==='profileMore')state.profileMoreOpen=e.target.open;},true);
     document.addEventListener('change',e=>{if(e.target.name==='bspotPaid'){$('bspotNoteField').hidden=e.target.value!=='paid';return;}if(e.target.name==='bspotStatus'){$('bspotPauseFields').hidden=e.target.value!=='paused';return;}if(e.target.id==='rankArea'){state.rankArea=e.target.value;render();}
@@ -1573,7 +1592,7 @@
     $('selectedLabel').addEventListener('change',()=>{if(state.selected)state.selected.name=clean($('selectedLabel').value)||state.selected.name;});
     $('placeQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runBusy(document.querySelector('[data-action="search-place"]'),searchPlace);}});
     $('eventDate').addEventListener('change',()=>{if($('eventEndDate').value<$('eventDate').value)$('eventEndDate').value=$('eventDate').value;});
-    for(const name of ['event','settings','confirm','report','area','battle','power'])$(name+'Overlay').addEventListener('click',e=>{if(e.target!==$(name+'Overlay'))return;if(name==='confirm')resolveConfirm(false);else closeModal(name);});
+    for(const name of ['event','settings','confirm','report','area','battle','power','shareAsk'])$(name+'Overlay').addEventListener('click',e=>{if(e.target!==$(name+'Overlay'))return;if(name==='confirm')resolveConfirm(false);else closeModal(name);});
     document.addEventListener('keydown',e=>{
       const open=[...document.querySelectorAll('.modaloverlay.open')].pop();
       if(e.key==='Escape'){if(state.confirmResolve)resolveConfirm(false);else if(open)open.classList.remove('open');else if(state.pickMode)cancelPick();else if(!$('mapSearchResults').hidden)$('mapSearchResults').hidden=true;else closePlace();}
