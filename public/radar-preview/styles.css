@@ -456,3 +456,4 @@ body.radar-open .mapfloat{display:none}
 .spot-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
 .spot-day{min-height:40px;border-radius:10px;border:1.5px solid #dadce0;background:#fff;font-weight:700;font-size:13px;color:#3c4043;padding:0}
 .spot-day.on{background:#ff7a1a;border-color:#ff7a1a;color:#fff}
+.spot-face.spot-plus{background:#fff;color:#ff7a1a;font-size:13px}.spot-pin.is-mine .spot-plus{color:#152a34}
