@@ -448,7 +448,7 @@ body.radar-open .mapfloat{display:none}
 .spot-count{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:#ff7a1a;border:2px solid #ff7a1a;font-size:13px;font-weight:900;display:grid;place-items:center;z-index:20}
 .spot-pin.is-mine .spot-count{color:#152a34;border-color:#152a34}
 .spot-face{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#7a5cff;color:#fff;font-weight:900;font-size:14px;border:2px solid #fff;overflow:hidden;flex:none}
-.spot-face.has-img{background:#ddd}.spot-face img{width:100%;height:100%;object-fit:cover;display:block}
+.spot-face{position:relative}.spot-face.has-img{background:#ddd}.leaflet-container .spot-face img,.spot-face img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;display:block;border-radius:50%}
 .spot-today{margin-bottom:3px;font-size:11px;font-weight:900;color:#ff7a1a;background:#fff;border:1.5px solid #ff7a1a;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .spot-sub{color:#5f6368;font-size:13px;margin-bottom:8px}
 .spot-faces{display:flex;flex-wrap:wrap;gap:4px}.spot-names{font-size:13px;color:#3c4043;margin:4px 0 6px}
