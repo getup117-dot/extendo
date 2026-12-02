@@ -764,12 +764,12 @@
           <button class="btn dark wide" type="submit">プロフィールを保存</button>
         </form>
       </div>
-      <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong>位置の共有</strong><span class="sw-state">${sharing?'オン：地図にあなたの位置が出ています':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>
-      ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
-      </div>
       ${recoveryHTML()}
       ${areaAccountHTML()}
       <div class="setting-card"><strong>保存した場所</strong><div class="saved-places">${savedSpots().map((p,i)=>`<button class="saved-place" data-action="open-saved" data-index="${i}"><span>☆</span><span>${esc(p.name)}</span><span>地図</span></button>`).join('')||'<p class="hint">まだありません。</p>'}</div></div>
+      <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong class="danger-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置の共有</strong><span class="sw-state">${sharing?'オン：現在地が全員に公開中':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>${sharing?'':'<p class="danger-note">オンにすると、現在地が世界中に公開されます。</p>'}
+      ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
+      </div>
       ${state.mode==='demo'?'<button class="btn outline wide" data-action="reset-demo">試用データを最初に戻す</button>':'<button class="btn outline wide" data-action="logout">ログアウト</button>'}`;
   }
   const RECOVERY_DOMAIN='users.beybe-radar.app';
@@ -1224,11 +1224,11 @@
   function updateShareUI(){
     const mine=logged()?myNow():null,on=!!state.share||!!mine;
     document.body.classList.toggle('is-sharing',on);
-    const b=$('shareBanner'),f=$('shareFab');if(!b||!f)return;
+    const b=$('shareBanner'),f=$('shareFab');if(!b)return;
     b.hidden=!on;
     if(on){const left=Math.max(0,Math.ceil((nowUntil()-Date.now())/60000));const t=state.share?.phase==='locating'?'位置を取得中…':`残り${left>=60?`${Math.floor(left/60)}時間${left%60?left%60+'分':''}`:`${left}分`}・全員に表示`;if($('shareBannerLeft').textContent!==t)$('shareBannerLeft').textContent=t;}
     const html=on?'<span class="fab-stop" aria-hidden="true"></span>共有を止める':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置情報を共有';
-    if(f.dataset.on!==String(on)){f.dataset.on=String(on);f.innerHTML=html;f.classList.toggle('on',on);}
+    if(f&&f.dataset.on!==String(on)){f.dataset.on=String(on);f.innerHTML=html;f.classList.toggle('on',on);}
   }
   function startGps(minutes) {
     if(!logged())throw Error('ログインしてください');
