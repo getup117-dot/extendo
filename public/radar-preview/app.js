@@ -493,7 +493,7 @@
     if(state.selectedEventId)renderMapEvent(events.find(event=>event.id===state.selectedEventId));
     if (!state.mapReady) return;
     const areas=state.extras?state.areas.filter(C.validPoint):[];
-    {const bc=$('mapBspots');if(bc){const ok=state.bspotsReady||state.bspotsSample;bc.textContent=`フリバ ${shownBspots().length}件`;bc.parentElement.hidden=!ok;const fc=$('bspotFreeChip');fc.hidden=!ok||state.mapLayer!=='bspots';fc.classList.toggle('active',state.bspotFree);fc.setAttribute('aria-pressed',String(state.bspotFree));}}
+    {const ok=state.bspotsReady||state.bspotsSample,on=ok&&state.mapLayer==='bspots',bc=$('mapBspots');document.body.classList.toggle('bspot-mode',on);const mb=document.querySelector('.bspot-mode-btn');if(mb){mb.hidden=!ok;mb.classList.toggle('active',on);mb.setAttribute('aria-pressed',String(on));}if(bc){bc.textContent=`フリバスペース ${shownBspots().length}件`;bc.parentElement.hidden=!on;const fc=$('bspotFreeChip');fc.hidden=!on;fc.classList.toggle('active',state.bspotFree);fc.setAttribute('aria-pressed',String(state.bspotFree));}}
     if($('mapAreas')){$('mapAreas').textContent=`出没エリア ${areas.length}件`;$('mapAreas').parentElement.hidden=!state.extras;}
     const L_=state.mapLayer||'';document.querySelectorAll('[data-action="map-layer"]').forEach(b=>{const on=b.dataset.layer===L_;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
     const show=k=>!L_||L_===k;
@@ -501,7 +501,7 @@
     const data=JSON.stringify([people,events,areas,state.visits.length,shownBspots(),state.profiles,selfId(),state.battles.map(b=>b.id+b.status).join(),state.power.map(p=>p.user_id+p.rating+p.best+p.calibrated).join(),state.slots.length,L_]);
     if (data===state.markerKey) return; state.markerKey=data;
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
-    (show('bspots')?shownBspots():[]).forEach(b=>{
+    (state.mapLayer==='bspots'?shownBspots():[]).forEach(b=>{
       const fx=b.equipment==='fixture',label=`フリバスペース：${b.name}（${EQUIP[b.equipment]}・${b.paid?'有料':'無料'}）`;
       const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin${fx?' is-fixture':''}" aria-hidden="true"><span class="battle-pin"></span>${fx?'<i class="bspot-star">★</i>':''}${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
       labelMarker(m,label);state.popByKey['b'+b.id]=bspotPop(b);
@@ -1486,6 +1486,7 @@
         else if(action==='add-area-map')addAreaFromMap();
         else if(action==='edit-now')editNow();else if(action==='close-now')closeModal('now');else if(action==='now-stop'){closeModal('now');await stopShare();}
         else if(action==='remove-area')await deleteArea(id);
+        else if(action==='bspot-mode'){state.mapLayer=state.mapLayer==='bspots'?'':'bspots';closePlace();renderMap();if(state.mapLayer==='bspots'&&!shownBspots().length)notify('まだ登録がありません。地図を長押しして登録できます');}
         else if(action==='bspot-free'){state.bspotFree=!state.bspotFree;closePlace();renderMap();}
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
