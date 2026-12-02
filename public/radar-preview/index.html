@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://basemaps.cartocdn.com">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=202612021810">
+<link rel="stylesheet" href="styles.css?v=202612021815">
 </head>
 <body>
 <header class="header">
@@ -47,7 +47,7 @@
       </form>
       <div id="mapSearchResults" class="map-search-results" aria-live="polite" hidden></div>
     </div>
-    <div class="map-top"><div class="map-keys"><button class="mapchip" data-action="map-layer" data-layer="now" aria-pressed="false"><i class="person-key" aria-hidden="true"></i><span id="mapPeople">いまいる 0人</span></button><button class="mapchip" data-action="map-layer" data-layer="plans" aria-pressed="false"><i class="event-key" aria-hidden="true"></i><span id="mapPlans">出没予定 0件</span></button><button class="mapchip" data-action="map-layer" data-layer="areas" aria-pressed="false" hidden><i class="area-key" aria-hidden="true"></i><span id="mapAreas">出没エリア 0件</span></button><button class="mapchip bspot-count" data-action="bspot-mode" aria-pressed="true" hidden><span class="battle-pin mini" aria-hidden="true"></span><span id="mapBspots">フリバスペース 0件</span><b class="bspot-x" aria-hidden="true">×</b></button><span id="bspotFilter" class="bspot-filter" hidden><button class="mapchip bspot-k active" data-action="bspot-k" data-k="free" aria-pressed="true"><i class="bspot-dot is-free" aria-hidden="true"></i>無料</button><button class="mapchip bspot-k active" data-action="bspot-k" data-k="paid" aria-pressed="true"><i class="bspot-dot is-paid" aria-hidden="true"></i>有料</button></span></div><div id="mapTypeBadge" class="mapchip">デモデータ</div></div>
+    <div class="map-top"><div class="map-keys"><button class="mapchip" data-action="map-layer" data-layer="now" aria-pressed="false"><i class="person-key" aria-hidden="true"></i><span id="mapPeople">いまいる 0人</span></button><button class="mapchip" data-action="map-layer" data-layer="plans" aria-pressed="false"><i class="event-key" aria-hidden="true"></i><span id="mapPlans">出没予定 0件</span></button><button class="mapchip" data-action="map-layer" data-layer="areas" aria-pressed="false" hidden><i class="area-key" aria-hidden="true"></i><span id="mapAreas">出没エリア 0件</span></button><button class="mapchip bspot-count" data-action="bspot-mode" aria-pressed="true" hidden><span class="battle-pin mini" aria-hidden="true"></span><span id="mapBspots">フリバスペース 0件</span><b class="bspot-x" aria-hidden="true">×</b></button><span id="bspotFilter" class="bspot-filter" hidden><button class="mapchip bspot-k active" data-action="bspot-k" data-k="free" aria-pressed="true"><i class="bspot-dot is-free" aria-hidden="true"></i>無料</button><button class="mapchip bspot-k active" data-action="bspot-k" data-k="paid" aria-pressed="true"><i class="bspot-dot is-paid" aria-hidden="true"></i>有料</button><button class="mapchip bspot-k active" data-action="bspot-k" data-k="paused" aria-pressed="true"><i class="bspot-dot is-paused" aria-hidden="true"></i>休止中</button><button class="mapchip bspot-k" data-action="bspot-k" data-k="gone" aria-pressed="false"><i class="bspot-dot is-gone" aria-hidden="true"></i>過去にあった場所</button></span></div><div id="mapTypeBadge" class="mapchip">デモデータ</div></div>
     <div class="mapfloat"><button class="roundbtn bspot-mode-btn" data-action="bspot-mode" aria-pressed="false" aria-label="フリバスペースを探す"><span class="battle-pin" aria-hidden="true"></span></button><button class="roundbtn radar-btn" data-action="radar-here" aria-label="レーダーで探す"><img src="assets/radar-button.png" alt="" aria-hidden="true"></button><button class="roundbtn locate-btn" data-action="my-location" aria-label="現在地へ"><span class="locate-dot" aria-hidden="true"></span></button></div>
     <div id="pickPrompt" class="location-picker" hidden><span id="pickText">地図をタップして場所を指定してください</span> <button data-action="cancel-pick" class="pick-cancel">キャンセル</button></div>
     <div id="mapLoadStatus" class="map-load-status" role="status" hidden></div>
@@ -155,13 +155,16 @@
     <div class="field"><span class="field-label">設備</span><div class="mode-switch" role="radiogroup"><label><input type="radio" name="bspotEquip" value="fixture"><span>公式什器あり</span></label><label><input type="radio" name="bspotEquip" value="stadium" checked><span>スタジアムのみ</span></label></div></div>
     <div class="field"><span class="field-label">料金</span><div class="mode-switch" role="radiogroup"><label><input type="radio" name="bspotPaid" value="free" checked><span>無料</span></label><label><input type="radio" name="bspotPaid" value="paid"><span>有料</span></label></div></div>
     <div class="field" id="bspotNoteField" hidden><label for="bspotNote">料金のひとこと（任意）</label><input autocomplete="off" id="bspotNote" maxlength="40" placeholder="例：1時間500円、ワンドリンク制"></div>
+    <div class="field" id="bspotStatusField" hidden><span class="field-label">いまの状態</span><div class="mode-switch three" role="radiogroup"><label><input type="radio" name="bspotStatus" value="open" checked><span>遊べる</span></label><label><input type="radio" name="bspotStatus" value="paused"><span>休止中</span></label><label><input type="radio" name="bspotStatus" value="gone"><span>なくなった</span></label></div></div>
+    <div id="bspotPauseFields" hidden><div class="grid2"><div class="field"><label for="bspotUntil">いつまで（任意）</label><input id="bspotUntil" type="date"></div><div class="field"><label for="bspotReason">理由（任意）</label><input id="bspotReason" maxlength="40" autocomplete="off" placeholder="例：クリスマス催事"></div></div></div>
     <button class="btn primary wide" type="submit" id="bspotSave">登録する</button>
+    <button class="btn outline wide" type="button" id="bspotSame" data-action="bspot-same" hidden>変わってなかった</button>
   </form>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="core.js?v=202612021810"></script>
-<script src="app.js?v=202612021810"></script>
+<script src="core.js?v=202612021815"></script>
+<script src="app.js?v=202612021815"></script>
 </body></html>

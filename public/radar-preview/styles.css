@@ -512,3 +512,12 @@ body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-k){display:none}
 .bspot-dot.is-free{background:#22a06b}.bspot-dot.is-paid{background:#3b7cf0}
 body.bspot-mode .map-keys .mapchip.bspot-k{display:inline-flex}
 .map-keys .mapchip.bspot-k{background:#f1f3f4;color:#9aa0a6;border-color:transparent;box-shadow:0 1px 4px #0002}.map-keys .mapchip.bspot-k.active{background:#fff;color:#202124;border-color:transparent;box-shadow:0 2px 8px #0003}
+/* フリバの状態：休止中・過去にあった場所 */
+.bspot-dot.is-paused{background:#9aa0a6}.bspot-dot.is-gone{background:#fff;border:2px solid #9aa0a6;width:10px;height:10px}
+.bspot-pin.is-paused .battle-pin{background:#b8bcc2!important;box-shadow:0 0 0 1px #6b7075,0 3px 7px #12273030!important}
+.bspot-pin.is-gone{opacity:.7}.bspot-pin.is-gone .battle-pin{background:#d5d8dc!important;box-shadow:0 0 0 1px #8a8f94!important}
+.bspot-mark{position:absolute;left:-7px;top:-8px;font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#6b7075;border:2px solid #fff;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;z-index:2}
+.bspot-mark.is-x{background:#d93025;font-size:13px}
+.bspot-status{font-size:14px;font-weight:700;color:#5f6368;background:#f1f3f4;border-radius:10px;padding:6px 10px;margin:4px 0 6px}
+.bspot-status.is-paused{color:#3c4043}.bspot-status.is-gone{color:#a50e0e;background:#fce8e6}
+.mode-switch.three{grid-template-columns:repeat(3,1fr)}

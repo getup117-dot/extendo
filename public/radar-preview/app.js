@@ -92,7 +92,7 @@
     renderKey:'', sheetCollapsed:false, previousFocus:null, confirmResolve:null,
     lastPosition:0, lastPush:0, freshRequest:false, selected:null, selectedMarker:null,
     mapSearchRequest:0, mapHits:[], tileLoaded:0, tileErrors:0, selectedEventId:null,
-    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotShow:{free:true,paid:true}, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
+    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotShow:{free:true,paid:true,paused:true,gone:false}, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
   };
   const shares=C.createShareQueue();
   const selfId=()=>state.mode==='demo'?'demo-me':state.user?.id;
@@ -441,16 +441,25 @@
   }
   // フリバスペース：スタジアムがあって遊べる場所（人とは切り離した場所の情報）
   const BSPOT_SAMPLE=()=>{const d=n=>new Date(Date.now()-n*864e5).toISOString();return [
-    {id:'sample1',name:'（サンプル）ヤマダデンキLABI 渋谷店',lat:35.6606,lng:139.6976,equipment:'fixture',paid:false,price_note:'',confirmed_at:d(2),gone_count:0},
-    {id:'sample2',name:'（サンプル）ボドゲカフェ 下北沢',lat:35.6616,lng:139.6680,equipment:'stadium',paid:true,price_note:'1時間500円',confirmed_at:d(12),gone_count:0},
-    {id:'sample3',name:'（サンプル）おもちゃ屋 池袋',lat:35.7300,lng:139.7110,equipment:'stadium',paid:false,price_note:'',confirmed_at:d(40),gone_count:0}];};
+    {id:'sample1',name:'（サンプル）ヤマダデンキLABI 渋谷店',lat:35.6606,lng:139.6976,equipment:'fixture',paid:false,price_note:'',status:'paused',paused_until:'2026-12-26',status_note:'クリスマス催事のため',confirmed_at:d(0)},
+    {id:'sample2',name:'（サンプル）ボドゲカフェ 下北沢',lat:35.6616,lng:139.6680,equipment:'stadium',paid:true,price_note:'1時間500円',status:'open',confirmed_at:d(12)},
+    {id:'sample3',name:'（サンプル）おもちゃ屋 池袋',lat:35.7300,lng:139.7110,equipment:'stadium',paid:false,price_note:'',status:'open',confirmed_at:d(40)},
+    {id:'sample4',name:'（サンプル）閉店したホビーショップ',lat:35.6950,lng:139.7000,equipment:'stadium',paid:false,price_note:'',status:'gone',confirmed_at:d(5)}];};
   const EQUIP={fixture:'公式什器あり',stadium:'スタジアムのみ'};
   const daysAgo=t=>{const d=Math.floor((Date.now()-Date.parse(t))/864e5);return d<=0?'今日':d===1?'昨日':`${d}日前`;};
-  const shownBspots=()=>state.bspots.filter(b=>C.validPoint(b)&&state.bspotShow[b.paid?'paid':'free']);
+  // 休止の「いつまで」を過ぎたら遊べる扱いに戻す（カードに未確認と出す）
+  const bstatus=b=>b.status==='gone'?'gone':b.status==='paused'&&!(b.paused_until&&b.paused_until<todayJST())?'paused':'open';
+  const shownBspots=()=>state.bspots.filter(b=>{if(!C.validPoint(b)||!state.bspotShow[b.paid?'paid':'free'])return false;const st=bstatus(b);return st==='open'||state.bspotShow[st];});
+  const mdText=ymd=>{const d=new Date(ymd+'T00:00:00+09:00');return `${d.getMonth()+1}/${d.getDate()}`;};
   function bspotPop(b){
     const near=spotList().filter(sp=>meters(sp,b)<300);
+    const st=bstatus(b);
     let h=`<div class="bspot-kicker">🏟 フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
+    if(st==='paused')h+=`<div class="bspot-status is-paused">休止中${b.paused_until?`（〜${mdText(b.paused_until)}）`:''}${b.status_note?`　${esc(b.status_note)}`:''}</div>`;
+    else if(st==='gone')h+=`<div class="bspot-status is-gone">過去にあった場所（なくなった）</div>`;
+    else if(b.status==='paused')h+=`<div class="bspot-status">休止は${mdText(b.paused_until)}まで。再開しているかも（未確認）</div>`;
     h+=`<div class="bspot-tags"><span class="bspot-tag ${b.equipment==='fixture'?'is-fixture':''}">${EQUIP[b.equipment]||''}</span><span class="bspot-tag${b.paid?' is-paidtag':''}">${b.paid?'有料':'無料'}${b.paid&&b.price_note?'・'+esc(b.price_note):''}</span></div>`;
+    if(b.confirmed_at)h+=`<div class="popup-muted">最終確認：${daysAgo(b.confirmed_at)}</div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
     h+=`<div class="bspot-actions"><button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
     if(state.bspotsSample)h+=`<div class="popup-muted">試作のサンプル表示です</div>`;
@@ -465,6 +474,7 @@
     document.querySelector(`input[name="bspotEquip"][value="${b.equipment||'stadium'}"]`).checked=true;
     document.querySelector(`input[name="bspotPaid"][value="${b.paid?'paid':'free'}"]`).checked=true;
     $('bspotNote').value=b.price_note||'';$('bspotNoteField').hidden=!b.paid;
+    {const stv=b.status||'open';document.querySelector(`input[name="bspotStatus"][value="${stv}"]`).checked=true;$('bspotStatusField').hidden=!b.id;$('bspotPauseFields').hidden=stv!=='paused';$('bspotUntil').value=b.paused_until||'';$('bspotReason').value=b.status==='paused'?(b.status_note||''):'';$('bspotSame').hidden=!b.id;}
     $('bspotDialogTitle').textContent=b.id?'フリバスペースの情報を直す':'フリバスペースを登録';$('bspotSave').textContent=b.id?'保存する':'登録する';
     closePlace();openModal('bspot');
   }
@@ -472,10 +482,12 @@
     const d=state.bspotDraft;if(!d)return;
     const name=clean($('bspotName').value),equipment=document.querySelector('input[name="bspotEquip"]:checked')?.value,paid=document.querySelector('input[name="bspotPaid"]:checked')?.value==='paid',note=paid?clean($('bspotNote').value):'';
     if(!name)throw Error('場所の名前を入れてください');if(name.length>60||note.length>40)throw Error('入力できる文字数を超えています');
-    const rec={name,equipment,paid,price_note:note};
+    const status=d.id?(document.querySelector('input[name="bspotStatus"]:checked')?.value||'open'):'open',until=status==='paused'?($('bspotUntil').value||null):null,reason=status==='paused'?clean($('bspotReason').value):'';
+    if(reason.length>40)throw Error('理由は40文字までです');
+    const rec={name,equipment,paid,price_note:note,status,paused_until:until,status_note:reason};
     const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng});
     const {error}=await q;if(error)throw Error('登録できませんでした');
-    closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?'情報を直しました':'フリバスペースを登録しました');
+    closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?(status==='gone'?'過去にあった場所に移しました':'情報を直しました'):'フリバスペースを登録しました');
   }
 
 
@@ -497,7 +509,7 @@
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
     (state.mapLayer==='bspots'?shownBspots():[]).forEach(b=>{
       const fx=b.equipment==='fixture',label=`フリバスペース：${b.name}（${EQUIP[b.equipment]}・${b.paid?'有料':'無料'}）`;
-      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin ${b.paid?'is-paid':'is-free'}" aria-hidden="true"><span class="battle-pin"></span>${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
+      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin ${b.paid?'is-paid':'is-free'}${bstatus(b)!=='open'?' is-'+bstatus(b):''}" aria-hidden="true">${bstatus(b)==='paused'?'<i class="bspot-mark">休</i>':bstatus(b)==='gone'?'<i class="bspot-mark is-x">×</i>':''}<span class="battle-pin"></span>${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
       labelMarker(m,label);state.popByKey['b'+b.id]=bspotPop(b);
       m.on('click',()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:b.lat,lng:b.lng,name:b.name},false);return;}state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);});
       state.markers.push(m);
@@ -1393,7 +1405,7 @@
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
     {const tr=await client.from('traces').select('user_id,lat,lng,seen_at').gt('seen_at',new Date(Date.now()-7*864e5).toISOString()).order('seen_at',{ascending:false}).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.traces=tr.error?[]:(tr.data||[]);}
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
-    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
+    {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
     setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
   }
   function noticeRequests(){
@@ -1481,9 +1493,10 @@
         else if(action==='edit-now')editNow();else if(action==='close-now')closeModal('now');else if(action==='now-stop'){closeModal('now');await stopShare();}
         else if(action==='remove-area')await deleteArea(id);
         else if(action==='bspot-mode'){state.mapLayer=state.mapLayer==='bspots'?'':'bspots';closePlace();renderMap();if(state.mapLayer==='bspots'&&!shownBspots().length)notify('まだ登録がありません。地図を長押しして登録できます');}
-        else if(action==='bspot-k'){const k=t.dataset.k;state.bspotShow[k]=!state.bspotShow[k];if(!state.bspotShow.free&&!state.bspotShow.paid)state.bspotShow={free:true,paid:true};closePlace();renderMap();}
+        else if(action==='bspot-k'){const k=t.dataset.k;state.bspotShow[k]=!state.bspotShow[k];if(!state.bspotShow.free&&!state.bspotShow.paid){state.bspotShow.free=true;state.bspotShow.paid=true;}closePlace();renderMap();}
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
+        else if(action==='bspot-same'){const d=state.bspotDraft;if(d&&d.id){const {error}=await state.sb.from('battle_spots').update({status:state.bspots.find(x=>x.id===d.id)?.status||'open'}).eq('id',d.id);if(error)throw Error('送れませんでした');closeModal('bspot');state.bspotDraft=null;await loadLive();notify('ありがとう！最終確認日を更新しました');}}
         else if(action==='close-bspot'){closeModal('bspot');state.bspotDraft=null;}
         else if(action==='spot-go'){if(!logged()){closePlace();state.tab='account';setSheet(isMobile());render();notify('ニックネームを登録すると使えます');}else await toggleSpotVisit(id,t.dataset.day);}
         else if(action==='edit-area'){const a=myAreas().find(x=>x.id===id);if(a)openArea(a);}
@@ -1553,7 +1566,7 @@
     $('checkinDuration').addEventListener('change',updateCheckinNote);
     $('nowDuration').addEventListener('change',()=>changeNowTime().catch(e=>notify(e.message)));
     document.addEventListener('toggle',e=>{if(e.target.id==='profileMore')state.profileMoreOpen=e.target.open;},true);
-    document.addEventListener('change',e=>{if(e.target.name==='bspotPaid'){$('bspotNoteField').hidden=e.target.value!=='paid';return;}if(e.target.id==='rankArea'){state.rankArea=e.target.value;render();}
+    document.addEventListener('change',e=>{if(e.target.name==='bspotPaid'){$('bspotNoteField').hidden=e.target.value!=='paid';return;}if(e.target.name==='bspotStatus'){$('bspotPauseFields').hidden=e.target.value!=='paused';return;}if(e.target.id==='rankArea'){state.rankArea=e.target.value;render();}
       if(e.target.id==='avatarFile'&&e.target.files?.[0]){const f=e.target.files[0];e.target.value='';uploadAvatar(f).catch(err=>notify(err.message||'画像を保存できませんでした'));}});
     $('mapSearch').addEventListener('input',()=>{clearTimeout(state.suggestTimer);const q=clean($('mapSearch').value);if(q.length<2){++state.mapSearchRequest;if(!q)showSavedResults();else $('mapSearchResults').hidden=true;return;}state.suggestTimer=setTimeout(suggestMap,450);});
     document.addEventListener('pointerdown',e=>{if(!$('mapSearchPanel').contains(e.target))$('mapSearchResults').hidden=true;});
