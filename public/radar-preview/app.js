@@ -454,10 +454,11 @@
     (show('areas')?spots:[]).forEach(sp=>{
       const mine=sp.users.includes(selfId()),label=`たまり場：${sp.name}（常連${sp.users.length}人）`,faces=sp.users.slice().sort((a,b)=>(b===selfId())-(a===selfId())).slice(0,6);
             const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
-      const PILE={1:[[31,23]],2:[[17,24],[45,20]],3:[[12,30],[50,30],[31,8]],4:[[10,32],[52,32],[18,8],[44,8]],5:[[8,34],[54,34],[16,8],[46,8],[31,24]],6:[[6,34],[56,34],[14,6],[48,6],[31,38],[31,18]]}[faces.length];
-      const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${PILE[k][0]}px;top:${PILE[k][1]}px;z-index:${10+k};transform:rotate(${[-6,5,-3,7,-8,4][k]}deg)">${avatarChip(id)}</span>`).join('');
-      const w=100,hh=(going?22:0)+100;
-      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${mine?' is-mine':''}" aria-hidden="true">${pile}<b class="spot-count">${sp.users.length}</b></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
+      // 人数ごとの重ね方（中心からのずれ）と吹き出しの大きさ。人数が増えるほど吹き出しも大きくなる
+      const n=faces.length,PILE={1:[[0,0]],2:[[-11,3],[11,-3]],3:[[-14,8],[14,8],[0,-11]],4:[[-17,9],[17,11],[-9,-13],[11,-12]],5:[[-21,11],[21,11],[-12,-13],[13,-13],[0,3]],6:[[-25,11],[25,12],[-15,-15],[16,-15],[1,-3],[0,17]]}[n],BOX={1:[64,56],2:[80,62],3:[88,74],4:[98,80],5:[108,86],6:[118,94]}[n];
+      const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${BOX[0]/2+PILE[k][0]-17}px;top:${BOX[1]/2+PILE[k][1]-17}px;z-index:${10+k};transform:rotate(${[-6,5,-3,7,-8,4][k]}deg)">${avatarChip(id)}</span>`).join('');
+      const w=BOX[0]+12,hh=(going?22:0)+BOX[1]+22;
+      const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${mine?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}<b class="spot-count">${sp.users.length}</b></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
       labelMarker(m,label);
       const open=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:sp.lat,lng:sp.lng,name:sp.name},false);return;}state.popByKey[sp.key]=spotPop(sp);showInfo(state.popByKey[sp.key],sp.lat,sp.lng,sp.key);};
       state.popByKey[sp.key]=spotPop(sp);m.on('click',open);state.markers.push(m);

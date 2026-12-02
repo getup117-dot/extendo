@@ -439,7 +439,7 @@ body.radar-open .mapfloat{display:none}
 #nowOverlay .remove-btn{margin-top:8px}
 /* たまり場（2026-12-02）：大きな吹き出しに常連のアイコンが重なってたまる */
 .spot-hit{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-.spot-pin{position:relative;display:block;width:96px;height:80px;border-radius:44px 44px 40px 40px;background:#ff7a1a;box-shadow:0 5px 16px #0005;margin-bottom:14px}
+.spot-pin{position:relative;display:block;border-radius:48%;background:#ff7a1a;box-shadow:0 5px 16px #0005;margin-bottom:14px}
 .spot-pin::after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);border:9px solid transparent;border-top:15px solid #ff7a1a;border-bottom:0}
 .spot-pin.is-mine{background:#152a34}.spot-pin.is-mine::after{border-top-color:#152a34}
 .spot-slot{position:absolute;display:block;line-height:0}
