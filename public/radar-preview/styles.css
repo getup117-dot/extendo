@@ -491,7 +491,7 @@ body.radar-open .mapfloat{display:none}
 .bspot-mode-label{font-size:10px;font-weight:900;color:#3c4043;line-height:1;margin-top:4px}
 .bspot-mode-btn.active{background:#ff9238}.bspot-mode-btn.active .bspot-mode-label{color:#fff}
 .bspot-mode-btn.active .battle-pin{border-color:#fff}
-body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-free){display:none}
+body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-k){display:none}
 .bspot-count{background:#ff9238!important;color:#fff!important}.bspot-count .battle-pin.mini{width:16px;height:16px;border-width:1.5px;margin-right:2px}.bspot-count .battle-pin.mini::after{width:7px;height:4px;border-width:1.5px;box-shadow:0 1px #392b22}
 .bspot-x{margin-left:6px;font-size:15px;opacity:.85}
 .mapfloat .bspot-mode-btn{width:58px;height:58px;min-height:58px;border-radius:50%;background:#fff;padding:0;box-shadow:0 2px 10px #0003}.mapfloat .bspot-mode-btn.active{background:#ff9238}
@@ -506,3 +506,9 @@ body.bspot-mode .map-keys .mapchip:not(.bspot-count):not(.bspot-free){display:no
 .bspot-count{background:#22a06b!important}.bspot-count .battle-pin.mini{background:#fff}
 .bspot-free.active{background:#22a06b;color:#fff}
 .bspot-kicker{color:#126b46}
+.bspot-filter{display:contents}
+.bspot-k{gap:6px;background:#fff;color:#9aa0a6}.bspot-k.active{color:#202124}
+.bspot-dot{display:inline-block;width:12px;height:12px;border-radius:50%;opacity:.35}.bspot-k.active .bspot-dot{opacity:1}
+.bspot-dot.is-free{background:#22a06b}.bspot-dot.is-paid{background:#3b7cf0}
+body.bspot-mode .map-keys .mapchip.bspot-k{display:inline-flex}
+.map-keys .mapchip.bspot-k{background:#f1f3f4;color:#9aa0a6;border-color:transparent;box-shadow:0 1px 4px #0002}.map-keys .mapchip.bspot-k.active{background:#fff;color:#202124;border-color:transparent;box-shadow:0 2px 8px #0003}

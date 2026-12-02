@@ -92,7 +92,7 @@
     renderKey:'', sheetCollapsed:false, previousFocus:null, confirmResolve:null,
     lastPosition:0, lastPush:0, freshRequest:false, selected:null, selectedMarker:null,
     mapSearchRequest:0, mapHits:[], tileLoaded:0, tileErrors:0, selectedEventId:null,
-    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotFree:false, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
+    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotShow:{free:true,paid:true}, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
   };
   const shares=C.createShareQueue();
   const selfId=()=>state.mode==='demo'?'demo-me':state.user?.id;
@@ -446,7 +446,7 @@
     {id:'sample3',name:'（サンプル）おもちゃ屋 池袋',lat:35.7300,lng:139.7110,equipment:'stadium',paid:false,price_note:'',confirmed_at:d(40),gone_count:0}];};
   const EQUIP={fixture:'公式什器あり',stadium:'スタジアムのみ'};
   const daysAgo=t=>{const d=Math.floor((Date.now()-Date.parse(t))/864e5);return d<=0?'今日':d===1?'昨日':`${d}日前`;};
-  const shownBspots=()=>state.bspots.filter(b=>C.validPoint(b)&&(!state.bspotFree||!b.paid));
+  const shownBspots=()=>state.bspots.filter(b=>C.validPoint(b)&&state.bspotShow[b.paid?'paid':'free']);
   function bspotPop(b){
     const near=spotList().filter(sp=>meters(sp,b)<300);
     let h=`<div class="bspot-kicker">🏟 フリバスペース</div><div class="popup-title">${esc(b.name)}</div>`;
@@ -487,7 +487,7 @@
     if(state.selectedEventId)renderMapEvent(events.find(event=>event.id===state.selectedEventId));
     if (!state.mapReady) return;
     const areas=state.extras?state.areas.filter(C.validPoint):[];
-    {const ok=state.bspotsReady||state.bspotsSample,on=ok&&state.mapLayer==='bspots',bc=$('mapBspots');document.body.classList.toggle('bspot-mode',on);const mb=document.querySelector('.bspot-mode-btn');if(mb){mb.hidden=!ok;mb.classList.toggle('active',on);mb.setAttribute('aria-pressed',String(on));}if(bc){bc.textContent=`フリバスペース ${shownBspots().length}件`;bc.parentElement.hidden=!on;const fc=$('bspotFreeChip');fc.hidden=!on;fc.classList.toggle('active',state.bspotFree);fc.setAttribute('aria-pressed',String(state.bspotFree));}}
+    {const ok=state.bspotsReady||state.bspotsSample,on=ok&&state.mapLayer==='bspots',bc=$('mapBspots');document.body.classList.toggle('bspot-mode',on);const mb=document.querySelector('.bspot-mode-btn');if(mb){mb.hidden=!ok;mb.classList.toggle('active',on);mb.setAttribute('aria-pressed',String(on));}if(bc){bc.textContent=`フリバスペース ${shownBspots().length}件`;bc.parentElement.hidden=!on;$('bspotFilter').hidden=!on;document.querySelectorAll('.bspot-k').forEach(b=>{const v=!!state.bspotShow[b.dataset.k];b.classList.toggle('active',v);b.setAttribute('aria-pressed',String(v));});}}
     if($('mapAreas')){$('mapAreas').textContent=`出没エリア ${areas.length}件`;$('mapAreas').parentElement.hidden=!state.extras;}
     const L_=state.mapLayer||'';document.querySelectorAll('[data-action="map-layer"]').forEach(b=>{const on=b.dataset.layer===L_;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
     const show=k=>!L_||L_===k;
@@ -1481,7 +1481,7 @@
         else if(action==='edit-now')editNow();else if(action==='close-now')closeModal('now');else if(action==='now-stop'){closeModal('now');await stopShare();}
         else if(action==='remove-area')await deleteArea(id);
         else if(action==='bspot-mode'){state.mapLayer=state.mapLayer==='bspots'?'':'bspots';closePlace();renderMap();if(state.mapLayer==='bspots'&&!shownBspots().length)notify('まだ登録がありません。地図を長押しして登録できます');}
-        else if(action==='bspot-free'){state.bspotFree=!state.bspotFree;closePlace();renderMap();}
+        else if(action==='bspot-k'){const k=t.dataset.k;state.bspotShow[k]=!state.bspotShow[k];if(!state.bspotShow.free&&!state.bspotShow.paid)state.bspotShow={free:true,paid:true};closePlace();renderMap();}
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
         else if(action==='close-bspot'){closeModal('bspot');state.bspotDraft=null;}
