@@ -379,6 +379,7 @@
   function markerOptions(kind, label, mine=false,ready=false,uid=null) {
     const event=kind==='event',av=!event&&uid?avatarUrl(uid):'',sp=!event&&uid?specialOf(uid):null;
     const now=kind==='person'?'<span class="now-tag" aria-hidden="true">いまいる</span>':'';
+    if(event&&uid){const a=avatarUrl(uid);return {icon:L.divIcon({className:'radar-hit event-hit',html:`<span class="event-pin" aria-hidden="true"><span class="event-face${a?' has-img':''}">${a?`<img src="${a}" alt="">`:esc(initial(nameFor(uid)))}</span></span>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-42]}),title:label,alt:label};}
     if(sp)return {icon:L.divIcon({className:'radar-hit sprite-hit',html:`${now}<img class="sprite-pin" src="${sp.sprite}" alt="" aria-hidden="true">`,iconSize:[44,54],iconAnchor:[22,52],popupAnchor:[0,-48]}),title:label,alt:label};
     const icon=L.divIcon({
       className:'radar-hit',
@@ -502,7 +503,7 @@
     state.markers.forEach(m=>m.remove()); state.markers=[];state.popByKey={};
     (show('bspots')?shownBspots():[]).forEach(b=>{
       const fx=b.equipment==='fixture',label=`フリバスペース：${b.name}（${EQUIP[b.equipment]}・${b.paid?'有料':'無料'}）`;
-      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin${fx?' is-fixture':''}" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="12" cy="12" rx="4" ry="2.6" fill="currentColor"/></svg>${fx?'<i class="bspot-star">★</i>':''}${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
+      const m=L.marker([b.lat,b.lng],{icon:L.divIcon({className:'bspot-hit',html:`<span class="bspot-pin${fx?' is-fixture':''}" aria-hidden="true"><span class="battle-pin"></span>${fx?'<i class="bspot-star">★</i>':''}${b.paid?'<i class="bspot-yen">¥</i>':''}</span>`,iconSize:[40,46],iconAnchor:[20,44],popupAnchor:[0,-40]}),title:label,alt:label,zIndexOffset:-100}).addTo(state.map);
       labelMarker(m,label);state.popByKey['b'+b.id]=bspotPop(b);
       m.on('click',()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:b.lat,lng:b.lng,name:b.name},false);return;}state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);});
       state.markers.push(m);
@@ -550,7 +551,7 @@
     (show('plans')?events:[]).forEach(ev=>{
       if(!C.validPoint(ev))return;
       const label='出没予定：'+ev.title;
-      const m=L.marker([ev.lat,ev.lng],markerOptions('event',label)).addTo(state.map);
+      const m=L.marker([ev.lat,ev.lng],markerOptions('event',label,false,false,ev.user_id)).addTo(state.map);
       labelMarker(m,label);if(ev.user_id===selfId())m.getElement()?.setAttribute('data-own','event:'+ev.id);
       m.on('click',()=>{
         if(Date.now()-(state.heldAt||0)<900)return;
