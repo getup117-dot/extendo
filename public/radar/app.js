@@ -32,7 +32,25 @@
   const uid = () => window.crypto?.randomUUID?.() || 'demo-'+Math.random().toString(36).slice(2);
   const initial = name => Array.from(clean(name) || '?')[0];
   // 特別なマップ表示（#番号で指定）
-  const SPECIAL={'9501':{sprite:'assets/sprite-9501.webp',avatar:'assets/avatar-9501.webp'}};
+  // #9501のマップの立ちキャラ：12/17〜12/23は7種の衣装をクリスマス感が強まる順に1日ずつ、12/24 0時〜12/25 5時はソリが画面を飛び（地図上の立ちキャラは消す）、12/25 5時からヒイラギのサンタ
+  const isEve=()=>{const j=new Date(Date.now()+9*36e5),m=j.getUTCMonth()+1,d=j.getUTCDate(),h=j.getUTCHours();return m===12&&(d===24||(d===25&&h<5));}; // ソリが飛ぶ時間（12/24 0時〜12/25 5時）
+  const xmasSprite=()=>{const j=new Date(Date.now()+9*36e5),m=j.getUTCMonth()+1,d=j.getUTCDate();if(isEve())return 13;
+    if(m!==12||d<17||d>25)return null;
+    return d===25?12:[4,8,9,7,2,3,1][d-17];};
+  const xmasPath=n=>n?`assets/xmas/x${String(n).padStart(2,'0')}.webp`:null;
+  const SPECIAL={'9501':{get sprite(){return xmasPath(xmasSprite())||'assets/sprite-9501.webp';},get flying(){return isEve();},avatar:'assets/avatar-9501.webp'}};
+  // イブの夜：ソリのサンタが、見ている画面をビューンと横切る（地図の場所とは関係ない演出。約9秒ごと）
+  function startSleigh(){const box=state.map.getContainer(),el=document.createElement('button');el.type='button';el.className='sleigh-fly';el.setAttribute('aria-label','サンタ');
+    el.innerHTML='<img src="assets/xmas/x13.webp" alt="">';el.hidden=true;box.appendChild(el);L.DomEvent.disableClickPropagation(el);
+    el.addEventListener('click',()=>notify('メリークリスマス！ サンタが配達中です'));
+    const CYC=9000,FLY=5200;let pass=-1,y0=.3,dir=1;
+    const tick=()=>{requestAnimationFrame(tick);const on=isEve();el.hidden=!on;if(!on)return;
+      const now=Date.now(),n=Math.floor(now/CYC),t=(now%CYC)/FLY;
+      if(n!==pass){pass=n;dir=n%2?1:-1;y0=.32+((n*37)%28)/100;}
+      if(t>1){el.style.opacity=0;return;}
+      const W=box.clientWidth,H=box.clientHeight,w=150,x=dir<0?W+20-(W+w+40)*t:-w-20+(W+w+40)*t,y=H*y0+Math.sin(t*Math.PI*3)*22-t*40;
+      el.style.opacity=1;el.style.transform=`translate(${x}px,${y}px)`;el.firstChild.style.transform=dir>0?'scaleX(-1)':'';};
+    requestAnimationFrame(tick);}
   const specialOf=id=>SPECIAL[state.profiles.find(x=>x.id===id)?.tag||''];
   const avatarUrl=id=>{const p=state.profiles.find(x=>x.id===id);const base=(window.BEYSPOT_CONFIG||{}).supabaseUrl;if(p&&p.avatar_ver&&base)return `${base}/storage/v1/object/public/avatars/${id}.webp?v=${p.avatar_ver}`;const sp=specialOf(id);return sp?sp.avatar:'';};
   const avatarHTML=(id,cls='avatar')=>{const u=avatarUrl(id);return u?`<span class="${cls} has-img"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`:`<span class="${cls}">${esc(initial(nameFor(id)))}</span>`;};
@@ -265,7 +283,7 @@
   }
   function initMap() {
     if (!window.L) { $('mapFallback').classList.add('show'); return; }
-    state.map=L.map('map',{zoomControl:false}).setView(TOKYO,12);
+    state.map=L.map('map',{zoomControl:false}).setView(TOKYO,12);startSleigh();
     // たまり場の吹き出しは、地図を引いているときほど小さくする
     {const zc=()=>{const z=state.map.getZoom(),el=state.map.getContainer();el.classList.toggle('zoom-far',z<=10);el.classList.toggle('zoom-mid',z>10&&z<=12);};state.map.on('zoomend',zc);zc();}
     const carto=!!config.cartoKey;
@@ -388,7 +406,7 @@
     const event=kind==='event',av=!event&&uid?avatarUrl(uid):'',sp=!event&&uid?specialOf(uid):null;
     const now=kind==='person'?'<span class="now-tag" aria-hidden="true">いまいる</span>':'';
     if(event&&uid){const a=avatarUrl(uid);return {icon:L.divIcon({className:'radar-hit event-hit',html:`<span class="event-pin" aria-hidden="true"><span class="event-face${a?' has-img':''}">${a?`<img src="${a}" alt="">`:esc(initial(nameFor(uid)))}</span></span>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-42]}),title:label,alt:label};}
-    if(sp)return {icon:L.divIcon({className:'radar-hit sprite-hit',html:`${now}<img class="sprite-pin" src="${sp.sprite}" alt="" aria-hidden="true">`,iconSize:[44,54],iconAnchor:[22,52],popupAnchor:[0,-48]}),title:label,alt:label};
+    if(sp)return {icon:L.divIcon({className:'radar-hit sprite-hit'+(sp.flying?' sprite-away':''),html:`${now}<img class="sprite-pin" src="${sp.sprite}"${sp.wide?' style="width:96px"':''} alt="" aria-hidden="true">`,iconSize:sp.wide?[96,54]:[44,54],iconAnchor:sp.wide?[48,52]:[22,52],popupAnchor:[0,-48]}),title:label,alt:label};
     const icon=L.divIcon({
       className:'radar-hit',
       html:`${now}<span aria-hidden="true" class="${event?'battle-pin':'radar-blip'}${mine?' is-mine':''}${ready?' is-ready':''}${av?' has-img':''}">${av?`<img src="${av}" alt="">`:''}</span>`,
@@ -564,7 +582,7 @@
     (show('areas')?areas.filter(a=>!inSpot.has(a.id)):[]).forEach(a=>{
       const stale=areaStale(a),mine=a.user_id===selfId(),label=`出没エリア：${a.name}（${nameFor(a.user_id)}）`;
       const circle=L.circle([a.lat,a.lng],{radius:160,color:mine?'#152a34':'#7a5cff',weight:2,dashArray:'5 6',opacity:stale?.35:.8,fillColor:'#7a5cff',fillOpacity:stale?.05:.14,interactive:true,bubblingMouseEvents:false,className:'area-circle'}).addTo(state.map);
-      const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'area-hit',html:`${specialOf(a.user_id)?`<img class="sprite-pin" src="${specialOf(a.user_id).sprite}" alt="" aria-hidden="true">`:`<span class="area-dot${stale?' is-stale':''}${mine?' is-mine':''}${avatarUrl(a.user_id)?' has-img':''}" aria-hidden="true">${avatarUrl(a.user_id)?`<img src="${avatarUrl(a.user_id)}" alt="">`:esc(initial(nameFor(a.user_id)))}</span>`}`,iconSize:specialOf(a.user_id)?[44,54]:[30,30],iconAnchor:specialOf(a.user_id)?[22,46]:[15,15],popupAnchor:[0,-12]}),title:label,alt:label,zIndexOffset:-500}).addTo(state.map);
+      const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'area-hit'+(specialOf(a.user_id)?.flying?' sprite-away':''),html:`${specialOf(a.user_id)?`<img class="sprite-pin" src="${specialOf(a.user_id).sprite}"${specialOf(a.user_id).wide?' style="width:96px"':''} alt="" aria-hidden="true">`:`<span class="area-dot${stale?' is-stale':''}${mine?' is-mine':''}${avatarUrl(a.user_id)?' has-img':''}" aria-hidden="true">${avatarUrl(a.user_id)?`<img src="${avatarUrl(a.user_id)}" alt="">`:esc(initial(nameFor(a.user_id)))}</span>`}`,iconSize:specialOf(a.user_id)?(specialOf(a.user_id).wide?[96,54]:[44,54]):[30,30],iconAnchor:specialOf(a.user_id)?(specialOf(a.user_id).wide?[48,46]:[22,46]):[15,15],popupAnchor:[0,-12]}),title:label,alt:label,zIndexOffset:-500}).addTo(state.map);
       const pop=`<div class="popup-title">${esc(fullName(a.user_id))}${mine?'（あなた）':''}の出没エリア</div><div><strong>${esc(a.name)}</strong></div>${a.when_text?`<div>よくいる：${esc(a.when_text)}</div>`:''}${stale?'<div class="popup-muted">最近は来ていないかも</div>':''}${profileBadges(a.user_id)}${rivalHTML(a.user_id)}${chanceHTML(a.user_id)}${mine?`<button class="tiny-btn edit-own" data-action="edit-area" data-id="${esc(a.id)}">編集</button>`:''}`;
       labelMarker(m,label);if(mine)m.getElement()?.setAttribute('data-own','area:'+a.id);
       const openA=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:a.lat,lng:a.lng,name:a.name},false);return;}showInfo(pop,a.lat,a.lng,'a'+a.id);};state.popByKey['a'+a.id]=pop;
