@@ -40,20 +40,36 @@ const TOKEN='pk.eyJ1IjoiZ2V0dXAxMTciLCJhIjoiY214ODF0cjh0MDR5cjJ5cTR0N2I4emh2ZCJ9
 const CARTO='cb1_5crg_1_0f0f33a5d45a834a9dde8058';
 mapboxgl.accessToken=TOKEN;
 const cartoStyle={version:8,sources:{c:{type:'raster',tiles:['https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png?key='+CARTO],tileSize:256,attribution:'© OpenStreetMap © CARTO'}},layers:[{id:'c',type:'raster',source:'c'}]};
+const STD='mapbox://styles/mapbox/standard',LIGHT='mapbox://styles/mapbox/light-v11';
 const STYLES=[
   {k:'now',label:'今のマップ',style:cartoStyle},
-  {k:'light',label:'Light',style:'mapbox://styles/mapbox/light-v11'},
-  {k:'std',label:'Standard',style:'mapbox://styles/mapbox/standard',preset:'day'},
-  {k:'stdn',label:'Standard 夜',style:'mapbox://styles/mapbox/standard',preset:'night'},
+  {k:'light',label:'ライト',style:LIGHT},
+  {k:'brand',label:'ライト（ブランド色）',style:LIGHT,brand:true},
+  {k:'faded',label:'Faded',style:STD,theme:'faded'},
+  {k:'mono',label:'Monochrome',style:STD,theme:'monochrome'},
+  {k:'std',label:'スタンダード',style:STD,theme:'default'},
   {k:'streets',label:'Streets',style:'mapbox://styles/mapbox/streets-v12'},
-  {k:'dark',label:'Dark',style:'mapbox://styles/mapbox/dark-v11'},
+  {k:'dark',label:'ダーク',style:'mapbox://styles/mapbox/dark-v11'},
 ];
 const map=new mapboxgl.Map({container:'map',style:STYLES[1].style,center:[139.6681,35.6613],zoom:15.5,language:'ja',attributionControl:true,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
 let cur=STYLES[1];
 function addMarks(){/* マーカーはDOMなのでスタイルを変えても残る */}
 new mapboxgl.Marker({element:Object.assign(document.createElement('div'),{className:'sprite'}),anchor:'bottom'}).setLngLat([139.6681,35.6613]).addTo(map);
-map.on('style.load',()=>{if(cur.preset){try{map.setConfigProperty('basemap','lightPreset',cur.preset);map.setConfigProperty('basemap','show3dObjects',false);}catch(e){}}});
+// ライトをBeybe Radarの色（紺・緑）に寄せる
+function brandify(){
+  const C={land:'#eef2ee',water:'#bcd6de',green:'#d3e8d9',building:'#dfe5e1',road:'#ffffff',roadEdge:'#d5dcd8',text:'#2b4753',halo:'#f5f8f5'};
+  for(const l of map.getStyle().layers){const id=l.id,t=l.type;try{
+    if(t==='background')map.setPaintProperty(id,'background-color',C.land);
+    else if(t==='fill'&&/water/.test(id))map.setPaintProperty(id,'fill-color',C.water);
+    else if(t==='line'&&/water/.test(id))map.setPaintProperty(id,'line-color',C.water);
+    else if(t==='fill'&&/park|landuse|landcover|pitch|grass|wood/.test(id))map.setPaintProperty(id,'fill-color',C.green);
+    else if(t==='fill'&&/building/.test(id))map.setPaintProperty(id,'fill-color',C.building);
+    else if(t==='line'&&/road|street|bridge|tunnel/.test(id))map.setPaintProperty(id,'line-color',/case|outline/.test(id)?C.roadEdge:C.road);
+    else if(t==='symbol'){map.setPaintProperty(id,'text-color',C.text);map.setPaintProperty(id,'text-halo-color',C.halo);}
+  }catch(e){}}
+}
+map.on('style.load',()=>{if(cur.theme){try{map.setConfigProperty('basemap','lightPreset','day');map.setConfigProperty('basemap','show3dObjects',false);map.setConfigProperty('basemap','theme',cur.theme);}catch(e){}}if(cur.brand)brandify();});
 const box=document.getElementById('styles');
 STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{language:'ja'});map.setPitch(0);};box.appendChild(b);});
 // 検索（Mapbox Search Box）
