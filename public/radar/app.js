@@ -289,17 +289,45 @@
     const el=$('connectionStatus'); el.textContent=message;
     el.classList.toggle('bad',bad); el.hidden=!message;
   }
+  // 地図：Mapboxのライトを「B 紺」の配色に塗りかえて使う（読めないときだけ、これまでのCARTOの地図）
+  const MB_STYLE='mapbox://styles/mapbox/light-v11';
+  const MB_PAL={land:'#e8ecee',water:'#c6d4dc',green:'#dbe4df',building:'#dbe1e5',road:'#ffffff',major:'#f6f8f9',edge:'#cdd5da',text:'#2f4a57',halo:'#f2f5f6'};
+  function recolorMap(m,C){
+    for(const l of m.getStyle().layers){const id=l.id,t=l.type;try{
+      if(t==='background')m.setPaintProperty(id,'background-color',C.land);
+      else if(t==='fill'&&/water/.test(id))m.setPaintProperty(id,'fill-color',C.water);
+      else if(t==='line'&&/water/.test(id))m.setPaintProperty(id,'line-color',C.water);
+      else if(t==='fill'&&/park|landuse|landcover|pitch|grass|wood|national/.test(id))m.setPaintProperty(id,'fill-color',C.green);
+      else if(t==='fill'&&/building/.test(id))m.setPaintProperty(id,'fill-color',C.building);
+      else if(t==='line'&&/road|street|bridge|tunnel/.test(id))m.setPaintProperty(id,'line-color',/case|outline/.test(id)?C.edge:/motorway|trunk|primary/.test(id)?C.major:C.road);
+      else if(t==='symbol'){m.setPaintProperty(id,'text-color',C.text);m.setPaintProperty(id,'text-halo-color',C.halo);}
+    }catch(e){}}
+  }
+  const loadJS=src=>new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.appendChild(t);});
+  async function addMapbox(){
+    const v='v3.10.0';if(!document.querySelector('link[data-mb]')){const l=document.createElement('link');l.rel='stylesheet';l.href=`https://api.mapbox.com/mapbox-gl-js/${v}/mapbox-gl.css`;l.dataset.mb='1';document.head.appendChild(l);}
+    if(!window.mapboxgl)await loadJS(`https://api.mapbox.com/mapbox-gl-js/${v}/mapbox-gl.js`);
+    if(!L.mapboxGL)await loadJS('vendor/leaflet-mapbox-gl.js');
+    if(!window.mapboxgl||!L.mapboxGL)throw Error('mapbox');
+    const gl=L.mapboxGL({accessToken:config.mapboxToken,style:MB_STYLE,language:'ja',pitch:0}).addTo(state.map);
+    const m=gl.getMapboxMap();let ok=false;m.on('style.load',()=>recolorMap(m,MB_PAL));m.on('load',()=>{ok=true;state.tileLoaded++;$('mapLoadStatus').hidden=true;});
+    await new Promise((res,rej)=>{const t=setTimeout(()=>{if(!ok){state.map.removeLayer(gl);rej(Error('mapbox timeout'));}else res();},9000);m.once('load',()=>{clearTimeout(t);res();});});m.on('error',e=>console.warn('mapbox',e&&e.error));
+    state.map.attributionControl.addAttribution('&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+  }
   function initMap() {
     if (!window.L) { $('mapFallback').classList.add('show'); return; }
     state.map=L.map('map',{zoomControl:false}).setView(TOKYO,12);startSleigh();
     // たまり場の吹き出しは、地図を引いているときほど小さくする
     {const zc=()=>{const z=state.map.getZoom(),el=state.map.getContainer();el.classList.toggle('zoom-far',z<=10);el.classList.toggle('zoom-mid',z>10&&z<=12);};state.map.on('zoomend',zc);zc();}
+    if(config.mapboxToken){addMapbox().catch(()=>{addCarto();});}else addCarto();
+    function addCarto(){
     const carto=!!config.cartoKey;
     const tiles=L.tileLayer(carto?'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key='+encodeURIComponent(config.cartoKey):(config.tileUrl||'https://tile.openstreetmap.org/{z}/{x}/{y}.png'), {
       attribution:carto?'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>':(config.tileAttribution||'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),maxNativeZoom:carto?20:18,maxZoom:20
     }).addTo(state.map);
     tiles.on('tileload',()=>{state.tileLoaded++;$('mapLoadStatus').hidden=true;});
     tiles.on('tileerror',()=>{if(++state.tileErrors>=4&&!state.tileLoaded&&!state.tileFallback){state.tileFallback=true;state.tileErrors=0;tiles.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png');tiles.options.maxNativeZoom=19;state.map.attributionControl.addAttribution('&copy; OpenStreetMap');return;}if(state.tileErrors>=4&&!state.tileLoaded){$('mapLoadStatus').textContent='地図を読み込めません。インターネット接続を確認してください。';$('mapLoadStatus').hidden=false;}});
+    }
     L.control.zoom({position:'topright'}).addTo(state.map);
     // スマホ：タップでは何もしない／ダブルタップで拡大／長押しでピン（地図アプリと同じ操作）
     {const box=state.map.getContainer();let t=null,lastTouch=0,prev=null,noDbl=0;
@@ -1234,13 +1262,23 @@
     document.documentElement.style.setProperty('--place-height',activeCard.hidden?'0px':activeCard.offsetHeight+'px');
     document.documentElement.style.setProperty('--sheet-height',$('sidePanel').offsetHeight+'px');
   }
-  // 場所検索：国土地理院（住所）＋Photon（店名・施設、入力途中の候補OK）＋Nominatim（確定時のみ）
+  // 場所検索：Mapbox（店名・施設・駅）＋国土地理院（住所）。Mapboxが使えないときはPhoton・Nominatim
   const JP_BBOX='122,24,154,46';
   const isAddressy=q=>/[0-9０-９一二三四五六七八九十]+(丁目|番地?|号)|[都道府県市区町村]/.test(q);
   async function getJSON(url,ms=8000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{headers:{Accept:'application/json'},signal:c.signal});if(!r.ok)throw Error('http '+r.status);return await r.json();}finally{clearTimeout(t);}}
   async function searchGSI(q){
     const data=await getJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
     return (Array.isArray(data)?data:[]).slice(0,5).map(f=>({lat:Number(f.geometry?.coordinates?.[1]),lng:Number(f.geometry?.coordinates?.[0]),name:clean(f.properties?.title),address:clean(f.properties?.title)})).filter(C.validPoint);
+  }
+  // 店名・施設・駅・住所：Mapbox Search Box（地図の真ん中に近い順）
+  async function searchMapbox(q){
+    if(!config.mapboxToken)throw Error('no token');
+    const u=new URL('https://api.mapbox.com/search/searchbox/v1/forward');
+    for(const [k,v] of Object.entries({q,language:'ja',country:'jp',limit:'8',access_token:config.mapboxToken}))u.searchParams.set(k,v);
+    if(state.mapReady){const c=state.map.getCenter();u.searchParams.set('proximity',c.lng.toFixed(5)+','+c.lat.toFixed(5));}
+    const data=await getJSON(u);
+    return (data?.features||[]).map(f=>{const pr=f.properties||{},co=pr.coordinates||{};const lat=Number(co.latitude??f.geometry?.coordinates?.[1]),lng=Number(co.longitude??f.geometry?.coordinates?.[0]);
+      return {lat,lng,name:clean(pr.name)||q,address:clean(pr.full_address||pr.place_formatted||''),src:'mb'};}).filter(C.validPoint);
   }
   async function searchPhoton(q){
     const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','6');u.searchParams.set('bbox',JP_BBOX);
@@ -1264,17 +1302,21 @@
     const local=savedSpots().filter(p=>(p.name+' '+p.address).toLowerCase().includes(q.toLowerCase()));
     const key=(typing?'t:':'e:')+q;
     if(state.searchCache[key])return mergePlaces(local,state.searchCache[key]);
-    const jobs=[searchGSI(q),searchPhoton(q)];if(!typing)jobs.push(searchNominatim(q));
-    const [gsi,photon,nomi]=(await Promise.allSettled(jobs)).map(r=>r.status==='fulfilled'?r.value:[]);
-    if(!gsi.length&&!photon.length&&!(nomi||[]).length&&(await Promise.allSettled(jobs)).every(r=>r.status==='rejected')){if(local.length)return local;throw Error('検索できませんでした。地図を長押しでも選べます');}
-    const places=isAddressy(q)?[...gsi,...photon,...(nomi||[])]:[...photon,...(nomi||[]),...gsi];
+    // Mapboxを主に使い、住所らしい入力は国土地理院も合わせる。Mapboxが使えないときだけ、これまでのPhoton・Nominatim
+    const [mbR,gsiR]=await Promise.allSettled([searchMapbox(q),searchGSI(q)]);
+    const mb=mbR.status==='fulfilled'?mbR.value:[],gsi=gsiR.status==='fulfilled'?gsiR.value:[];
+    let backup=[];
+    if(mbR.status==='rejected'){const jobs=[searchPhoton(q)];if(!typing)jobs.push(searchNominatim(q));backup=(await Promise.allSettled(jobs)).flatMap(r=>r.status==='fulfilled'?r.value:[]);}
+    if(!mb.length&&!gsi.length&&!backup.length&&mbR.status==='rejected'&&gsiR.status==='rejected'){if(local.length)return local;throw Error('検索できませんでした。地図を長押しでも選べます');}
+    const places=isAddressy(q)?[...gsi,...mb,...backup]:[...mb,...backup,...gsi];
     const merged=mergePlaces([],places);state.searchCache[key]=merged;return mergePlaces(local,merged);
   }
   function mergePlaces(first,second) {
     const seen=new Set();return [...first,...second].filter(p=>{const key=Number(p.lat).toFixed(3)+','+Number(p.lng).toFixed(3)+'|'+p.name;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
   }
   function placeResultsHTML(places,action) {
-    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('');
+    const mb=places.some(p=>p.src==='mb');
+    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('')+(mb?'<p class="search-caption search-by">Mapboxで検索</p>':'');
   }
   async function searchMap() {
     clearTimeout(state.suggestTimer);const request=++state.mapSearchRequest,area=$('mapSearchResults');
