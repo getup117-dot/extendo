@@ -217,7 +217,7 @@
   const attendees=event=>[...new Set([event.user_id,...(event.mode==='match'&&event.partner&&!event.cancelled_at?[event.partner]:[]),...state.rsvps.filter(r=>r.event_id===event.id).map(r=>r.user_id)])];
   // ポップアップが開いているときは、通知をポップアップのすぐ上に出す（重ならない位置）
   function placeToast(){const t=$('toast'),m=document.querySelector('.modaloverlay.open .modal');
-    if(m){const top=m.parentElement.getBoundingClientRect().top+m.offsetTop;t.style.top='auto';t.style.bottom=Math.max(16,innerHeight-top+12)+'px';}else{t.style.top='';t.style.bottom='';}}
+    if(m){const top=m.parentElement.getBoundingClientRect().top+m.offsetTop;if(top<140){t.style.bottom='auto';t.style.top='calc(env(safe-area-inset-top,0px) + 16px)';}else{t.style.top='auto';t.style.bottom=(innerHeight-top+12)+'px';}}else{t.style.top='';t.style.bottom='';}}
   function notify(message) {
     placeToast();$('toast').textContent=message; $('toast').classList.add('show');
     clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4200);
@@ -515,7 +515,7 @@
     if(temp){if(!state.bspotTempReady)throw Error('期間限定はまだ準備中です');
       const date=$('bspotTempDate').value,time=$('bspotTempTime').value,hours=Number($('bspotTempHours').value)||3;if(!date||!time)throw Error('日にちと開始時刻を選んでください');
       const s0=Date.parse(`${date}T${time}:00+09:00`),e0=s0+hours*36e5;if(!Number.isFinite(s0))throw Error('日時を正しく選んでください');
-      if(e0<=Date.now())throw Error('終わる時刻が過ぎています');if(s0>Date.now()+14*864e5)throw Error('期間限定は2週間先まで登録できます');
+      if(e0<=Date.now())throw Error('終わる時刻が過ぎています');
       rec.starts_at=new Date(s0).toISOString();rec.ends_at=new Date(e0).toISOString();rec.status='open';rec.paused_until=null;rec.status_note='';}
     const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng}).select('id');
     const {data:ins,error}=await q;if(error)throw Error('登録できませんでした');
