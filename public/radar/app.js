@@ -215,8 +215,11 @@
   const activePeople=()=>viewing()?state.positions.filter(p=>C.validShare(p)):[];
   const activeEvents=()=>viewing()?state.events.filter(e=>Date.parse(e.ends_at)>Date.now()&&matchVisible(e)).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)):[];
   const attendees=event=>[...new Set([event.user_id,...(event.mode==='match'&&event.partner&&!event.cancelled_at?[event.partner]:[]),...state.rsvps.filter(r=>r.event_id===event.id).map(r=>r.user_id)])];
+  // ポップアップが開いているときは、通知をポップアップのすぐ上に出す（重ならない位置）
+  function placeToast(){const t=$('toast'),m=document.querySelector('.modaloverlay.open .modal');
+    if(m){const top=m.parentElement.getBoundingClientRect().top+m.offsetTop;t.style.top='auto';t.style.bottom=Math.max(16,innerHeight-top+12)+'px';}else{t.style.top='';t.style.bottom='';}}
   function notify(message) {
-    $('toast').classList.toggle('toast-top',!!document.querySelector('.modaloverlay.open'));$('toast').textContent=message; $('toast').classList.add('show');
+    placeToast();$('toast').textContent=message; $('toast').classList.add('show');
     clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4200);
   }
   function sourceDemo() {
@@ -990,8 +993,8 @@
   }
   function closeModal(name) { $(name+'Overlay').classList.remove('open');state.previousFocus?.focus?.({preventScroll:true}); }
   function askConfirm(message, title='予定を削除', label='削除する', noLabel='キャンセル') {
-    $('toast').classList.add('toast-top');$('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;{const n=document.querySelector('.confirm-actions [data-action="confirm-no"]');if(n)n.textContent=noLabel;}
-    openModal('confirm');return new Promise(resolve=>{state.confirmResolve=resolve;});
+    $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;{const n=document.querySelector('.confirm-actions [data-action="confirm-no"]');if(n)n.textContent=noLabel;}
+    openModal('confirm');setTimeout(placeToast,0);return new Promise(resolve=>{state.confirmResolve=resolve;});
   }
   function resolveConfirm(value) { closeModal('confirm');state.confirmResolve?.(value);state.confirmResolve=null; }
   function defaultDraft() { const d=new Date();d.setDate(d.getDate()+1);return {id:'',title:'',date:dateYMD(d),endDate:dateYMD(d),start:'18:00',end:'20:00',place:'',details:'',lat:null,lng:null}; }

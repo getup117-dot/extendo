@@ -653,4 +653,3 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 /* 出没予定の「位置は決まっている」表示（2026-12-03） */
 #coordText.coord-set{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e6f4ee;border:1px solid #b9dfcd;border-radius:10px;padding:10px 12px}
 .coord-ok{color:#13704d;font-weight:800;font-size:13px}
-.toast.toast-top{top:calc(env(safe-area-inset-top,0px) + 16px)!important;bottom:auto!important;z-index:4000}
