@@ -48,13 +48,14 @@ const STYLES=[
   {k:'streets',label:'Streets',style:'mapbox://styles/mapbox/streets-v12'},
   {k:'dark',label:'Dark',style:'mapbox://styles/mapbox/dark-v11'},
 ];
-const map=new mapboxgl.Map({container:'map',style:STYLES[1].style,center:[139.6681,35.6613],zoom:15.5,language:'ja',attributionControl:true});
+const map=new mapboxgl.Map({container:'map',style:STYLES[1].style,center:[139.6681,35.6613],zoom:15.5,language:'ja',attributionControl:true,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false});
+map.touchZoomRotate.disableRotation();
 let cur=STYLES[1];
 function addMarks(){/* マーカーはDOMなのでスタイルを変えても残る */}
 new mapboxgl.Marker({element:Object.assign(document.createElement('div'),{className:'sprite'}),anchor:'bottom'}).setLngLat([139.6681,35.6613]).addTo(map);
-map.on('style.load',()=>{if(cur.preset){try{map.setConfigProperty('basemap','lightPreset',cur.preset);map.setConfigProperty('basemap','show3dObjects',true);}catch(e){}}});
+map.on('style.load',()=>{if(cur.preset){try{map.setConfigProperty('basemap','lightPreset',cur.preset);map.setConfigProperty('basemap','show3dObjects',false);}catch(e){}}});
 const box=document.getElementById('styles');
-STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{language:'ja'});map.setPitch(s.k.startsWith('std')?45:0);};box.appendChild(b);});
+STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{language:'ja'});map.setPitch(0);};box.appendChild(b);});
 // 検索（Mapbox Search Box）
 const res=document.getElementById('res'),q=document.getElementById('q');let sess=crypto.randomUUID?crypto.randomUUID():String(Date.now()),timer,hit;
 async function suggest(text){
