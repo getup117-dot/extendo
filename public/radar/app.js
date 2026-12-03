@@ -92,7 +92,7 @@
     renderKey:'', sheetCollapsed:false, previousFocus:null, confirmResolve:null,
     lastPosition:0, lastPush:0, freshRequest:false, selected:null, selectedMarker:null,
     mapSearchRequest:0, mapHits:[], tileLoaded:0, tileErrors:0, selectedEventId:null,
-    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotShow:{free:true,paid:true,paused:true,gone:false}, power:[], slots:[], powerResults:[], powerReady:false, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
+    areas:[], battles:[], traces:[], visits:[], visitsReady:false, bspots:[], bspotsReady:false, bspotsSample:false, bspotShow:{free:true,paid:true,paused:true,gone:false}, power:[], slots:[], powerResults:[], powerReady:false, bspotEdits:[], doneMatches:[], titles:null, rankArea:'', extras:false, battleDraft:null, seenBumped:false, knownRequests:null
   };
   const shares=C.createShareQueue();
   const selfId=()=>state.mode==='demo'?'demo-me':state.user?.id;
@@ -103,6 +103,11 @@
   const AREA_MAX=3, AREA_STALE_MS=30*86400000, REQUEST_DAYS=14;
   const tagFor=id=>state.profiles.find(p=>p.id===id)?.tag||'';
   const fullName=id=>nameFor(id)+(tagFor(id)?'#'+tagFor(id):'');
+  // ---- 称号（2026-12-03） ----
+  const T=window.BeyTitles;
+  const earnedOf=id=>state.titles?.earned.get(id)||new Set();
+  const wornTitle=id=>{const k=state.profiles.find(p=>p.id===id)?.title;return k&&T?.BY[k]&&earnedOf(id).has(k)?T.BY[k]:null;};
+  const titleChip=(id,cls='title-chip')=>{const t=wornTitle(id);return t?`<span class="${cls}${t.rare?' is-rare':''}">${esc(t.name)}</span>`:'';};
   const meters=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
   const RESULT_TEXT={win:'勝ち',lose:'負け',draw:'引き分け'};
   const flipResult=r=>r==='win'?'lose':r==='lose'?'win':'draw';
@@ -161,7 +166,7 @@
     const head=!state.user?'':`戦闘力 <b>${powerVal(selfId())}</b>${s?.best!=null?`｜自己最高 ${s.best}`:''}${isResting(s)?' <span class="pill">休止中</span>':''}`;
     const all=rankList(),areas=state.user?myAreas():[],area=areas.find(a=>a.id===state.rankArea);
     const list=area?all.filter(r=>state.areas.some(a=>a.user_id===r.user_id&&meters(a,area)<1500)):all;
-    const rows=list.slice(0,50).map(r=>`<div class="rank-row${r.user_id===selfId()?' is-me':''}"><span class="rank-no">${area?'全体':''}${r.rank}位</span>${avatarHTML(r.user_id,'rank-av')}<span class="rank-name">${esc(fullName(r.user_id))}</span><span class="rank-power">${r.rating}</span></div>`).join('');
+    const rows=list.slice(0,50).map(r=>`<button type="button" class="rank-row${r.user_id===selfId()?' is-me':''}" data-action="open-player" data-id="${esc(r.user_id)}"><span class="rank-no">${area?'全体':''}${r.rank}位</span>${avatarHTML(r.user_id,'rank-av')}<span class="rank-name"><span class="rank-nm">${esc(fullName(r.user_id))}</span>${titleChip(r.user_id,'rank-title')}</span><span class="rank-power">${r.rating}</span></button>`).join('');
     const inRank=!!s&&(s.calibrated||s.joined);
     const joinBtn=state.user&&!inRank?'<button class="btn primary wide" style="margin-top:12px" data-action="join-ranking">ランキングに参加</button>':'';
     return `${head?`<div class="setting-card"><div class="section-title">あなたの戦闘力</div><p class="power-head">${head}</p>${joinBtn}</div>`:''}<div class="setting-card">
@@ -191,7 +196,7 @@
     const rank = RANK_OPTIONS[profile.rank_level] || RANK_OPTIONS.unset;
     const rec=state.extras?recordOf(userId):{total:0};
     const pw=powerShort(userId);
-    return `<div class="profile-badges">${pw?`<span class="profile-badge power-badge">${esc(pw)}</span>`:''}${rec.total?`<span class="profile-badge record-badge">戦績 ${recordText(rec)}</span>`:''}${profile.battle_ready?'<span class="profile-badge ready-badge">対戦歓迎</span>':''}<span class="profile-badge stadium-badge">スタジアム · ${esc(stadium)}</span><span class="profile-badge rank-badge">ランク（仮） · ${esc(rank)}</span></div>`;
+    return `<div class="profile-badges">${titleChip(userId,'profile-badge title-badge')}${pw?`<span class="profile-badge power-badge">${esc(pw)}</span>`:''}${rec.total?`<span class="profile-badge record-badge">戦績 ${recordText(rec)}</span>`:''}${profile.battle_ready?'<span class="profile-badge ready-badge">対戦歓迎</span>':''}${state.extras&&state.mode==='live'?`<button type="button" class="profile-badge player-link" data-action="open-player" data-id="${esc(userId)}">プロフィール ›</button>`:''}<span class="profile-badge stadium-badge">スタジアム · ${esc(stadium)}</span><span class="profile-badge rank-badge">ランク（仮） · ${esc(rank)}</span></div>`;
   }
   function profileOptions(options, selectedValue) {
     return Object.entries(options).map(([value, label]) =>
@@ -752,6 +757,74 @@
       <p class="nudge-id">あなたのID：<b>#${esc(tagFor(selfId()))}</b></p>
       <button type="button" class="btn primary wide" data-action="nudge-go">合言葉を設定する</button></div>`;
   }
+  function computeTitles(){
+    if(!T||!state.extras){state.titles=null;return;}
+    const rl=state.powerReady?rankList():[];
+    state.titles=T.compute({battles:state.battles,profiles:state.profiles,events:state.doneMatches,bspotEdits:state.bspotEdits,rankIds:rl.map(r=>r.user_id),rankList:rl});
+  }
+  const titleSeenKey=()=>'beyradar-titles-seen-'+selfId();
+  function checkNewTitles(){
+    if(!state.user||!state.titles)return;
+    const raw=storage.get(titleSeenKey(),null),seen=new Set(Array.isArray(raw)?raw:[]),now=[...earnedOf(selfId())];
+    storage.set(titleSeenKey(),now);
+    if(raw===null)return; // 初回は今ある分を出さない
+    for(const k of now)if(!seen.has(k)&&!T.BY[k].live)queuePower('称号を手に入れた！',`<div class="title-get${T.BY[k].rare?' is-rare':''}">${esc(T.BY[k].name)}</div><div class="title-get-cond">${esc(T.BY[k].cond)}</div><button class="btn dark wide" style="margin-top:14px" data-action="wear-title" data-key="${k}">名前の横に付ける</button>`);
+  }
+  function titlesHTML(){
+    if(!T||!state.titles||state.mode!=='live'||!state.user)return '';
+    const me=selfId(),got=earnedOf(me),pr=state.titles.progress.get(me)||{},worn=wornTitle(me);
+    const row=t=>{const has=got.has(t.key),on=worn?.key===t.key,n=pr[t.key];
+      const bar=!has&&t.goal&&n?`<span class="title-prog">${Math.min(n,t.goal)}/${t.goal}</span>`:'';
+      return `<${has?'button type="button"':'div'} class="title-row${has?' is-got':''}${on?' is-on':''}${t.rare?' is-rare':''}"${has?` data-action="${on?'unwear-title':'wear-title'}" data-key="${t.key}"`:''}><span class="title-name">${has?esc(t.name):'？？？'}${t.rare?'<span class="title-rare">レア</span>':''}</span><span class="title-cond">${esc(t.cond)}</span>${bar}${on?'<span class="title-on">付けている</span>':''}</${has?'button':'div'}>`;};
+    const gotList=T.LIST.filter(t=>got.has(t.key)),rest=T.LIST.filter(t=>!got.has(t.key));
+    return `<div class="setting-card"><div class="section-title">称号 <span class="count">${gotList.length}/${T.LIST.length}</span></div>
+      <p class="title-now">名前の横：${worn?`<span class="title-chip${worn.rare?' is-rare':''}">${esc(worn.name)}</span>`:'<span class="hint">なし</span>'}</p>
+      ${gotList.length?`<div class="title-list">${gotList.map(row).join('')}</div>`:''}
+      <details class="title-more"${gotList.length?'':' open'}><summary>まだの称号（${rest.length}）</summary><div class="title-list">${rest.map(row).join('')}</div></details></div>`;
+  }
+  async function wearTitle(key){
+    if(!state.user||!state.sb)throw Error('ログインしてください');
+    if(key&&!earnedOf(selfId()).has(key))throw Error('まだ持っていない称号です');
+    const {error}=await state.sb.from('profiles').update({title:key||null}).eq('id',selfId());
+    if(error)throw Error(/title/.test(error.message)?'称号はまだ準備中です':'保存できませんでした');
+    await loadLive();notify(key?`「${T.BY[key].name}」を名前の横に付けました`:'称号を外しました');
+  }
+  // ---- プレイヤーのプロフィール（2026-12-03） ----
+  const ymdw=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;};
+  function playerHTML(id){
+    const me=selfId(),isMe=id===me,rec=recordOf(id),rank=state.powerReady?rankList().find(r=>r.user_id===id):null,worn=wornTitle(id),got=T?T.LIST.filter(t=>earnedOf(id).has(t.key)):[];
+    const vs=!isMe&&state.user?state.battles.filter(b=>b.status==='confirmed'&&((b.reporter===me&&b.opponent===id)||(b.reporter===id&&b.opponent===me))).sort((a,b)=>String(b.confirmed_at||b.played_at).localeCompare(String(a.confirmed_at||a.played_at))):[];
+    let vsHTML='';
+    if(vs.length){const res=vs.map(b=>battleView(b,me).result),w=res.filter(r=>r==='win').length,l=res.filter(r=>r==='lose').length;
+      const lead=w>l?'<span class="h2h-lead is-up">あなたが勝ち越し</span>':w<l?'<span class="h2h-lead">相手が勝ち越し</span>':'<span class="h2h-lead">五分</span>';
+      const row=b=>{const r=battleView(b,me).result,pr=state.powerResults.find(x=>x.battle_id===b.id);return `<div class="h2h-row"><span>${ymdw(b.played_at)}</span><span class="h2h-res r-${r}">${RESULT_TEXT[r]}</span><span class="h2h-pw">${pr?`${pr.before}→${pr.after}`:''}</span></div>`;};
+      vsHTML=`<div class="setting-card"><div class="pl-label">あなたとの対戦</div><div class="h2h-score">${w}勝${l}敗${lead}</div>
+        <div class="h2h-bar"><span style="flex:${w||0.0001}"></span><span style="flex:${l||0.0001}"></span></div>
+        <div class="h2h-recent">最近${res.slice(0,5).map(r=>`<span class="h2h-dot r-${r}">${r==='win'?'勝':r==='lose'?'負':'分'}</span>`).join('')}</div>
+        <div class="h2h-list">${vs.slice(0,3).map(row).join('')}</div>${vs.length>3?`<details class="h2h-more"><summary>全${vs.length}戦を見る</summary><div class="h2h-list">${vs.slice(3).map(row).join('')}</div></details>`:''}</div>`;}
+    else if(!isMe&&state.user)vsHTML='<div class="setting-card"><div class="pl-label">あなたとの対戦</div><p class="hint">まだ対戦していません。</p></div>';
+    const areas=state.areas.filter(a=>a.user_id===id);
+    return `<div class="pl-head"><div class="pl-top"><button type="button" class="pl-back" data-action="close-player" aria-label="閉じる">×</button></div>
+      <div class="pl-id">${avatarHTML(id,'pl-av')}<div class="pl-name"><div><strong>${esc(nameFor(id))}</strong> <span class="pl-tag">${tagFor(id)?'#'+esc(tagFor(id)):''}</span>${isMe?' <span class="pl-tag">（あなた）</span>':''}</div>${worn?`<span class="title-chip${worn.rare?' is-rare':''}">${esc(worn.name)}</span>`:''}</div></div>
+      <div class="pl-stats"><div><span>戦闘力</span><b>${state.powerReady?powerVal(id):'-'}</b></div><div><span>順位</span><b>${rank?rank.rank+'位':'-'}</b></div><div><span>戦績</span><b class="sm">${recordText(rec)}</b></div></div></div>
+      <div class="pl-body">${vsHTML}
+      <div class="setting-card"><div class="pl-label">称号 <span>${got.length}/${T?T.LIST.length:0}</span></div>${got.length?`<div class="pl-titles">${got.map(t=>`<span class="title-chip${t.rare?' is-rare':''}">${esc(t.name)}</span>`).join('')}</div>`:'<p class="hint">まだありません。</p>'}</div>
+      ${areas.length?`<div class="setting-card"><div class="pl-label">よくいる場所</div>${areas.map(a=>`<button type="button" class="pl-area" data-action="player-area" data-id="${esc(a.id)}"><span class="pl-dot"></span><span>${esc(a.name)}</span><span class="pl-when">${esc(a.when_text||'')}</span></button>`).join('')}</div>`:''}
+      ${!isMe&&logged()?`<button class="btn primary wide" data-action="player-battle" data-id="${esc(id)}">対戦を記録</button>`:''}</div>`;
+  }
+  function openPlayer(id){if(!id||!state.profiles.some(p=>p.id===id)){notify('このブレーダーは見つかりませんでした');return;}state.playerId=id;$('playerBody').innerHTML=playerHTML(id);openModal('player');$('playerBody').scrollTop=0;}
+  // ---- データ消去（2026-12-03） ----
+  async function deleteAccount(){
+    if(!state.user||!state.sb)throw Error('ログインしてください');
+    if(!await askConfirm('プロフィール、対戦記録、戦闘力、称号、出没エリア、出没予定がすべて消えます。対戦記録は相手の戦績からも消えます。登録したフリバスペースは、みんなの情報として残ります。','データを消去しますか？','消去する'))return;
+    if(!await askConfirm('消したデータは元に戻せません。同じIDにも戻れません。','本当に消去しますか？','完全に消す'))return;
+    await stopShare(true);
+    await state.sb.storage.from('avatars').remove([selfId()+'.webp']).catch(()=>{});
+    const {error}=await state.sb.rpc('delete_my_account');
+    if(error)throw Error(/delete_my_account/.test(error.message)?'データ消去はまだ準備中です':'消去できませんでした。少し時間をおいて試してください');
+    const id=selfId();try{Object.keys(localStorage).filter(k=>k.includes(id)).forEach(k=>localStorage.removeItem(k));}catch(e){}
+    await state.sb.auth.signOut().catch(()=>{});state.user=null;state.tab='account';render();notify('データを消去しました');
+  }
   function renderAccount() {
     const mine=activePeople().find(p=>p.user_id===selfId()), sharing=!!state.share||!!mine;
     const profile = state.profiles.find(person => person.id === selfId()) || {};
@@ -768,13 +841,14 @@
           <button class="btn dark wide" type="submit">プロフィールを保存</button>
         </form>
       </div>
+      ${titlesHTML()}
       ${recoveryHTML()}
       ${areaAccountHTML()}
       <div class="setting-card"><strong>保存した場所</strong><div class="saved-places">${savedSpots().map((p,i)=>`<button class="saved-place" data-action="open-saved" data-index="${i}"><span>☆</span><span>${esc(p.name)}</span><span>地図</span></button>`).join('')||'<p class="hint">まだありません。</p>'}</div></div>
       <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong class="danger-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置の共有</strong><span class="sw-state">${sharing?'オン：現在地が全員に公開中':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>${sharing?'':'<p class="danger-note">オンにすると、現在地が世界中に公開されます。</p>'}
       ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
       </div>
-      ${state.mode==='demo'?'<button class="btn outline wide" data-action="reset-demo">試用データを最初に戻す</button>':'<button class="btn outline wide" data-action="logout">ログアウト</button>'}`;
+      ${state.mode==='demo'?'<button class="btn outline wide" data-action="reset-demo">試用データを最初に戻す</button>':'<button class="btn outline wide" data-action="logout">ログアウト</button><button type="button" class="linklike erase-link" data-action="delete-account">データを消去する</button>'}`;
   }
   const RECOVERY_DOMAIN='users.beybe-radar.app';
   const toHira=v=>clean(v).normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/\s/g,'');
@@ -817,7 +891,7 @@
     if(!state.extras||state.mode!=='live'||!state.user)return '';
     const reqs=incomingRequests(), rec=recordOf(selfId()), list=myBattles().slice(0,30);
     const reqHTML=reqs.length?`<div class="setting-card request-card"><div class="section-title">承認待ちの対戦 <span class="count">${reqs.length}</span></div>${reqs.map(b=>{const v=battleView(b);return `<div class="battle-row"><div><strong>${esc(fullName(b.reporter))}</strong> との対戦<div class="person-sub">あなたの${esc(RESULT_TEXT[v.result])} ・ ${esc(fmtDate(b.played_at))}</div></div><div class="battle-actions"><button class="tiny-btn joined" data-action="confirm-battle" data-id="${esc(b.id)}">OK</button><button class="tiny-btn" data-action="reject-battle" data-id="${esc(b.id)}">ちがう</button></div></div>`;}).join('')}</div>`:'';
-    const rows=list.map(b=>{const v=battleView(b),st=b.status==='confirmed'?'確定':b.status==='memo'?'メモ':'承認待ち';return `<div class="battle-row"><div><span class="result-chip r-${v.result}">${esc(RESULT_TEXT[v.result])}</span> <strong>vs ${esc(v.otherName)}</strong><div class="person-sub">${esc(fmtDate(b.played_at))}${(()=>{const r=state.powerResults.find(x=>x.battle_id===b.id);return r?` ・ 戦闘力 ${r.before}→${r.after}`:'';})()}</div></div><div class="battle-actions"><span class="pill status-${b.status}">${st}</span>${b.reporter===selfId()&&!(b.status==='confirmed'&&b.rated)?`<button class="tiny-btn" data-action="delete-battle" data-id="${esc(b.id)}" aria-label="この記録を消す">消す</button>`:''}</div></div>`;}).join('');
+    const rows=list.map(b=>{const v=battleView(b),st=b.status==='confirmed'?'確定':b.status==='memo'?'メモ':'承認待ち';return `<div class="battle-row"><div><span class="result-chip r-${v.result}">${esc(RESULT_TEXT[v.result])}</span> ${b.status==='memo'?`<strong>vs ${esc(v.otherName)}</strong>`:`<button type="button" class="linklike vs-link" data-action="open-player" data-id="${esc(v.other)}">vs ${esc(v.otherName)}</button>`}<div class="person-sub">${esc(fmtDate(b.played_at))}${(()=>{const r=state.powerResults.find(x=>x.battle_id===b.id);return r?` ・ 戦闘力 ${r.before}→${r.after}`:'';})()}</div></div><div class="battle-actions"><span class="pill status-${b.status}">${st}</span>${b.reporter===selfId()&&!(b.status==='confirmed'&&b.rated)?`<button class="tiny-btn" data-action="delete-battle" data-id="${esc(b.id)}" aria-label="この記録を消す">消す</button>`:''}</div></div>`;}).join('');
     state._reqHTML=reqHTML;
     return `<div class="setting-card"><div class="section-title">対戦記録 <span class="tag">戦績 ${recordText(rec)}</span></div>${rows?`<div class="battle-list">${rows}</div>`:'<p class="hint">まだ記録がありません。</p>'}</div>`;
   }
@@ -1427,10 +1501,13 @@
       if(state.user)qs.push(client.from('power_slots').select('*').gte('day',new Date(Date.now()+9*3600e3-864e5).toISOString().slice(0,10)),client.rpc('my_power_results'));
       const pr=await Promise.all(qs);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.powerReady=state.extras&&!pr[0].error;
       state.power=state.powerReady?pr[0].data||[]:[];state.slots=pr[1]&&!pr[1].error?pr[1].data||[]:[];state.powerResults=pr[2]&&!pr[2].error?pr[2].data||[]:[];}
+    {const tq=await Promise.all([client.from('bspot_edits').select('spot_id,user_id,kind,at').limit(10000),client.from('events').select('id,user_id,partner,starts_at,cancelled_at').not('partner','is',null).limit(3000)]);
+      if(client!==state.sb||userId!==selfId()||request!==state.request)return;
+      state.bspotEdits=tq[0].error?[]:tq[0].data||[];state.doneMatches=tq[1].error?[]:tq[1].data||[];}
     state.traces=[]; // 気配は廃止（2026-12-02）。共有を止めたら何も残さない
     {const sv=await client.from('spot_visits').select('id,user_id,lat,lng,place_name,day').gte('day',todayJST()).limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.visitsReady=!sv.error;state.visits=sv.error?[]:(sv.data||[]);}
     {const bs=await client.from('battle_spots').select('id,name,lat,lng,equipment,paid,price_note,status,paused_until,status_note,confirmed_at,url,memo').limit(3000);if(client!==state.sb||userId!==selfId()||request!==state.request)return;state.bspotsReady=!bs.error;state.bspotsSample=!!bs.error&&/preview/.test(location.pathname);state.bspots=bs.error?(state.bspotsSample?BSPOT_SAMPLE():[]):(bs.data||[]);}
-    setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();
+    computeTitles();setStatus();noticeRequests();render();bumpAreas();checkPowerResults();checkMatches();checkNewTitles();
   }
   function noticeRequests(){
     if(!state.user)return;
@@ -1528,6 +1605,11 @@
         else if(action==='close-area'){closeModal('area');state.areaDraft=null;}
         else if(action==='go-area'){const a=state.areas.find(x=>x.id===id);if(a){mapGo(a.lat,a.lng);}}
         else if(action==='new-battle')openBattle(id);
+        else if(action==='open-player')openPlayer(id);
+        else if(action==='close-player')closeModal('player');
+        else if(action==='player-battle'){closeModal('player');openBattle(id);}
+        else if(action==='player-area'){closeModal('player');const a=state.areas.find(x=>x.id===id);if(a){showMapTab();mapGo(a.lat,a.lng);}}
+        else if(action==='delete-account')await deleteAccount();
         else if(action==='close-battle'){closeModal('battle');state.battleDraft=null;}
         else if(action==='pick-opponent'){if(state.battleDraft){state.battleDraft.opponent=id||'';renderBattleForm();}}
         else if(action==='battle-free'){if(state.battleDraft){state.battleDraft.free=!state.battleDraft.free;state.battleDraft.opponent='';renderBattleForm();}}
@@ -1535,6 +1617,8 @@
         else if(action==='confirm-battle')await confirmBattle(id);
         else if(action==='power-next')nextPower();
         else if(action==='avatar-remove')await removeAvatar();
+        else if(action==='wear-title'){if($('powerOverlay').classList.contains('open'))nextPower();await wearTitle(t.dataset.key);}
+        else if(action==='unwear-title')await wearTitle(null);
         else if(action==='nudge-close'){storage.set(nudgeKey(),true);render();}
         else if(action==='nudge-go'){const w=$('recoveryWord');if(w){w.closest('.setting-card').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>w.focus({preventScroll:true}),400);}}
         else if(action==='join-ranking'){const {error}=await state.sb.rpc('join_ranking');if(error)throw Error('参加できませんでした');await loadLive();notify('ランキングに参加しました');}
