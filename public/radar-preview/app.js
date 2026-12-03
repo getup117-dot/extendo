@@ -1268,7 +1268,7 @@
     if(state.mapReady){const c=state.map.getCenter();u.searchParams.set('proximity',c.lng.toFixed(5)+','+c.lat.toFixed(5));}
     const data=await getJSON(u);
     return (data?.features||[]).map(f=>{const pr=f.properties||{},co=pr.coordinates||{};const lat=Number(co.latitude??f.geometry?.coordinates?.[1]),lng=Number(co.longitude??f.geometry?.coordinates?.[0]);
-      return {lat,lng,name:clean(pr.name)||q,address:clean(pr.full_address||pr.place_formatted||'')};}).filter(C.validPoint);
+      return {lat,lng,name:clean(pr.name)||q,address:clean(pr.full_address||pr.place_formatted||''),src:'mb'};}).filter(C.validPoint);
   }
   async function searchPhoton(q){
     const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','6');u.searchParams.set('bbox',JP_BBOX);
@@ -1305,7 +1305,8 @@
     const seen=new Set();return [...first,...second].filter(p=>{const key=Number(p.lat).toFixed(3)+','+Number(p.lng).toFixed(3)+'|'+p.name;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
   }
   function placeResultsHTML(places,action) {
-    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('');
+    const mb=places.some(p=>p.src==='mb');
+    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('')+(mb?'<p class="search-caption search-by">Mapboxで検索</p>':'');
   }
   async function searchMap() {
     clearTimeout(state.suggestTimer);const request=++state.mapSearchRequest,area=$('mapSearchResults');
