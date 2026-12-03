@@ -669,3 +669,10 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .sprite-follow span{font-size:13px;opacity:.7}
 .sprite-follow:active{background:#e8ecee}
 .mb-logo{margin:0 0 4px 6px!important;pointer-events:auto}
+.spot-face-btn{border:0;background:none;padding:0;margin:0;cursor:pointer;border-radius:50%}.spot-face-btn:active{transform:scale(.94)}
+/* 立ちキャラが食べているときの吹き出し */
+.sprite-pin.is-acting{width:57px;margin-left:-6.5px;animation:none}
+.act-say{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);pointer-events:none;background:#fff;color:#152a34;font-size:13px;font-weight:800;line-height:1;padding:6px 9px;border:2px solid #152a34;border-radius:10px;white-space:nowrap;word-break:keep-all;width:max-content;z-index:3;box-shadow:0 2px 6px #071b2633;animation:actPop .25s ease-out}
+.act-say::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid #152a34;border-bottom:0}
+@keyframes actPop{from{transform:translate(-50%,4px) scale(.7);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+.leaflet-marker-icon:has(.is-acting) .now-tag{opacity:0}

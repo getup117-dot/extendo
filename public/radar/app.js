@@ -478,13 +478,14 @@
   const nextDays=()=>Array.from({length:7},(_,i)=>new Date(Date.now()+9*3600e3+i*864e5).toISOString().slice(0,10));
   function spotVisits(sp){return state.visits.filter(v=>meters(v,sp)<SPOT_NEAR_M);}
   function avatarChip(id){const av=avatarUrl(id);return `<span class="spot-face${av?' has-img':''}" title="${esc(fullName(id))}">${av?`<img src="${av}" alt="">`:esc(initial(nameFor(id)))}</span>`;}
+  function areaPop(a){const stale=areaStale(a),mine=a.user_id===selfId();return `<div class="popup-title">${esc(fullName(a.user_id))}${mine?'（あなた）':''}の出没エリア</div><div><strong>${esc(a.name)}</strong></div>${a.when_text?`<div>よくいる：${esc(a.when_text)}</div>`:''}${stale?'<div class="popup-muted">最近は来ていないかも</div>':''}${profileBadges(a.user_id)}${rivalHTML(a.user_id)}${chanceHTML(a.user_id)}${actsHTML(a.user_id,a.lat,a.lng)}${mine?`<button class="tiny-btn edit-own" data-action="edit-area" data-id="${esc(a.id)}">編集</button>`:''}`;}
   function spotPop(sp){
     const me=selfId(),days=nextDays(),vis=spotVisits(sp),now=activePeople().filter(p=>C.validPoint(p)&&meters(p,sp)<SPOT_NEAR_M).map(p=>p.user_id);
     const evs=activeEvents().filter(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
     const recent=[...new Set((state.traces||[]).filter(t=>meters(t,sp)<SPOT_TRACE_M&&!now.includes(t.user_id)).map(t=>t.user_id))];
     const regulars=sp.users.slice().sort((a,b)=>(b===me)-(a===me));
     let h=`<div class="popup-title">${esc(sp.name)}</div><div class="spot-sub">たまり場・常連 ${sp.users.length}人</div>`;
-    h+=`<div class="spot-faces">${regulars.map(avatarChip).join('')}</div><div class="spot-names">${regulars.map(id=>esc(nameFor(id))+(id===me?'（あなた）':'')).join('、')}</div>`;
+    h+=`<div class="spot-faces">${regulars.map(id=>{const a=sp.areas.find(x=>x.user_id===id);return a?`<button type="button" class="spot-face-btn" data-action="spot-member" data-id="${esc(a.id)}" aria-label="${esc(fullName(id))}の出没エリア">${avatarChip(id)}</button>`:avatarChip(id);}).join('')}</div><div class="spot-names">${regulars.map(id=>esc(nameFor(id))+(id===me?'（あなた）':'')).join('、')}</div>`;
     if(now.length)h+=`<div class="spot-row"><strong>いまいる</strong> ${now.map(id=>esc(nameFor(id))).join('、')}</div>`;
     const plan=days.map((d,i)=>{const who=[...new Set(vis.filter(v=>v.day===d).map(v=>v.user_id))];return who.length?`<div class="spot-row"><strong>${dayLabel(d,i)}</strong> ${who.map(id=>esc(nameFor(id))).join('、')} が行くかも</div>`:'';}).join('');
     const evh=evs.map(e=>`<div class="spot-row"><strong>${esc(shortWhen(e))}</strong> ${esc(e.title)}（${esc(nameFor(e.user_id))}）</div>`).join('');
@@ -620,7 +621,7 @@
       const stale=areaStale(a),mine=a.user_id===selfId(),label=`出没エリア：${a.name}（${nameFor(a.user_id)}）`;
       const circle=L.circle([a.lat,a.lng],{radius:160,color:mine?'#152a34':'#7a5cff',weight:2,dashArray:'5 6',opacity:stale?.35:.8,fillColor:'#7a5cff',fillOpacity:stale?.05:.14,interactive:true,bubblingMouseEvents:false,className:'area-circle'}).addTo(state.map);
       const m=L.marker([a.lat,a.lng],{icon:L.divIcon({className:'area-hit'+(specialOf(a.user_id)?.flying?' sprite-away':''),html:`${specialOf(a.user_id)?`<img class="sprite-pin" src="${specialOf(a.user_id).sprite}"${specialOf(a.user_id).wide?' style="width:96px"':''} alt="" aria-hidden="true">`:`<span class="area-dot${stale?' is-stale':''}${mine?' is-mine':''}${avatarUrl(a.user_id)?' has-img':''}" aria-hidden="true">${avatarUrl(a.user_id)?`<img src="${avatarUrl(a.user_id)}" alt="">`:esc(initial(nameFor(a.user_id)))}</span>`}`,iconSize:specialOf(a.user_id)?(specialOf(a.user_id).wide?[96,54]:[44,54]):[30,30],iconAnchor:specialOf(a.user_id)?(specialOf(a.user_id).wide?[48,46]:[22,46]):[15,15],popupAnchor:[0,-12]}),title:label,alt:label,zIndexOffset:-500}).addTo(state.map);
-      const pop=`<div class="popup-title">${esc(fullName(a.user_id))}${mine?'（あなた）':''}の出没エリア</div><div><strong>${esc(a.name)}</strong></div>${a.when_text?`<div>よくいる：${esc(a.when_text)}</div>`:''}${stale?'<div class="popup-muted">最近は来ていないかも</div>':''}${profileBadges(a.user_id)}${rivalHTML(a.user_id)}${chanceHTML(a.user_id)}${actsHTML(a.user_id,a.lat,a.lng)}${mine?`<button class="tiny-btn edit-own" data-action="edit-area" data-id="${esc(a.id)}">編集</button>`:''}`;
+      const pop=areaPop(a);
       labelMarker(m,label);if(mine)m.getElement()?.setAttribute('data-own','area:'+a.id);
       const openA=()=>{if(Date.now()-(state.heldAt||0)<900)return;if(state.pickMode){chooseMapPoint({lat:a.lat,lng:a.lng,name:a.name},false);return;}showInfo(pop,a.lat,a.lng,'a'+a.id);};state.popByKey['a'+a.id]=pop;
       m.on('click',openA);circle.on('click',openA);
@@ -1718,6 +1719,7 @@
         else if(action==='bspot-same'){const d=state.bspotDraft;if(d&&d.id){const {error}=await state.sb.from('battle_spots').update({status:state.bspots.find(x=>x.id===d.id)?.status||'open'}).eq('id',d.id);if(error)throw Error('送れませんでした');closeModal('bspot');state.bspotDraft=null;await loadLive();notify('ありがとう！最終確認日を更新しました');}}
         else if(action==='close-bspot'){closeModal('bspot');state.bspotDraft=null;}
         else if(action==='spot-go'){if(!logged()){closePlace();state.tab='account';setSheet(isMobile());render();notify('ニックネームを登録すると使えます');}else await toggleSpotVisit(id,t.dataset.day);}
+        else if(action==='spot-member'){const a=state.areas.find(x=>String(x.id)===id);if(a){state.popByKey['a'+a.id]=areaPop(a);showInfo(state.popByKey['a'+a.id],a.lat,a.lng,'a'+a.id);}}
         else if(action==='sprite-act'){const k=t.dataset.k,lat=+t.dataset.lat,lng=+t.dataset.lng;closePlace();if(state.mapReady&&isFinite(lat)&&isFinite(lng))state.map.panTo([lat,lng],{animate:true,duration:.35});setTimeout(()=>playAct(k),420);}
         else if(action==='edit-area'){const a=myAreas().find(x=>x.id===id);if(a)openArea(a);}
         else if(action==='delete-area')await deleteArea(id);
