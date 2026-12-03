@@ -1252,13 +1252,23 @@
     document.documentElement.style.setProperty('--place-height',activeCard.hidden?'0px':activeCard.offsetHeight+'px');
     document.documentElement.style.setProperty('--sheet-height',$('sidePanel').offsetHeight+'px');
   }
-  // 場所検索：国土地理院（住所）＋Photon（店名・施設、入力途中の候補OK）＋Nominatim（確定時のみ）
+  // 場所検索：Mapbox（店名・施設・駅）＋国土地理院（住所）。Mapboxが使えないときはPhoton・Nominatim
   const JP_BBOX='122,24,154,46';
   const isAddressy=q=>/[0-9０-９一二三四五六七八九十]+(丁目|番地?|号)|[都道府県市区町村]/.test(q);
   async function getJSON(url,ms=8000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{headers:{Accept:'application/json'},signal:c.signal});if(!r.ok)throw Error('http '+r.status);return await r.json();}finally{clearTimeout(t);}}
   async function searchGSI(q){
     const data=await getJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
     return (Array.isArray(data)?data:[]).slice(0,5).map(f=>({lat:Number(f.geometry?.coordinates?.[1]),lng:Number(f.geometry?.coordinates?.[0]),name:clean(f.properties?.title),address:clean(f.properties?.title)})).filter(C.validPoint);
+  }
+  // 店名・施設・駅・住所：Mapbox Search Box（地図の真ん中に近い順）
+  async function searchMapbox(q){
+    if(!config.mapboxToken)throw Error('no token');
+    const u=new URL('https://api.mapbox.com/search/searchbox/v1/forward');
+    for(const [k,v] of Object.entries({q,language:'ja',country:'jp',limit:'8',access_token:config.mapboxToken}))u.searchParams.set(k,v);
+    if(state.mapReady){const c=state.map.getCenter();u.searchParams.set('proximity',c.lng.toFixed(5)+','+c.lat.toFixed(5));}
+    const data=await getJSON(u);
+    return (data?.features||[]).map(f=>{const pr=f.properties||{},co=pr.coordinates||{};const lat=Number(co.latitude??f.geometry?.coordinates?.[1]),lng=Number(co.longitude??f.geometry?.coordinates?.[0]);
+      return {lat,lng,name:clean(pr.name)||q,address:clean(pr.full_address||pr.place_formatted||'')};}).filter(C.validPoint);
   }
   async function searchPhoton(q){
     const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','6');u.searchParams.set('bbox',JP_BBOX);
@@ -1282,10 +1292,13 @@
     const local=savedSpots().filter(p=>(p.name+' '+p.address).toLowerCase().includes(q.toLowerCase()));
     const key=(typing?'t:':'e:')+q;
     if(state.searchCache[key])return mergePlaces(local,state.searchCache[key]);
-    const jobs=[searchGSI(q),searchPhoton(q)];if(!typing)jobs.push(searchNominatim(q));
-    const [gsi,photon,nomi]=(await Promise.allSettled(jobs)).map(r=>r.status==='fulfilled'?r.value:[]);
-    if(!gsi.length&&!photon.length&&!(nomi||[]).length&&(await Promise.allSettled(jobs)).every(r=>r.status==='rejected')){if(local.length)return local;throw Error('検索できませんでした。地図を長押しでも選べます');}
-    const places=isAddressy(q)?[...gsi,...photon,...(nomi||[])]:[...photon,...(nomi||[]),...gsi];
+    // Mapboxを主に使い、住所らしい入力は国土地理院も合わせる。Mapboxが使えないときだけ、これまでのPhoton・Nominatim
+    const [mbR,gsiR]=await Promise.allSettled([searchMapbox(q),searchGSI(q)]);
+    const mb=mbR.status==='fulfilled'?mbR.value:[],gsi=gsiR.status==='fulfilled'?gsiR.value:[];
+    let backup=[];
+    if(mbR.status==='rejected'){const jobs=[searchPhoton(q)];if(!typing)jobs.push(searchNominatim(q));backup=(await Promise.allSettled(jobs)).flatMap(r=>r.status==='fulfilled'?r.value:[]);}
+    if(!mb.length&&!gsi.length&&!backup.length&&mbR.status==='rejected'&&gsiR.status==='rejected'){if(local.length)return local;throw Error('検索できませんでした。地図を長押しでも選べます');}
+    const places=isAddressy(q)?[...gsi,...mb,...backup]:[...mb,...backup,...gsi];
     const merged=mergePlaces([],places);state.searchCache[key]=merged;return mergePlaces(local,merged);
   }
   function mergePlaces(first,second) {
