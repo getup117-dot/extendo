@@ -163,6 +163,8 @@
     <div class="field" id="bspotNoteField" hidden><label for="bspotNote">料金のひとこと（任意）</label><input autocomplete="off" id="bspotNote" maxlength="40" placeholder="例：1時間500円、ワンドリンク制"></div>
     <div class="field"><label for="bspotMemo">ひとことメモ（任意）</label><input autocomplete="off" id="bspotMemo" maxlength="60" placeholder="例：スタジアム2台、店員さんに声をかけて利用"></div>
     <div class="field"><label for="bspotUrl">公式サイト（任意・お店の場合）</label><input autocomplete="off" id="bspotUrl" type="url" inputmode="url" maxlength="300" placeholder="https://"></div>
+    <div class="field" id="bspotTermField"><span class="field-label">期間</span><div class="mode-switch" role="radiogroup"><label><input type="radio" name="bspotTerm" value="always" checked><span>いつもある</span></label><label><input type="radio" name="bspotTerm" value="temp"><span>期間限定</span></label></div></div>
+    <div class="field bspot-temp-fields" id="bspotTempFields" hidden><div class="bspot-temp-row"><label>日にち<input type="date" id="bspotTempDate"></label><label>開始<input type="time" id="bspotTempTime" step="900"></label><label>時間<select id="bspotTempHours"><option value="1">1時間</option><option value="2">2時間</option><option value="3" selected>3時間</option><option value="4">4時間</option><option value="5">5時間</option><option value="6">6時間</option><option value="7">7時間</option><option value="8">8時間</option><option value="9">9時間</option><option value="10">10時間</option><option value="11">11時間</option><option value="12">12時間</option></select></label></div><p class="hint">終わったら地図から自動で消えます（最長12時間）</p></div>
     <div class="field" id="bspotStatusField" hidden><span class="field-label">いまの状態</span><div class="mode-switch three" role="radiogroup"><label><input type="radio" name="bspotStatus" value="open" checked><span>遊べる</span></label><label><input type="radio" name="bspotStatus" value="paused"><span>休止中</span></label><label><input type="radio" name="bspotStatus" value="gone"><span>なくなった</span></label></div></div>
     <div id="bspotPauseFields" hidden><div class="grid2"><div class="field"><label for="bspotUntil">いつまで（任意）</label><input id="bspotUntil" type="date"></div><div class="field"><label for="bspotReason">理由（任意）</label><input id="bspotReason" maxlength="40" autocomplete="off" placeholder="例：クリスマス催事"></div></div></div>
     <button class="btn primary wide" type="submit" id="bspotSave">登録する</button>
@@ -174,6 +176,6 @@
 <script src="vendor/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="core.js?v=202612022340p"></script>
-<script src="titles.js?v=202612031645s"></script>
-<script src="app.js?v=202612031645s"></script>
+<script src="titles.js?v=202612031645t"></script>
+<script src="app.js?v=202612031645t"></script>
 </body></html>

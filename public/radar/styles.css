@@ -623,6 +623,15 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .pl-area{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;font:inherit;font-size:14px;background:none;border:0;padding:4px 0;text-align:left;color:inherit;cursor:pointer}
 .pl-dot{width:10px;height:10px;border-radius:50%;background:#7a5cff;flex:none}.pl-when{margin-left:auto;font-size:12px;color:#5f6368}
 .erase-link{display:block;margin:18px auto 4px;color:#b3261e;font-size:12px}
+/* 期間限定フリバ（2026-12-03） */
+.bspot-left{position:absolute;left:50%;top:100%;transform:translate(-50%,2px);white-space:nowrap;font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:3px 6px;border-radius:999px;background:#13303d;color:#c5fc44;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.bspot-temp-time{margin:4px 0 6px;font-size:14px;font-weight:800;color:#13303d}.bspot-temp-time span{margin-left:8px;padding:1px 7px;border-radius:999px;background:#13303d;color:#c5fc44;font-size:12px}
+.bspot-temp-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}.bspot-temp-row label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5f6368;font-weight:700}
+.bspot-temp-row input,.bspot-temp-row select{width:100%;min-width:0;height:40px;font-size:15px}
+.temp-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.temp-pin{width:14px;height:14px;border-radius:50%;flex:none;background:#1f9466}.temp-pin.is-paid{background:#2f52a8}
+.temp-copy{display:flex;flex-direction:column;min-width:0;flex:1}.temp-copy .card-headline{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.temp-state{flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:#eef0f1;color:#435b60}.temp-state.is-live{background:#13303d;color:#c5fc44}
 
 /* 称号は控えめに（2026-12-03 夕方） */
 .title-box{padding:12px 16px!important}
