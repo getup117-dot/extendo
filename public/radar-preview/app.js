@@ -289,16 +289,18 @@
     const el=$('connectionStatus'); el.textContent=message;
     el.classList.toggle('bad',bad); el.hidden=!message;
   }
-  const MB_STYLES={light:'mapbox://styles/mapbox/light-v11',dark:'mapbox://styles/mapbox/dark-v11',standard:'mapbox://styles/mapbox/standard'};
-  const mapPref=()=>{try{const v=localStorage.getItem('radar.mapStyle');return MB_STYLES[v]?v:'now';}catch(e){return 'now';}};
+  const MB_STYLES={light:'mapbox://styles/mapbox/light-v11',standard:'mapbox://styles/mapbox/standard'};
+  // ふだんはライト。マイページでスタンダードも選べる（読めないときだけ、これまでのCARTOの地図）
+  const mapPref=()=>{try{return localStorage.getItem('radar.mapStyle')==='standard'?'standard':'light';}catch(e){return 'light';}};
   const loadJS=src=>new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.appendChild(t);});
   async function addMapbox(){
     const v='v3.10.0';if(!document.querySelector('link[data-mb]')){const l=document.createElement('link');l.rel='stylesheet';l.href=`https://api.mapbox.com/mapbox-gl-js/${v}/mapbox-gl.css`;l.dataset.mb='1';document.head.appendChild(l);}
     if(!window.mapboxgl)await loadJS(`https://api.mapbox.com/mapbox-gl-js/${v}/mapbox-gl.js`);
     if(!L.mapboxGL)await loadJS('vendor/leaflet-mapbox-gl.js');
     if(!window.mapboxgl||!L.mapboxGL)throw Error('mapbox');
-    const gl=L.mapboxGL({accessToken:config.mapboxToken,style:MB_STYLES[mapPref()],language:'ja',...(mapPref()==='standard'?{config:{basemap:{lightPreset:'day',show3dObjects:false}}}:{}),pitch:0}).addTo(state.map);
-    const m=gl.getMapboxMap();m.on('load',()=>{state.tileLoaded++;$('mapLoadStatus').hidden=true;});m.on('error',e=>console.warn('mapbox',e&&e.error));
+    const gl=L.mapboxGL({accessToken:config.mapboxToken,style:MB_STYLES[mapPref()],language:'ja',...(mapPref()==='standard'?{config:{basemap:{lightPreset:'day',show3dObjects:true}}}:{}),pitch:0}).addTo(state.map);
+    const m=gl.getMapboxMap();let ok=false;m.on('load',()=>{ok=true;state.tileLoaded++;$('mapLoadStatus').hidden=true;});
+    await new Promise((res,rej)=>{const t=setTimeout(()=>{if(!ok){state.map.removeLayer(gl);rej(Error('mapbox timeout'));}else res();},9000);m.once('load',()=>{clearTimeout(t);res();});});m.on('error',e=>console.warn('mapbox',e&&e.error));
     state.map.attributionControl.addAttribution('&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
   }
   function initMap() {
@@ -306,7 +308,7 @@
     state.map=L.map('map',{zoomControl:false}).setView(TOKYO,12);startSleigh();
     // たまり場の吹き出しは、地図を引いているときほど小さくする
     {const zc=()=>{const z=state.map.getZoom(),el=state.map.getContainer();el.classList.toggle('zoom-far',z<=10);el.classList.toggle('zoom-mid',z>10&&z<=12);};state.map.on('zoomend',zc);zc();}
-    if(mapPref()!=='now'&&config.mapboxToken){addMapbox().catch(()=>{try{localStorage.setItem('radar.mapStyle','now');}catch(e){}addCarto();notify('選んだ地図を読み込めなかったので、いつもの地図で表示しています');});}else addCarto();
+    if(config.mapboxToken){addMapbox().catch(()=>{addCarto();});}else addCarto();
     function addCarto(){
     const carto=!!config.cartoKey;
     const tiles=L.tileLayer(carto?'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key='+encodeURIComponent(config.cartoKey):(config.tileUrl||'https://tile.openstreetmap.org/{z}/{x}/{y}.png'), {
@@ -914,7 +916,7 @@
       ${recoveryHTML()}
       ${areaAccountHTML()}
       <div class="setting-card"><strong>保存した場所</strong><div class="saved-places">${savedSpots().map((p,i)=>`<button class="saved-place" data-action="open-saved" data-index="${i}"><span>☆</span><span>${esc(p.name)}</span><span>地図</span></button>`).join('')||'<p class="hint">まだありません。</p>'}</div></div>
-      <div class="setting-card map-style-card"><strong>地図の見た目</strong><div class="map-style-opts">${[['now','いつもの'],['light','ライト'],['dark','ダーク'],['standard','スタンダード']].map(([k,l])=>`<button type="button" class="map-style-opt${mapPref()===k?' is-on':''}" data-action="map-style" data-k="${k}">${l}</button>`).join('')}</div></div>
+      <div class="setting-card map-style-card"><strong>地図の見た目</strong><div class="map-style-opts">${[['light','ライト'],['standard','スタンダード']].map(([k,l])=>`<button type="button" class="map-style-opt${mapPref()===k?' is-on':''}" data-action="map-style" data-k="${k}">${l}</button>`).join('')}</div></div>
       ${titlesHTML()}
       <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong class="danger-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置の共有</strong><span class="sw-state">${sharing?'オン：現在地が全員に公開中':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>${sharing?'':'<p class="danger-note">オンにすると、現在地が世界中に公開されます。</p>'}
       ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
