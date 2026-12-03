@@ -55,7 +55,7 @@
   // 立ちキャラへのコマンド（タップした人の画面だけで動く）
   const ACTS={curry:{label:'カレーをたべさせる',frames:['assets/act/act-curry1.webp','assets/act/act-curry2.webp'],says:['もぐもぐ','うまい！']},beer:{label:'ビールをのませる',frames:['assets/act/act-beer1.webp','assets/act/act-beer2.webp'],says:['ごくごく','ぷはー！']},ramen:{label:'ラーメンをすすらせる',frames:['assets/act/act-ramen1.webp','assets/act/act-ramen2.webp'],says:['ずるずる','うまっ！']}};
   Object.values(ACTS).forEach(a=>a.frames.forEach(f=>{const i=new Image();i.src=f;}));
-  const actsHTML=(id,lat,lng)=>{const sp=specialOf(id);if(!sp||sp.flying)return '';return `<div class="sprite-acts"><div class="sprite-acts-head">コマンド</div>${Object.entries(ACTS).map(([k,a])=>`<button class="sprite-act" data-action="sprite-act" data-k="${k}" data-lat="${lat}" data-lng="${lng}">${a.label}</button>`).join('')}</div>`;};
+  const actsHTML=(id,lat,lng)=>{const sp=specialOf(id);if(!sp||sp.flying)return '';return `<div class="sprite-acts"><div class="sprite-acts-head">コマンド</div>${Object.entries(ACTS).map(([k,a])=>`<button class="sprite-act" data-action="sprite-act" data-k="${k}" data-lat="${lat}" data-lng="${lng}">${a.label}</button>`).join('')}<a class="sprite-follow" href="https://x.com/getup117" target="_blank" rel="noopener">Xをフォロー<span aria-hidden="true">↗</span></a></div>`;};
   function playAct(k){const a=ACTS[k];if(!a)return;const pins=[...document.querySelectorAll('.leaflet-marker-icon .sprite-pin')].filter(el=>el.offsetParent);if(!pins.length)return;
     pins.forEach(img=>{clearInterval(img._actT);clearTimeout(img._actE);img._orig=img._orig||img.getAttribute('src');const box=img.parentElement;box.querySelector('.act-say')?.remove();const say=document.createElement('span');say.className='act-say';say.textContent=a.says[0];box.appendChild(say);
       let n=0;img.classList.add('is-acting');img.src=a.frames[0];img._actT=setInterval(()=>{n++;img.src=a.frames[n%2];if(n===4)say.textContent=a.says[1];},380);
@@ -312,6 +312,7 @@
     const gl=L.mapboxGL({accessToken:config.mapboxToken,style:MB_STYLE,language:'ja',pitch:0}).addTo(state.map);
     const m=gl.getMapboxMap();let ok=false;m.on('style.load',()=>recolorMap(m,MB_PAL));m.on('load',()=>{ok=true;state.tileLoaded++;$('mapLoadStatus').hidden=true;});
     await new Promise((res,rej)=>{const t=setTimeout(()=>{if(!ok){state.map.removeLayer(gl);rej(Error('mapbox timeout'));}else res();},9000);m.once('load',()=>{clearTimeout(t);res();});});m.on('error',e=>console.warn('mapbox',e&&e.error));
+    {const lc=L.control({position:'bottomleft'});lc.onAdd=()=>{const d=L.DomUtil.create('div','mapboxgl-ctrl mb-logo');d.innerHTML='<a class="mapboxgl-ctrl-logo" href="https://www.mapbox.com/" target="_blank" rel="noopener" aria-label="Mapbox logo"></a>';return d;};lc.addTo(state.map);}
     state.map.attributionControl.addAttribution('&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
   }
   function initMap() {
@@ -1315,8 +1316,7 @@
     const seen=new Set();return [...first,...second].filter(p=>{const key=Number(p.lat).toFixed(3)+','+Number(p.lng).toFixed(3)+'|'+p.name;if(seen.has(key))return false;seen.add(key);return true;}).slice(0,8);
   }
   function placeResultsHTML(places,action) {
-    const mb=places.some(p=>p.src==='mb');
-    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('')+(mb?'<p class="search-caption search-by">Mapboxで検索</p>':'');
+    return places.map((p,i)=>`<button type="button" class="place-result" data-action="${action}" data-index="${i}"><span class="place-result-icon" aria-hidden="true">⌖</span><span><strong>${esc(p.name)}</strong><small>${esc(p.address)}</small></span></button>`).join('');
   }
   async function searchMap() {
     clearTimeout(state.suggestTimer);const request=++state.mapSearchRequest,area=$('mapSearchResults');

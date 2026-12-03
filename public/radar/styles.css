@@ -671,4 +671,7 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .act-say::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid #152a34;border-bottom:0}
 @keyframes actPop{from{transform:translate(-50%,4px) scale(.7);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
 .leaflet-marker-icon:has(.is-acting) .now-tag{opacity:0}
-.search-by{text-align:right;font-size:11px;opacity:.6;margin:6px 10px 4px}
+.sprite-follow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 4px;padding:10px 12px;border-radius:8px;background:#fff;color:#152a34;font-size:15px;font-weight:800;text-decoration:none;letter-spacing:.02em}
+.sprite-follow span{font-size:13px;opacity:.7}
+.sprite-follow:active{background:#e8ecee}
+.mb-logo{margin:0 0 4px 6px!important;pointer-events:auto}
