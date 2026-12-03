@@ -17,3 +17,16 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- 修正：消去で登録者が空になるときや、消去済みの人の分は、フリバの修正記録に残さない
+create or replace function public.bspot_log_edit() returns trigger
+  language plpgsql security definer set search_path = public as
+$$ begin
+  if auth.uid() is null then return null; end if;
+  if tg_op = 'UPDATE' and new.created_by is distinct from old.created_by then return null; end if;
+  if not exists (select 1 from auth.users where id = auth.uid()) then return null; end if;
+  insert into public.bspot_edits(spot_id, user_id, kind)
+  values (new.id, auth.uid(), case when tg_op = 'INSERT' then 'create' else 'edit' end);
+  return null;
+end $$;
+revoke all on function public.bspot_log_edit() from public, anon, authenticated;
