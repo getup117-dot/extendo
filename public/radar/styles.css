@@ -352,7 +352,7 @@ body.radar-open .mapfloat{display:none}
   .map-top{top:calc(env(safe-area-inset-top,0px) + 70px);left:0;right:0;padding:0 12px}
   .location-picker{top:calc(env(safe-area-inset-top,0px) + 120px)}
   .map-load-status{top:calc(env(safe-area-inset-top,0px) + 120px)}
-  .map-info{left:8px;right:8px;bottom:8px;max-width:none;z-index:820}
+  .map-info{left:8px;right:8px;bottom:8px;max-width:none;z-index:820;max-height:calc(100% - env(safe-area-inset-top,0px) - 84px);overflow-y:auto;overscroll-behavior:contain}
 }
 
 .recovery-id{font-size:15px;color:#3c4043}.recovery-id b{font-size:17px;color:#1f1f1f;user-select:all}
@@ -660,18 +660,12 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .sleigh-fly img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #0006) drop-shadow(0 0 2px #fff)}
 .sprite-away{visibility:hidden!important;pointer-events:none!important}
 /* 立ちキャラのコマンド（カレー・ビール） */
-.sprite-acts{margin:12px 0 4px;padding:10px 12px 6px;background:#152a34;border:3px solid #fff;outline:2px solid #152a34;border-radius:10px;box-shadow:0 3px 0 #071b2640}
-.sprite-acts-head{color:#9fe8b8;font-size:11px;font-weight:800;letter-spacing:.12em;margin-bottom:2px}
-.sprite-act{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:15px;font-weight:800;padding:8px 4px 8px 22px;position:relative;cursor:pointer;border-radius:6px}
-.sprite-act::before{content:"▶";position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#ffd24a}
-.sprite-act:active{background:#ffffff1f}
-.sprite-act+.sprite-act{border-top:1px dashed #ffffff30}
-.sprite-pin.is-acting{width:57px;margin-left:-6.5px;animation:none}
-.act-say{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);pointer-events:none;background:#fff;color:#152a34;font-size:12px;font-weight:800;line-height:1;padding:5px 8px;border:2px solid #152a34;border-radius:10px;white-space:nowrap;z-index:3;animation:actPop .25s ease-out}
-.act-say::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid #152a34;border-bottom:0}
-@keyframes actPop{from{transform:translate(-50%,4px) scale(.7);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
-.leaflet-marker-icon:has(.is-acting) .now-tag{opacity:0}
-.sprite-follow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 4px;padding:10px 12px;border-radius:8px;background:#fff;color:#152a34;font-size:15px;font-weight:800;text-decoration:none;letter-spacing:.02em}
+.sprite-acts{margin:10px 0 4px;padding:8px 10px 10px;background:#152a34;border:3px solid #fff;outline:2px solid #152a34;border-radius:10px;box-shadow:0 3px 0 #071b2640;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sprite-acts-head{grid-column:1/-1;color:#9fe8b8;font-size:11px;font-weight:800;letter-spacing:.12em}
+.sprite-act{display:block;width:100%;text-align:center;background:#ffffff14;border:1px solid #ffffff2e;color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1.3;padding:8px 2px;cursor:pointer;border-radius:8px}
+.sprite-act::before{content:"▶ ";font-size:9px;color:#ffd24a;vertical-align:1px}
+.sprite-act:active{background:#ffffff33}
+.sprite-follow{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;padding:9px 12px;border-radius:8px;background:#fff;color:#152a34;font-size:15px;font-weight:800;text-decoration:none;letter-spacing:.02em}
 .sprite-follow span{font-size:13px;opacity:.7}
 .sprite-follow:active{background:#e8ecee}
 .mb-logo{margin:0 0 4px 6px!important;pointer-events:auto}
