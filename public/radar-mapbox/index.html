@@ -77,7 +77,7 @@ function recolor(C){
 [['#ff9238',139.6662,35.6625,'予定'],['#7a5cff',139.6702,35.6600,'エリア'],['#c5fc44',139.6650,35.6598,'いまいる'],['#1f9466',139.6712,35.6628,'無料'],['#2f52a8',139.6690,35.6640,'有料'],['#7b828a',139.6640,35.6615,'休止']].forEach(([c,lng,lat,t])=>{const e=document.createElement('div');e.className='pin';e.style.background=c;e.title=t;new mapboxgl.Marker({element:e}).setLngLat([lng,lat]).addTo(map);});
 map.on('style.load',()=>{if(cur.theme){try{map.setConfigProperty('basemap','lightPreset','day');map.setConfigProperty('basemap','show3dObjects',false);map.setConfigProperty('basemap','theme',cur.theme);}catch(e){}}if(cur.pal)recolor(PAL[cur.pal]);});
 const box=document.getElementById('styles');
-STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{language:'ja'});map.setPitch(0);};box.appendChild(b);});
+STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{diff:false,language:'ja'});map.setPitch(0);};box.appendChild(b);});
 // 検索（Mapbox Search Box）
 const res=document.getElementById('res'),q=document.getElementById('q');let sess=crypto.randomUUID?crypto.randomUUID():String(Date.now()),timer,hit;
 async function suggest(text){
