@@ -777,10 +777,9 @@
       const bar=!has&&t.goal&&n?`<span class="title-prog">${Math.min(n,t.goal)}/${t.goal}</span>`:'';
       return `<${has?'button type="button"':'div'} class="title-row${has?' is-got':''}${on?' is-on':''}${t.rare?' is-rare':''}"${has?` data-action="${on?'unwear-title':'wear-title'}" data-key="${t.key}"`:''}><span class="title-name">${has?esc(t.name):'？？？'}${t.rare?'<span class="title-rare">レア</span>':''}</span><span class="title-cond">${esc(t.cond)}</span>${bar}${on?'<span class="title-on">付けている</span>':''}</${has?'button':'div'}>`;};
     const gotList=T.LIST.filter(t=>got.has(t.key)),rest=T.LIST.filter(t=>!got.has(t.key));
-    return `<div class="setting-card"><div class="section-title">称号 <span class="count">${gotList.length}/${T.LIST.length}</span></div>
-      <p class="title-now">名前の横：${worn?`<span class="title-chip${worn.rare?' is-rare':''}">${esc(worn.name)}</span>`:'<span class="hint">なし</span>'}</p>
-      ${gotList.length?`<div class="title-list">${gotList.map(row).join('')}</div>`:''}
-      <details class="title-more"${gotList.length?'':' open'}><summary>まだの称号（${rest.length}）</summary><div class="title-list">${rest.map(row).join('')}</div></details></div>`;
+    return `<details class="setting-card title-box"${state.titlesOpen?' open':''}><summary class="title-sum"><span>称号 ${gotList.length}/${T.LIST.length}</span><span class="title-sum-now">${worn?esc(worn.name):''}</span></summary>
+      ${gotList.length?`<div class="title-list">${gotList.map(row).join('')}</div>`:'<p class="hint">まだありません。対戦すると自動でもらえます。</p>'}
+      <div class="title-sub">まだの称号</div><div class="title-list">${rest.map(row).join('')}</div></details>`;
   }
   async function wearTitle(key){
     if(!state.user||!state.sb)throw Error('ログインしてください');
@@ -841,10 +840,10 @@
           <button class="btn dark wide" type="submit">プロフィールを保存</button>
         </form>
       </div>
-      ${titlesHTML()}
       ${recoveryHTML()}
       ${areaAccountHTML()}
       <div class="setting-card"><strong>保存した場所</strong><div class="saved-places">${savedSpots().map((p,i)=>`<button class="saved-place" data-action="open-saved" data-index="${i}"><span>☆</span><span>${esc(p.name)}</span><span>地図</span></button>`).join('')||'<p class="hint">まだありません。</p>'}</div></div>
+      ${titlesHTML()}
       <div class="setting-card share-card ${sharing?'is-on':'is-off'}"><button type="button" class="share-switch" role="switch" aria-checked="${sharing}" data-action="${sharing?'stop-share':'ask-share'}"><span class="sw-text"><strong class="danger-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4.5M12 17.2v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>位置の共有</strong><span class="sw-state">${sharing?'オン：現在地が全員に公開中':'オフ：誰にも見えていません'}</span></span><span class="sw-track" aria-hidden="true"><span class="sw-label">${sharing?'ON':'OFF'}</span><span class="sw-knob"></span></span></button>${sharing?'':'<p class="danger-note">オンにすると、現在地が世界中に公開されます。</p>'}
       ${sharing?`<div class="share-active" id="shareStatus"></div>${state.stopFailed?'<button class="btn outline wide" style="margin-top:12px" data-action="stop-share">公開停止をもう一度試す</button>':''}`:''}
       </div>
@@ -1673,6 +1672,7 @@
     $('mapSearch').addEventListener('focus',()=>{if(state.selected||!$('mapEvent').hidden)closePlace();if(isMobile())setSheet(true);showSavedResults();});
     $('nowDuration').addEventListener('change',()=>changeNowTime().catch(e=>notify(e.message)));
     document.addEventListener('toggle',e=>{if(e.target.id==='profileMore')state.profileMoreOpen=e.target.open;},true);
+    document.addEventListener('toggle',e=>{if(e.target.classList?.contains('title-box'))state.titlesOpen=e.target.open;},true);
     document.addEventListener('change',e=>{if(e.target.name==='bspotPaid'){$('bspotNoteField').hidden=e.target.value!=='paid';return;}if(e.target.name==='bspotStatus'){$('bspotPauseFields').hidden=e.target.value!=='paused';return;}if(e.target.id==='rankArea'){state.rankArea=e.target.value;render();}
       if(e.target.id==='avatarFile'&&e.target.files?.[0]){const f=e.target.files[0];e.target.value='';uploadAvatar(f).catch(err=>notify(err.message||'画像を保存できませんでした'));}});
     $('mapSearch').addEventListener('input',()=>{clearTimeout(state.suggestTimer);const q=clean($('mapSearch').value);if(q.length<2){++state.mapSearchRequest;if(!q)showSavedResults();else $('mapSearchResults').hidden=true;return;}state.suggestTimer=setTimeout(suggestMap,450);});
