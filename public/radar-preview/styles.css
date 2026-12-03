@@ -597,3 +597,29 @@ button.title-row{cursor:pointer}
 .title-more{margin-top:10px}.title-more summary{cursor:pointer;font-size:13px;color:#435b60;font-weight:700}
 .title-get{font-size:26px;font-weight:900;color:#13303d;text-align:center;margin:6px 0}.title-get.is-rare{color:#e0701b}
 .title-get-cond{font-size:13px;color:#5f6368;text-align:center}
+/* プレイヤーのプロフィール（2026-12-03） */
+button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.player-link{background:#fff!important;border:1px solid #13303d!important;color:#13303d!important;font-weight:800;cursor:pointer}
+.vs-link{font-size:15px;color:#13303d;text-decoration:none;text-align:left}
+.player-modal{padding:0!important;overflow-y:auto;background:#f6f7f5}
+.pl-head{background:#13303d;color:#f2f0ea;padding:12px 16px 18px}
+.pl-top{display:flex;justify-content:flex-end}.pl-back{background:none;border:0;color:#b9c8cc;font-size:26px;line-height:1;cursor:pointer;padding:2px 4px}
+.pl-id{display:flex;align-items:center;gap:14px}
+.pl-av{width:64px;height:64px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:#0f8f6e;color:#f2f0ea;font-size:24px;font-weight:800;border:2px solid #c5fc44;overflow:hidden}.pl-av img{width:100%;height:100%;object-fit:cover}
+.pl-name{min-width:0}.pl-name strong{font-size:19px}.pl-tag{font-size:13px;color:#9fb3ba}.pl-name .title-chip{margin-top:5px;background:#c5fc44;color:#13303d}
+.pl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;text-align:center}
+.pl-stats div{background:#1c4152;border-radius:10px;padding:8px 4px}.pl-stats span{display:block;font-size:11px;color:#9fb3ba}.pl-stats b{font-size:19px}.pl-stats b.sm{font-size:15px;line-height:28px}
+.pl-body{padding:12px 12px max(20px,env(safe-area-inset-bottom,0px))}.pl-body .setting-card{margin-bottom:10px}
+.pl-label{font-size:13px;color:#5f6368;display:flex;justify-content:space-between}
+.h2h-score{font-size:26px;font-weight:900;color:#13303d;display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.h2h-lead{font-size:12px;color:#5f6368;font-weight:700}.h2h-lead.is-up{color:#0f8f6e}
+.h2h-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 10px;background:#c9d0d3}.h2h-bar span:first-child{background:#0f8f6e}.h2h-bar span:last-child{background:#c9d0d3}
+.h2h-recent{display:flex;gap:5px;align-items:center;font-size:11px;color:#5f6368}
+.h2h-dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#c9d0d3;color:#13303d}.h2h-dot.r-win{background:#0f8f6e;color:#fff}
+.h2h-list{margin-top:10px}.h2h-row{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:8px 0;font-size:13px;border-top:1px solid #eef0f1}
+.h2h-res{font-weight:800;color:#5f6368}.h2h-res.r-win{color:#0f8f6e}.h2h-pw{text-align:right;color:#5f6368}
+.h2h-more summary{cursor:pointer;font-size:12px;color:#0f8f6e;font-weight:700;margin-top:6px}
+.pl-titles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pl-area{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;font:inherit;font-size:14px;background:none;border:0;padding:4px 0;text-align:left;color:inherit;cursor:pointer}
+.pl-dot{width:10px;height:10px;border-radius:50%;background:#7a5cff;flex:none}.pl-when{margin-left:auto;font-size:12px;color:#5f6368}
+.erase-link{display:block;margin:18px auto 4px;color:#b3261e;font-size:12px}
