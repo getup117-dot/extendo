@@ -478,7 +478,7 @@
     if(b.memo)h+=`<div class="bspot-memo">${esc(b.memo)}</div>`;
     if(b.confirmed_at&&!isTemp(b))h+=`<div class="popup-muted">最終確認：${daysAgo(b.confirmed_at)}</div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
-    h+=`<div class="bspot-actions">${b.url&&SAFE_URL.test(b.url)?`<a class="tiny-btn bspot-site" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`:''}<button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
+    h+=`<div class="bspot-actions">${b.url&&SAFE_URL.test(b.url)?`<a class="tiny-btn bspot-site" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`:''}${tempDone(b)?'':`<button class="tiny-btn" data-action="bspot-event" data-id="${esc(b.id)}">ここに出没予定</button>`}<button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
     if(state.bspotsSample)h+=`<div class="popup-muted">試作のサンプル表示です</div>`;
     return h;
   }
@@ -1178,6 +1178,14 @@
       state.stopFailed=false;closePlace();showMapTab();notify(state.mode==='demo'?`この場所にいる状態を${minutesLabel(minutes)}登録しました`:`この場所を${minutesLabel(minutes)}共有します`);
     }catch(error){state.share=null;throw error;}
   }
+  // フリバスペースから出没予定（期間限定なら、その時間を最初から入れておく）
+  function eventAtBspot(b){
+    newEvent();if(!state.draft)return;
+    const d={...state.draft,place:b.name,autoPlace:b.name,lat:Number(b.lat),lng:Number(b.lng)};
+    if(isTemp(b)){const j=t=>new Date(t+9*3600e3).toISOString(),s0=Math.max(Date.parse(b.starts_at),Math.ceil(Date.now()/9e5)*9e5),e0=Date.parse(b.ends_at);
+      if(s0<e0){d.date=j(s0).slice(0,10);d.start=j(s0).slice(11,16);d.endDate=j(e0).slice(0,10);d.end=j(e0).slice(11,16);}}
+    state.draft=d;closePlace();restoreEvent();
+  }
   function eventHere() {
     const place=selectedPoint();if(!place)return;
     newEvent();if(!state.draft)return;
@@ -1623,6 +1631,7 @@
         else if(action==='bspot-k'){const k=t.dataset.k;state.bspotShow[k]=!state.bspotShow[k];if(!state.bspotShow.free&&!state.bspotShow.paid){state.bspotShow.free=true;state.bspotShow.paid=true;}closePlace();renderMap();}
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='temp-go'){const b=state.bspots.find(x=>x.id===id);if(b){showMapTab();mapGo(b.lat,b.lng);if(!tempLive(b)){state.mapLayer='bspots';}setTimeout(()=>{state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);},350);}}
+        else if(action==='bspot-event'){const b=state.bspots.find(x=>x.id===id);if(b)eventAtBspot(b);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
         else if(action==='bspot-same'){const d=state.bspotDraft;if(d&&d.id){const {error}=await state.sb.from('battle_spots').update({status:state.bspots.find(x=>x.id===d.id)?.status||'open'}).eq('id',d.id);if(error)throw Error('送れませんでした');closeModal('bspot');state.bspotDraft=null;await loadLive();notify('ありがとう！最終確認日を更新しました');}}
         else if(action==='close-bspot'){closeModal('bspot');state.bspotDraft=null;}
