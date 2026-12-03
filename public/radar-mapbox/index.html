@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapbox 見比べ（試作）｜Beybe Radar</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.10.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.10.0/mapbox-gl.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:#152a34}
+#map{position:fixed;inset:0}
+.top{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:5}
+.search{display:flex;gap:6px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 4px 16px #071b2633}
+.search input{flex:1;border:0;font-size:16px;padding:10px 10px;outline:none;min-width:0}
+.search button{border:0;background:#152a34;color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:0 16px}
+.results{margin-top:6px;background:#fff;border-radius:14px;box-shadow:0 4px 16px #071b2633;max-height:45vh;overflow:auto}
+.results:empty{display:none}
+.results button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 14px;font-size:15px;border-bottom:1px solid #eef1f3}
+.results small{display:block;color:#6b7a82;font-size:12px;margin-top:2px}
+.styles{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
+.styles button{flex:none;border:2px solid #fff;background:#ffffffee;color:#152a34;font-weight:800;font-size:13px;border-radius:999px;padding:8px 13px;box-shadow:0 2px 8px #071b2626}
+.styles button.on{background:#152a34;color:#fff}
+.note{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 30px);z-index:5;background:#152a34e6;color:#fff;font-size:12px;border-radius:10px;padding:7px 10px;max-width:calc(100% - 20px)}
+.sprite{width:44px;height:54px;background:url(../radar/assets/sprite-9501.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px #0005)}
+.pin{width:18px;height:18px;border-radius:50%;background:#ff744f;border:3px solid #fff;box-shadow:0 2px 6px #0005}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top">
+  <form class="search" id="f"><input id="q" type="search" placeholder="店名・駅・住所で検索" autocomplete="off" enterkeyhint="search"><button>検索</button></form>
+  <div class="results" id="res"></div>
+  <div class="styles" id="styles"></div>
+</div>
+<div class="note" id="note">試作：地図の見た目と検索の比較用です（本番には影響しません）</div>
+<script>
+const TOKEN='pk.eyJ1IjoiZ2V0dXAxMTciLCJhIjoiY214ODF0cjh0MDR5cjJ5cTR0N2I4emh2ZCJ9.0NHBaDXQqwXY2Q5q7ItoHw';
+const CARTO='cb1_5crg_1_0f0f33a5d45a834a9dde8058';
+mapboxgl.accessToken=TOKEN;
+const cartoStyle={version:8,sources:{c:{type:'raster',tiles:['https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png?key='+CARTO],tileSize:256,attribution:'© OpenStreetMap © CARTO'}},layers:[{id:'c',type:'raster',source:'c'}]};
+const STYLES=[
+  {k:'now',label:'今のマップ',style:cartoStyle},
+  {k:'light',label:'Light',style:'mapbox://styles/mapbox/light-v11'},
+  {k:'std',label:'Standard',style:'mapbox://styles/mapbox/standard',preset:'day'},
+  {k:'stdn',label:'Standard 夜',style:'mapbox://styles/mapbox/standard',preset:'night'},
+  {k:'streets',label:'Streets',style:'mapbox://styles/mapbox/streets-v12'},
+  {k:'dark',label:'Dark',style:'mapbox://styles/mapbox/dark-v11'},
+];
+const map=new mapboxgl.Map({container:'map',style:STYLES[1].style,center:[139.6681,35.6613],zoom:15.5,language:'ja',attributionControl:true});
+let cur=STYLES[1];
+function addMarks(){/* マーカーはDOMなのでスタイルを変えても残る */}
+new mapboxgl.Marker({element:Object.assign(document.createElement('div'),{className:'sprite'}),anchor:'bottom'}).setLngLat([139.6681,35.6613]).addTo(map);
+map.on('style.load',()=>{if(cur.preset){try{map.setConfigProperty('basemap','lightPreset',cur.preset);map.setConfigProperty('basemap','show3dObjects',true);}catch(e){}}});
+const box=document.getElementById('styles');
+STYLES.forEach(s=>{const b=document.createElement('button');b.type='button';b.textContent=s.label;if(s===cur)b.className='on';b.onclick=()=>{cur=s;[...box.children].forEach(x=>x.className='');b.className='on';map.setStyle(s.style,{language:'ja'});map.setPitch(s.k.startsWith('std')?45:0);};box.appendChild(b);});
+// 検索（Mapbox Search Box）
+const res=document.getElementById('res'),q=document.getElementById('q');let sess=crypto.randomUUID?crypto.randomUUID():String(Date.now()),timer,hit;
+async function suggest(text){
+  if(!text.trim()){res.innerHTML='';return;}
+  const c=map.getCenter();
+  const u=`https://api.mapbox.com/search/searchbox/v1/suggest?q=${encodeURIComponent(text)}&language=ja&country=jp&limit=8&proximity=${c.lng},${c.lat}&session_token=${sess}&access_token=${TOKEN}`;
+  try{const r=await fetch(u);const j=await r.json();
+    if(!r.ok){res.innerHTML=`<button type="button">検索できませんでした（${r.status}）</button>`;return;}
+    const s=j.suggestions||[];
+    res.innerHTML=s.length?s.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.name)}<small>${esc(x.full_address||x.place_formatted||'')}</small></button>`).join(''):'<button type="button">見つかりませんでした</button>';
+    [...res.querySelectorAll('[data-i]')].forEach(b=>b.onclick=()=>pick(s[+b.dataset.i]));
+  }catch(e){res.innerHTML='<button type="button">通信できませんでした</button>';}
+}
+async function pick(s){
+  try{const r=await fetch(`https://api.mapbox.com/search/searchbox/v1/retrieve/${encodeURIComponent(s.mapbox_id)}?session_token=${sess}&access_token=${TOKEN}`);const j=await r.json();
+    const f=j.features&&j.features[0];if(!f)return;const [lng,lat]=f.geometry.coordinates;
+    hit?.remove();hit=new mapboxgl.Marker({element:Object.assign(document.createElement('div'),{className:'pin'})}).setLngLat([lng,lat]).addTo(map);
+    map.flyTo({center:[lng,lat],zoom:16.5});res.innerHTML='';q.value=s.name;q.blur();
+    sess=crypto.randomUUID?crypto.randomUUID():String(Date.now());
+  }catch(e){}
+}
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>suggest(q.value),250);});
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();clearTimeout(timer);suggest(q.value);});
+map.on('click',()=>{res.innerHTML='';});
+setTimeout(()=>document.getElementById('note').remove(),6000);
+</script>
+</body>
+</html>
