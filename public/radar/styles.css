@@ -660,8 +660,12 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .sleigh-fly img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #0006) drop-shadow(0 0 2px #fff)}
 .sprite-away{visibility:hidden!important;pointer-events:none!important}
 /* 立ちキャラのコマンド（カレー・ビール） */
-.sprite-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
-.sprite-act{font-weight:800}
+.sprite-acts{margin:12px 0 4px;padding:10px 12px 6px;background:#152a34;border:3px solid #fff;outline:2px solid #152a34;border-radius:10px;box-shadow:0 3px 0 #071b2640}
+.sprite-acts-head{color:#9fe8b8;font-size:11px;font-weight:800;letter-spacing:.12em;margin-bottom:2px}
+.sprite-act{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:15px;font-weight:800;padding:8px 4px 8px 22px;position:relative;cursor:pointer;border-radius:6px}
+.sprite-act::before{content:"▶";position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:11px;color:#ffd24a}
+.sprite-act:active{background:#ffffff1f}
+.sprite-act+.sprite-act{border-top:1px dashed #ffffff30}
 .sprite-pin.is-acting{width:57px;margin-left:-6.5px;animation:none}
 .act-say{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);pointer-events:none;background:#fff;color:#152a34;font-size:12px;font-weight:800;line-height:1;padding:5px 8px;border:2px solid #152a34;border-radius:10px;white-space:nowrap;z-index:3;animation:actPop .25s ease-out}
 .act-say::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top:6px solid #152a34;border-bottom:0}
