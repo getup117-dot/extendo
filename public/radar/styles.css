@@ -641,3 +641,11 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .title-box .title-list{gap:4px}.title-box .title-row{padding:6px 10px;border-radius:8px}
 .title-box .title-name{font-size:13px}.title-box .title-cond{font-size:11px}.title-box .title-prog,.title-box .title-on{font-size:11px}
 .title-sub{margin:12px 0 2px;font-size:12px;color:#5f6368;font-weight:700}
+
+/* 始まる前の期間限定フリバ＝予定（2026-12-03） */
+.bspot-pin.is-soon .battle-pin{background:#fff!important;border:2px dashed #1f9466!important;box-shadow:0 2px 6px #12273030!important}
+.bspot-pin.is-soon.is-paid .battle-pin{border-color:#2f52a8!important}
+.bspot-pin.is-soon .battle-pin::after{border-color:#1f9466;box-shadow:0 2px #1f9466}
+.bspot-pin.is-soon.is-paid .battle-pin::after{border-color:#2f52a8;box-shadow:0 2px #2f52a8}
+.bspot-left.is-soon{background:#fff;color:#13303d;border:1px dashed #13303d;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.bspot-temp-time span.is-soon{background:#fff;color:#13303d;border:1px dashed #13303d}
