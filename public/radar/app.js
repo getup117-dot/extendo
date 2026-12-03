@@ -11,7 +11,7 @@
     not_owned: '持っていない',
     store: '店舗のものを使う'
   };
-  const EVENT_STADIUM={unset:'未設定',bring:'主催者が持参',store:'店舗のものを使う',wanted:'持参できる人を募集'};
+  const EVENT_STADIUM={unset:'未設定',bring:'主催者が持参',store:'会場のものを使う',wanted:'持参できる人を募集'};
   const RANK_OPTIONS = {
     unset: '未設定',
     beginner: 'ビギナー',
@@ -216,7 +216,7 @@
   const activeEvents=()=>viewing()?state.events.filter(e=>Date.parse(e.ends_at)>Date.now()&&matchVisible(e)).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)):[];
   const attendees=event=>[...new Set([event.user_id,...(event.mode==='match'&&event.partner&&!event.cancelled_at?[event.partner]:[]),...state.rsvps.filter(r=>r.event_id===event.id).map(r=>r.user_id)])];
   function notify(message) {
-    $('toast').textContent=message; $('toast').classList.add('show');
+    $('toast').classList.toggle('toast-top',!!document.querySelector('.modaloverlay.open'));$('toast').textContent=message; $('toast').classList.add('show');
     clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4200);
   }
   function sourceDemo() {
@@ -516,9 +516,9 @@
       rec.starts_at=new Date(s0).toISOString();rec.ends_at=new Date(e0).toISOString();rec.status='open';rec.paused_until=null;rec.status_note='';}
     const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng}).select('id');
     const {data:ins,error}=await q;if(error)throw Error('登録できませんでした');
-    closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?(status==='gone'?'過去にあった場所に移しました':'情報を直しました'):temp?'期間限定フリバを登録しました':'フリバスペースを登録しました');
+    closeModal('bspot');state.bspotDraft=null;await loadLive();const nbId=!d.id&&temp?ins?.[0]?.id:null;notify(d.id?(status==='gone'?'過去にあった場所に移しました':'情報を直しました'):temp?'期間限定フリバを登録しました':'フリバスペースを登録しました');
     // 期間限定を新しく登録したら、続けて出没予定も登録できるように（2026-12-03）
-    if(!d.id&&temp){const nb=state.bspots.find(x=>x.id===ins?.[0]?.id);if(nb&&!tempDone(nb)&&await askConfirm(`「${nb.name}」に行くことを、みんなに知らせられます。`,'ここに出没予定を登録しますか？','出没予定を登録','あとで'))eventAtBspot(nb);}
+    if(nbId){const nb=state.bspots.find(x=>x.id===nbId);if(nb&&!tempDone(nb)&&await askConfirm(`「${nb.name}」に行くことを、みんなに知らせられます。`,'ここに出没予定を登録しますか？','出没予定を登録','あとで'))eventAtBspot(nb);}
   }
 
 
@@ -990,7 +990,7 @@
   }
   function closeModal(name) { $(name+'Overlay').classList.remove('open');state.previousFocus?.focus?.({preventScroll:true}); }
   function askConfirm(message, title='予定を削除', label='削除する', noLabel='キャンセル') {
-    $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;{const n=document.querySelector('.confirm-actions [data-action="confirm-no"]');if(n)n.textContent=noLabel;}
+    $('toast').classList.add('toast-top');$('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;{const n=document.querySelector('.confirm-actions [data-action="confirm-no"]');if(n)n.textContent=noLabel;}
     openModal('confirm');return new Promise(resolve=>{state.confirmResolve=resolve;});
   }
   function resolveConfirm(value) { closeModal('confirm');state.confirmResolve?.(value);state.confirmResolve=null; }
@@ -1017,7 +1017,13 @@
   function venueName(current, candidate){
     return !current.trim() || current===state.draft.autoPlace ? candidate||'' : current;
   }
-  function updateCoords() { const p=state.chosen;$('coordText').textContent=p?`選択済み：緯度 ${p.lat.toFixed(5)}／経度 ${p.lng.toFixed(5)}`:'地図上の位置を選んでください。'; }
+  function updateCoords() {
+    const p=state.chosen,from=p&&state.draft?.fromBspot,c=$('coordText');
+    $('placeQuery').closest('.searchline').hidden=!!from;$('placeResults').hidden=!!from;document.querySelector('#eventForm [data-action="pick-map"]').hidden=!!from;
+    c.classList.toggle('coord-set',!!p);
+    if(from)c.innerHTML=`<span class="coord-ok">✓ ${esc(from)}の位置で登録します</span><button type="button" class="linklike" data-action="place-unlock">変える</button>`;
+    else c.innerHTML=p?'<span class="coord-ok">✓ 位置は選べています</span>':'地図上の位置を選んでください。';
+  }
   async function saveEvent() {
     gatherDraft();const draft=state.draft, record={...C.eventRecord(draft,selfId()),stadium_plan:draft.stadiumPlan||'unset',auto_place:draft.autoPlace||'',...(state.mode==='live'&&(draft.mode==='match'||(draft.id&&state.events.find(ev=>ev.id===draft.id)?.mode))?{mode:draft.mode==='match'?'match':'go'}:{})};
     {const old=draft.id&&state.events.find(ev=>ev.id===draft.id);
@@ -1184,7 +1190,7 @@
   // フリバスペースから出没予定（期間限定なら、その時間を最初から入れておく）
   function eventAtBspot(b){
     newEvent();if(!state.draft)return;
-    const d={...state.draft,place:b.name,autoPlace:b.name,lat:Number(b.lat),lng:Number(b.lng)};
+    const d={...state.draft,fromBspot:(isTemp(b)?'期間限定フリバ':'フリバスペース')+`「${b.name}」`,title:state.draft.title||b.name.slice(0,60),stadiumPlan:'store',place:b.name,autoPlace:b.name,lat:Number(b.lat),lng:Number(b.lng)};
     if(isTemp(b)){const j=t=>new Date(t+9*3600e3).toISOString(),s0=Math.max(Date.parse(b.starts_at),Math.ceil(Date.now()/9e5)*9e5),e0=Date.parse(b.ends_at);
       if(s0<e0){d.date=j(s0).slice(0,10);d.start=j(s0).slice(11,16);d.endDate=j(e0).slice(0,10);d.end=j(e0).slice(11,16);}}
     state.draft=d;closePlace();restoreEvent();
@@ -1634,6 +1640,7 @@
         else if(action==='bspot-k'){const k=t.dataset.k;state.bspotShow[k]=!state.bspotShow[k];if(!state.bspotShow.free&&!state.bspotShow.paid){state.bspotShow.free=true;state.bspotShow.paid=true;}closePlace();renderMap();}
         else if(action==='bspot-here'){const p=selectedPoint();if(p)openBspot(p);}
         else if(action==='temp-go'){const b=state.bspots.find(x=>x.id===id);if(b){showMapTab();mapGo(b.lat,b.lng);if(!tempLive(b)){state.mapLayer='bspots';}setTimeout(()=>{state.popByKey['b'+b.id]=bspotPop(b);showInfo(state.popByKey['b'+b.id],b.lat,b.lng,'b'+b.id);},350);}}
+        else if(action==='place-unlock'){if(state.draft)state.draft.fromBspot=null;updateCoords();}
         else if(action==='bspot-event'){const b=state.bspots.find(x=>x.id===id);if(b)eventAtBspot(b);}
         else if(action==='bspot-edit'){const b=state.bspots.find(x=>x.id===id);if(b)openBspot(b);}
         else if(action==='bspot-delete'){const d=state.bspotDraft,b=d&&state.bspots.find(x=>x.id===d.id);if(b&&await askConfirm(`「${b.name}」を地図から削除します。元に戻せません。`,'フリバを削除','削除する')){const {data,error}=await state.sb.from('battle_spots').delete().eq('id',b.id).select('id');if(error||!data?.length)throw Error('削除できませんでした');closeModal('bspot');state.bspotDraft=null;closePlace();await loadLive();notify('削除しました');}}

@@ -649,3 +649,8 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .bspot-pin.is-soon.is-paid .battle-pin::after{border-color:#2f52a8;box-shadow:0 2px #2f52a8}
 .bspot-left.is-soon{background:#fff;color:#13303d;border:1px dashed #13303d;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .bspot-temp-time span.is-soon{background:#fff;color:#13303d;border:1px dashed #13303d}
+
+/* 出没予定の「位置は決まっている」表示（2026-12-03） */
+#coordText.coord-set{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e6f4ee;border:1px solid #b9dfcd;border-radius:10px;padding:10px 12px}
+.coord-ok{color:#13704d;font-weight:800;font-size:13px}
+.toast.toast-top{top:calc(env(safe-area-inset-top,0px) + 16px)!important;bottom:auto!important;z-index:4000}
