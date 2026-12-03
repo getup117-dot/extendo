@@ -514,9 +514,11 @@
       const s0=Date.parse(`${date}T${time}:00+09:00`),e0=s0+hours*36e5;if(!Number.isFinite(s0))throw Error('日時を正しく選んでください');
       if(e0<=Date.now())throw Error('終わる時刻が過ぎています');if(s0>Date.now()+14*864e5)throw Error('期間限定は2週間先まで登録できます');
       rec.starts_at=new Date(s0).toISOString();rec.ends_at=new Date(e0).toISOString();rec.status='open';rec.paused_until=null;rec.status_note='';}
-    const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng});
-    const {error}=await q;if(error)throw Error('登録できませんでした');
+    const q=d.id?state.sb.from('battle_spots').update(rec).eq('id',d.id):state.sb.from('battle_spots').insert({...rec,lat:d.lat,lng:d.lng}).select('id');
+    const {data:ins,error}=await q;if(error)throw Error('登録できませんでした');
     closeModal('bspot');state.bspotDraft=null;await loadLive();notify(d.id?(status==='gone'?'過去にあった場所に移しました':'情報を直しました'):temp?'期間限定フリバを登録しました':'フリバスペースを登録しました');
+    // 期間限定を新しく登録したら、続けて出没予定も登録できるように（2026-12-03）
+    if(!d.id&&temp){const nb=state.bspots.find(x=>x.id===ins?.[0]?.id);if(nb&&!tempDone(nb)&&await askConfirm(`「${nb.name}」に行くことを、みんなに知らせられます。`,'ここに出没予定を登録しますか？','出没予定を登録','あとで'))eventAtBspot(nb);}
   }
 
 
@@ -987,8 +989,8 @@
     setTimeout(()=>$(name+'Overlay').querySelector('input:not([type="hidden"]),button')?.focus(),0);
   }
   function closeModal(name) { $(name+'Overlay').classList.remove('open');state.previousFocus?.focus?.({preventScroll:true}); }
-  function askConfirm(message, title='予定を削除', label='削除する') {
-    $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;
+  function askConfirm(message, title='予定を削除', label='削除する', noLabel='キャンセル') {
+    $('confirmTitle').textContent=title;$('confirmMessage').textContent=message;$('confirmYes').textContent=label;{const n=document.querySelector('.confirm-actions [data-action="confirm-no"]');if(n)n.textContent=noLabel;}
     openModal('confirm');return new Promise(resolve=>{state.confirmResolve=resolve;});
   }
   function resolveConfirm(value) { closeModal('confirm');state.confirmResolve?.(value);state.confirmResolve=null; }
