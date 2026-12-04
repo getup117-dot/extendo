@@ -16,7 +16,7 @@
     {key:'jaikiri',name:'ジャイキリ',group:'格上撃破',cond:`戦闘力が${UPSET.jaikiri}以上高い相手に勝つ`},
     {key:'kakumei',name:'革命者',group:'格上撃破',cond:`戦闘力が${UPSET.kakumei}以上高い相手に勝つ`,rare:true},
     {key:'shingeki',name:'快進撃',group:'勢い',cond:'7日間で戦闘力を100以上上げる',goal:100},
-    {key:'rookie',name:'注目のルーキー',group:'勢い',cond:'登録30日以内の人の中で勝利数1位（3勝以上）。30日を過ぎると外れる',live:true},
+    {key:'rookie',name:'注目のルーキー',group:'勢い',cond:'登録15日以内の人の中で勝利数1位（3勝以上）。15日を過ぎると外れる',live:true},
     {key:'chouten',name:'頂点',group:'勢い',cond:'戦闘力ランキング1位を30日守る。1位から落ちると外れる',live:true,rare:true},
     {key:'fukutsu',name:'不屈の精神',group:'負けても',cond:'10連敗する',goal:10},
     {key:'nanakorobi',name:'七転び八起き',group:'負けても',cond:'通算20敗のあとも戦う',goal:20,special:true},
@@ -95,7 +95,7 @@
       for(const k of Object.keys(UPSET))if(s.upset>=UPSET[k])give(id,k);
     }
     // 注目のルーキー
-    {const fresh=(data.profiles||[]).filter(p=>p.created_at&&now-Date.parse(p.created_at)<30*DAY).map(p=>({id:p.id,w:st.get(p.id)?.wins||0,r:R(p.id)})).filter(x=>x.w>=3);
+    {const fresh=(data.profiles||[]).filter(p=>p.created_at&&now-Date.parse(p.created_at)<15*DAY).map(p=>({id:p.id,w:st.get(p.id)?.wins||0,r:R(p.id)})).filter(x=>x.w>=3);
       if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>give(x.id,'rookie'));}}
     // 頂点：いま1位で、1位になってから30日以上
     {const rl=data.rankList||[];for(const r of rl){if(r.rank!==1)continue;const since=leaderSince.get(r.user_id);if(leaders.has(r.user_id)&&since&&now-since>=30*DAY)give(r.user_id,'chouten');}}
