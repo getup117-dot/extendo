@@ -18,6 +18,7 @@
     {key:'kakumei',name:'革命者',group:'格上撃破',cond:`戦闘力が${UPSET.kakumei}以上高い相手に勝つ`,rare:true},
     {key:'shingeki',name:'快進撃',group:'勢い',cond:'7日間で戦闘力を100以上上げる',goal:100},
     {key:'rookie',name:'注目のルーキー',group:'勢い',cond:'登録15日以内の人の中で勝利数1位（3勝以上）。15日を過ぎると外れる',live:true},
+    {key:'rookie_ex',name:'注目のルーキーだった者',group:'勢い',cond:'注目のルーキーになったことがある（ほかの人に抜かれた、または登録から15日が過ぎた）'},
     {key:'chouten',name:'頂点',group:'勢い',cond:'戦闘力ランキング1位を30日守る。1位から落ちると外れる',live:true,rare:true},
     {key:'fukutsu',name:'不屈の精神',group:'負けても',cond:'10連敗する',goal:10},
     {key:'nanakorobi',name:'七転び八起き',group:'負けても',cond:'通算20敗のあとも戦う',goal:20,special:true},
@@ -101,6 +102,19 @@
     // 注目のルーキー
     {const fresh=(data.profiles||[]).filter(p=>p.created_at&&now-Date.parse(p.created_at)<15*DAY).map(p=>({id:p.id,w:st.get(p.id)?.wins||0,r:R(p.id)})).filter(x=>x.w>=3);
       if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>give(x.id,'rookie'));}}
+    // 注目のルーキーだった者：これまでの対戦を時間順にたどり、一度でもルーキーだった人のうち、いまは違う人
+    {const profs=(data.profiles||[]).filter(p=>p.created_at).map(p=>({id:p.id,c:Date.parse(p.created_at)}));
+      const tb=list.map(b=>({b,t:Date.parse(b.confirmed_at||b.created_at)}));
+      const checks=[...tb.map(x=>x.t),...profs.map(p=>p.c+15*DAY+1)].filter(t=>t<=now).sort((a,b)=>a-b);
+      const wins=new Map(),rt=new Map(),RR=id=>rt.has(id)?rt.get(id):1500,ever=new Set();let k=0;
+      for(const T of checks){
+        while(k<tb.length&&tb[k].t<=T){const b=tb[k].b,w=b.result==='win'?b.reporter:b.opponent,l=b.result==='win'?b.opponent:b.reporter;
+          if(b.rated!==false){const rw=RR(w),rl=RR(l),ew=1/(1+10**((rl-rw)/400)),mv=Math.min(rl,Math.round(24*(1-ew)));rt.set(w,rw+mv);rt.set(l,rl-mv);}
+          wins.set(w,(wins.get(w)||0)+1);k++;}
+        const fresh=profs.filter(p=>p.c<=T&&T-p.c<15*DAY).map(p=>({id:p.id,w:wins.get(p.id)||0,r:RR(p.id)})).filter(x=>x.w>=3);
+        if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>ever.add(x.id));}
+      }
+      for(const id of ever)if(!out.get(id)?.has('rookie'))give(id,'rookie_ex');}
     // 頂点：いま1位で、1位になってから30日以上
     {const rl=data.rankList||[];for(const r of rl){if(r.rank!==1)continue;const since=leaderSince.get(r.user_id);if(leaders.has(r.user_id)&&since&&now-since>=30*DAY)give(r.user_id,'chouten');}}
     // 出没予定（成立した予定の日に、主催者と相手の対戦が確定している）
