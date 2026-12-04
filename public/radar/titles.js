@@ -8,6 +8,7 @@
   const UPSET={gekokujo:200,jaikiri:350,kakumei:500};
   const LIST=[
     {key:'uijin',name:'初陣',group:'対戦',cond:'違う5人と対戦する',goal:5},
+    {key:'uchishi',name:'エクステンドを討ちし者',group:'対戦',cond:'マップに立っているエクステンド（#9501）に勝つ'},
     {key:'win3',name:'三連勝',group:'連勝',cond:'負けなしで、違う3人に勝つ',goal:3},
     {key:'win5',name:'五人抜き',group:'連勝',cond:'負けなしで、違う5人に勝つ',goal:5},
     {key:'win9',name:'G1なら優勝級',group:'連勝',cond:'負けなしで、違う9人に勝つ',goal:9,rare:true},
@@ -94,6 +95,9 @@
       if(s.gyakushu)give(id,'gyakushu');
       for(const k of Object.keys(UPSET))if(s.upset>=UPSET[k])give(id,k);
     }
+    // エクステンドを討ちし者：#9501に一度でも勝った人
+    {const boss=(data.profiles||[]).find(p=>String(p.tag)==='9501');
+      if(boss)for(const b of list){const w=b.result==='win'?b.reporter:b.opponent,l=b.result==='win'?b.opponent:b.reporter;if(l===boss.id&&w!==boss.id)give(w,'uchishi');}}
     // 注目のルーキー
     {const fresh=(data.profiles||[]).filter(p=>p.created_at&&now-Date.parse(p.created_at)<15*DAY).map(p=>({id:p.id,w:st.get(p.id)?.wins||0,r:R(p.id)})).filter(x=>x.w>=3);
       if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>give(x.id,'rookie'));}}
