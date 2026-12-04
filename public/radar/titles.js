@@ -102,17 +102,18 @@
     // 注目のルーキー
     {const fresh=(data.profiles||[]).filter(p=>p.created_at&&now-Date.parse(p.created_at)<15*DAY).map(p=>({id:p.id,w:st.get(p.id)?.wins||0,r:R(p.id)})).filter(x=>x.w>=3);
       if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>give(x.id,'rookie'));}}
-    // 注目のルーキーだった者：これまでの対戦を時間順にたどり、一度でもルーキーだった人のうち、いまは違う人
+    // 注目のルーキーだった者：対戦を時間順にたどり、2026-12-04 20:52（トリバー#1781がルーキーのとき）以降に一度でもルーキーだった人のうち、いまは違う人
+    const ROOKIE_EX_FROM=Date.parse('2026-12-04T11:52:00Z');
     {const profs=(data.profiles||[]).filter(p=>p.created_at).map(p=>({id:p.id,c:Date.parse(p.created_at)}));
       const tb=list.map(b=>({b,t:Date.parse(b.confirmed_at||b.created_at)}));
-      const checks=[...tb.map(x=>x.t),...profs.map(p=>p.c+15*DAY+1)].filter(t=>t<=now).sort((a,b)=>a-b);
+      const checks=[...tb.map(x=>x.t),...profs.map(p=>p.c+15*DAY+1),ROOKIE_EX_FROM].filter(t=>t<=now).sort((a,b)=>a-b);
       const wins=new Map(),rt=new Map(),RR=id=>rt.has(id)?rt.get(id):1500,ever=new Set();let k=0;
       for(const T of checks){
         while(k<tb.length&&tb[k].t<=T){const b=tb[k].b,w=b.result==='win'?b.reporter:b.opponent,l=b.result==='win'?b.opponent:b.reporter;
           if(b.rated!==false){const rw=RR(w),rl=RR(l),ew=1/(1+10**((rl-rw)/400)),mv=Math.min(rl,Math.round(24*(1-ew)));rt.set(w,rw+mv);rt.set(l,rl-mv);}
           wins.set(w,(wins.get(w)||0)+1);k++;}
         const fresh=profs.filter(p=>p.c<=T&&T-p.c<15*DAY).map(p=>({id:p.id,w:wins.get(p.id)||0,r:RR(p.id)})).filter(x=>x.w>=3);
-        if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>ever.add(x.id));}
+        if(fresh.length){fresh.sort((a,b)=>b.w-a.w||b.r-a.r);const top=fresh[0];if(T>=ROOKIE_EX_FROM)fresh.filter(x=>x.w===top.w&&x.r===top.r).forEach(x=>ever.add(x.id));}
       }
       for(const id of ever)if(!out.get(id)?.has('rookie'))give(id,'rookie_ex');}
     // 頂点：いま1位で、1位になってから30日以上
