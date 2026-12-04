@@ -459,6 +459,12 @@
   // たまり場：出没エリアが2人以上重なる場所（同じ店名、または150m以内）を1つにまとめる
   const SPOT_JOIN_M=150,SPOT_NEAR_M=250,SPOT_TRACE_M=500;
   const normPlace=t=>String(t||'').replace(/[\s　()（）・]/g,'').toLowerCase();
+  // 顔アイコンを吹き出しの中に重ねて並べる（たまり場・参加者のいる出没予定で共通）
+  function facePile(faces,more){
+    const n=faces.length+(more?1:0),PILE={1:[[0,0]],2:[[-12,0],[12,0]],3:[[-24,0],[0,0],[24,0]],4:[[-12,-11],[12,-11],[-12,11],[12,11]],5:[[-24,-11],[0,-11],[24,-11],[-12,11],[12,11]],6:[[-24,-11],[0,-11],[24,-11],[-24,11],[0,11],[24,11]]}[n],BOX={1:[60,54],2:[80,56],3:[104,56],4:[82,76],5:[106,78],6:[106,78]}[n];
+    const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${BOX[0]/2+PILE[k][0]-17}px;top:${BOX[1]/2+PILE[k][1]-17}px;z-index:${10+k}">${avatarChip(id)}</span>`).join('')+(more?`<span class="spot-slot" style="left:${BOX[0]/2+PILE[5][0]-17}px;top:${BOX[1]/2+PILE[5][1]-17}px;z-index:16"><span class="spot-face spot-plus">+${more}</span></span>`:'');
+    return {pile,BOX};
+  }
   function spotList(){
     const list=state.extras?state.areas.filter(C.validPoint):[];
     const parent=list.map((_,i)=>i),find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
@@ -612,8 +618,7 @@
             const going=spotVisits(sp).filter(v=>v.day===todayJST()).length;
       const planned=spotVisits(sp).length>0||activeEvents().some(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
       // 人数ごとの重ね方（中心からのずれ）と吹き出しの大きさ。人数が増えるほど吹き出しも大きくなる
-      const n=faces.length+(more?1:0),PILE={1:[[0,0]],2:[[-12,0],[12,0]],3:[[-24,0],[0,0],[24,0]],4:[[-12,-11],[12,-11],[-12,11],[12,11]],5:[[-24,-11],[0,-11],[24,-11],[-12,11],[12,11]],6:[[-24,-11],[0,-11],[24,-11],[-24,11],[0,11],[24,11]]}[n],BOX={1:[60,54],2:[80,56],3:[104,56],4:[82,76],5:[106,78],6:[106,78]}[n];
-      const pile=faces.map((id,k)=>`<span class="spot-slot" style="left:${BOX[0]/2+PILE[k][0]-17}px;top:${BOX[1]/2+PILE[k][1]-17}px;z-index:${10+k}">${avatarChip(id)}</span>`).join('')+(more?`<span class="spot-slot" style="left:${BOX[0]/2+PILE[5][0]-17}px;top:${BOX[1]/2+PILE[5][1]-17}px;z-index:16"><span class="spot-face spot-plus">+${more}</span></span>`:'');
+      const {pile,BOX}=facePile(faces,more);
       const w=BOX[0]+12,hh=(going?22:0)+BOX[1]+22;
       const m=L.marker([sp.lat,sp.lng],{icon:L.divIcon({className:'spot-hit',html:`<span class="spot-wrap">${going?`<span class="spot-today">今日${going}人</span>`:''}<span class="spot-pin${planned?'':' is-quiet'}${mine?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label,alt:label,zIndexOffset:-200}).addTo(state.map);
       labelMarker(m,label);
@@ -647,15 +652,25 @@
       });
       state.markers.push(m);
     });
-    (show('plans')?events:[]).forEach(ev=>{
-      if(!C.validPoint(ev))return;
-      const label='出没予定：'+ev.title;
-      const m=L.marker([ev.lat,ev.lng],markerOptions('event',label,false,false,ev.user_id)).addTo(state.map);
-      labelMarker(m,label);if(ev.user_id===selfId())m.getElement()?.setAttribute('data-own','event:'+ev.id);
+    // 出没予定：同じ場所（50m以内）の予定は1つの吹き出しにまとめる。参加者がいれば顔を並べる（主催者が先頭）
+    const evGroups=[];(show('plans')?events:[]).filter(C.validPoint).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).forEach(ev=>{const g=evGroups.find(g=>meters(g[0],ev)<50);g?g.push(ev):evGroups.push([ev]);});
+    evGroups.forEach(group=>{
+      const ev=group[0],multi=group.length>1;
+      const who=[...new Set(group.flatMap(attendees))];
+      const label=multi?`出没予定：${ev.place_name||ev.title}（${group.length}件）`:'出没予定：'+ev.title;let opts;
+      if(who.length>1||multi){const faces=who.slice(0,who.length>6?5:6),more=who.length-faces.length,{pile,BOX}=facePile(faces,more),w=Math.max(BOX[0],96)+12,hh=22+BOX[1]+22;
+        const chip=esc(shortWhen(ev))+(multi?` ほか${group.length-1}件`:'');
+        opts={icon:L.divIcon({className:'spot-hit',html:`<span class="spot-wrap"><span class="spot-today">${chip}</span><span class="spot-pin is-event${who.includes(selfId())?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label+`（${who.length}人）`,alt:label};}
+      else opts=markerOptions('event',label,false,false,ev.user_id);
+      const m=L.marker([ev.lat,ev.lng],opts).addTo(state.map);
+      labelMarker(m,label);if(!multi&&ev.user_id===selfId())m.getElement()?.setAttribute('data-own','event:'+ev.id);
       m.on('click',()=>{
         if(Date.now()-(state.heldAt||0)<900)return;
-        if(state.pickMode)chooseMapPoint({lat:ev.lat,lng:ev.lng,name:ev.place_name},false);
-        else openMapEvent(ev);
+        if(state.pickMode){chooseMapPoint({lat:ev.lat,lng:ev.lng,name:ev.place_name},false);return;}
+        if(!multi){openMapEvent(ev);return;}
+        // 同じ場所に複数の予定：時間順に並べて選んでもらう
+        const h=`<div class="popup-title">${esc(ev.place_name||'この場所')}の出没予定</div><div class="spot-sub">${group.length}件</div>`+group.map(e=>{const ids=attendees(e);return `<button type="button" class="ev-choice" data-action="go-event" data-id="${esc(e.id)}"><span class="spot-faces-inline">${ids.slice(0,5).map(avatarChip).join('')}</span><span class="ev-choice-text"><strong>${esc(shortWhen(e))}</strong> ${esc(e.title)}<span class="popup-muted">（${esc(nameFor(e.user_id))}${ids.length>1?`・${ids.length}人`:''}）</span></span></button>`;}).join('');
+        showInfo(h,ev.lat,ev.lng,'eg'+ev.id);
       });
       state.markers.push(m);
     });
