@@ -920,8 +920,8 @@
     const row=t=>{const has=got.has(t.key),on=worn?.key===t.key,n=pr[t.key];
       const bar=!has&&t.goal&&n?`<span class="title-prog">${Math.min(n,t.goal)}/${t.goal}</span>`:'';
       return `<${has?'button type="button"':'div'} class="title-row${has?' is-got':''}${on?' is-on':''}${t.rare?' is-rare':''}"${has?` data-action="${on?'unwear-title':'wear-title'}" data-key="${t.key}"`:''}><span class="title-name">${has?esc(t.name):'？？？'}${t.rare?'<span class="title-rare">レア</span>':''}</span><span class="title-cond">${esc(t.cond)}</span>${bar}${on?'<span class="title-on">付けている</span>':''}</${has?'button':'div'}>`;};
-    const gotList=T.LIST.filter(t=>got.has(t.key)),rest=T.LIST.filter(t=>!got.has(t.key));
-    return `<details class="setting-card title-box"${state.titlesOpen?' open':''}><summary class="title-sum"><span>称号 ${gotList.length}/${T.LIST.length}</span><span class="title-sum-now">${worn?esc(worn.name):''}</span></summary>
+    const gotList=T.LIST.filter(t=>got.has(t.key)),rest=T.LIST.filter(t=>!got.has(t.key)&&!t.hidden);
+    return `<details class="setting-card title-box"${state.titlesOpen?' open':''}><summary class="title-sum"><span>称号 ${gotList.length}/${T.LIST.filter(t=>!t.hidden||got.has(t.key)).length}</span><span class="title-sum-now">${worn?esc(worn.name):''}</span></summary>
       ${gotList.length?`<div class="title-list">${gotList.map(row).join('')}</div>`:'<p class="hint">まだありません。対戦すると自動でもらえます。</p>'}
       <div class="title-sub">まだの称号</div><div class="title-list">${rest.map(row).join('')}</div></details>`;
   }
@@ -951,7 +951,7 @@
       <div class="pl-id">${avatarHTML(id,'pl-av')}<div class="pl-name"><div><strong>${esc(nameFor(id))}</strong> <span class="pl-tag">${tagFor(id)?'#'+esc(tagFor(id)):''}</span>${isMe?' <span class="pl-tag">（あなた）</span>':''}</div>${worn?`<span class="title-chip${worn.rare?' is-rare':''}">${esc(worn.name)}</span>`:''}</div></div>
       <div class="pl-stats"><div><span>戦闘力</span><b>${state.powerReady?powerVal(id):'-'}</b></div><div><span>順位</span><b>${rank?rank.rank+'位':'-'}</b></div><div><span>戦績</span><b class="sm">${recordText(rec)}</b></div></div></div>
       <div class="pl-body">${vsHTML}
-      <div class="setting-card"><div class="pl-label">称号 <span>${got.length}/${T?T.LIST.length:0}</span></div>${got.length?`<div class="pl-titles">${got.map(t=>`<span class="title-chip${t.rare?' is-rare':''}">${esc(t.name)}</span>`).join('')}</div>`:'<p class="hint">まだありません。</p>'}</div>
+      <div class="setting-card"><div class="pl-label">称号 <span>${got.length}/${T?T.LIST.filter(x=>!x.hidden||got.includes(x)).length:0}</span></div>${got.length?`<div class="pl-titles">${got.map(t=>`<span class="title-chip${t.rare?' is-rare':''}">${esc(t.name)}</span>`).join('')}</div>`:'<p class="hint">まだありません。</p>'}</div>
       ${areas.length?`<div class="setting-card"><div class="pl-label">よくいる場所</div>${areas.map(a=>`<button type="button" class="pl-area" data-action="player-area" data-id="${esc(a.id)}"><span class="pl-dot"></span><span>${esc(a.name)}</span><span class="pl-when">${esc(a.when_text||'')}</span></button>`).join('')}</div>`:''}
       ${!isMe&&logged()?`<button class="btn primary wide" data-action="player-battle" data-id="${esc(id)}">対戦を記録</button>`:''}</div>`;
   }
