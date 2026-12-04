@@ -170,6 +170,8 @@
   const T=window.BeyTitles;
   const earnedOf=id=>state.titles?.earned.get(id)||new Set();
   const wornTitle=id=>{const k=state.profiles.find(p=>p.id===id)?.title;return k&&T?.BY[k]&&earnedOf(id).has(k)?T.BY[k]:null;};
+  // カードに出す称号：本人が選んだもの。選んでいなければ持っている中で一番レアなもの（同じならリストの後ろ＝むずかしいほう）
+  const cardTitle=id=>{const w=wornTitle(id);if(w)return w;if(!T?.LIST)return null;const got=earnedOf(id);let best=null,bi=-1;T.LIST.forEach((t,i)=>{if(!got.has(t.key))return;const sc=(t.rare?1000:0)+i;if(sc>bi){bi=sc;best=t;}});return best;};
   const titleChip=(id,cls='title-chip')=>{const t=wornTitle(id);return t?`<span class="${cls}${t.rare?' is-rare':''}">${esc(t.name)}</span>`:'';};
   const meters=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
   const RESULT_TEXT={win:'勝ち',lose:'負け',draw:'引き分け'};
@@ -258,7 +260,7 @@
   function profileBadges(userId) {
     const profile = state.profiles.find(person => person.id === userId) || {};
     const stadium = STADIUM_OPTIONS[profile.stadium_status] || STADIUM_OPTIONS.unset;
-    const worn = wornTitle(userId);
+    const worn = cardTitle(userId);
     const rec=state.extras?recordOf(userId):{total:0};
     const pw=powerShort(userId);
     return `<div class="profile-badges">${pw?`<span class="profile-badge power-badge">${esc(pw)}</span>`:''}${rec.total?`<span class="profile-badge record-badge">戦績 ${recordText(rec)}</span>`:''}${profile.battle_ready?'<span class="profile-badge ready-badge">対戦歓迎</span>':''}${state.extras&&state.mode==='live'?`<button type="button" class="profile-badge player-link" data-action="open-player" data-id="${esc(userId)}">プロフィール ›</button>`:''}<span class="profile-badge stadium-badge">スタジアム · ${esc(stadium)}</span>${worn?`<span class="profile-badge rank-badge title-badge-line${worn.rare?' is-rare':''}">称号 · ${esc(worn.name)}</span>`:''}</div>`;
