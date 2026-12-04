@@ -678,6 +678,8 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .leaflet-marker-icon:has(.is-acting) .now-tag{opacity:0}
 
 /* 参加者のいる出没予定：たまり場と同じ吹き出しを、角の丸い四角で区別 */
-.spot-pin.is-event{border-radius:18px;background:rgba(255,122,26,.85)}
-.spot-pin.is-event::after{border-top-color:rgba(255,122,26,.85)}
+.spot-pin.is-event{border-radius:18px;background:rgba(255,122,26,.62)}
+.spot-pin.is-event::after{border-top-color:rgba(255,122,26,.62)}
+.spot-wrap.is-ev{transform:scale(.65)}.zoom-mid .spot-wrap.is-ev{transform:scale(.5)}.zoom-far .spot-wrap.is-ev{transform:scale(.4)}
 .ev-choice{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid #f1d3bd;border-radius:12px;padding:9px 10px;margin-top:8px;font-size:12px;line-height:1.5;color:inherit}.ev-choice-text{flex:1;min-width:0}
+.leaflet-marker-icon.ev-hit{pointer-events:none!important}.ev-hit .spot-pin,.ev-hit .spot-today{pointer-events:auto}

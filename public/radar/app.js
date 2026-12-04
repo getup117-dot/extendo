@@ -660,7 +660,7 @@
       const label=multi?`出没予定：${ev.place_name||ev.title}（${group.length}件）`:'出没予定：'+ev.title;let opts;
       if(who.length>1||multi){const faces=who.slice(0,who.length>6?5:6),more=who.length-faces.length,{pile,BOX}=facePile(faces,more),w=Math.max(BOX[0],96)+12,hh=22+BOX[1]+22;
         const chip=esc(shortWhen(ev))+(multi?` ほか${group.length-1}件`:'');
-        opts={icon:L.divIcon({className:'spot-hit',html:`<span class="spot-wrap"><span class="spot-today">${chip}</span><span class="spot-pin is-event${who.includes(selfId())?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh]}),title:label+`（${who.length}人）`,alt:label};}
+        opts={icon:L.divIcon({className:'spot-hit ev-hit',html:`<span class="spot-wrap is-ev"><span class="spot-today">${chip}</span><span class="spot-pin is-event${who.includes(selfId())?' is-mine':''}" style="width:${BOX[0]}px;height:${BOX[1]}px" aria-hidden="true">${pile}</span></span>`,iconSize:[w,hh],iconAnchor:[w/2,hh],popupAnchor:[0,-hh*.6]}),title:label+`（${who.length}人）`,alt:label,zIndexOffset:-150};}
       else opts=markerOptions('event',label,false,false,ev.user_id);
       const m=L.marker([ev.lat,ev.lng],opts).addTo(state.map);
       labelMarker(m,label);if(!multi&&ev.user_id===selfId())m.getElement()?.setAttribute('data-own','event:'+ev.id);
