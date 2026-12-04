@@ -151,6 +151,8 @@
   const recordText=r=>`${r.win}勝${r.lose}敗${r.draw?r.draw+'分':''}`;
   const scoreText=v=>(v.my??'')!==''&&v.my!==null&&v.their!==null&&v.their!==undefined?` ${v.my}-${v.their}`:'';
   const myAreas=()=>state.areas.filter(a=>a.user_id===selfId());
+  // 同じ場所を自分の出没エリアにするボタン（名前と位置をそのまま引きつぐ）
+  function copyAreaBtn(name,lat,lng){if(!(state.extras&&state.mode==='live')||!C.validPoint({lat,lng}))return '';const p={lat:Number(lat),lng:Number(lng)};if(selfId()&&myAreas().some(a=>meters(a,p)<SPOT_JOIN_M))return '';return `<button class="tiny-btn" data-action="area-copy" data-name="${esc(name||'')}" data-lat="${p.lat}" data-lng="${p.lng}">自分も出没エリアにする</button>`;}
   const areaStale=a=>Date.now()-Date.parse(a.seen_at||a.created_at)>AREA_STALE_MS;
   const incomingRequests=()=>state.battles.filter(b=>b.status==='pending'&&b.opponent===selfId()&&Date.now()-Date.parse(b.created_at)<REQUEST_DAYS*86400000);
   const myBattles=()=>state.battles.filter(b=>b.reporter===selfId()||(b.opponent===selfId()&&b.status==='confirmed')).sort((a,b)=>b.played_at.localeCompare(a.played_at));
@@ -478,7 +480,7 @@
   const nextDays=()=>Array.from({length:7},(_,i)=>new Date(Date.now()+9*3600e3+i*864e5).toISOString().slice(0,10));
   function spotVisits(sp){return state.visits.filter(v=>meters(v,sp)<SPOT_NEAR_M);}
   function avatarChip(id){const av=avatarUrl(id);return `<span class="spot-face${av?' has-img':''}" title="${esc(fullName(id))}">${av?`<img src="${av}" alt="">`:esc(initial(nameFor(id)))}</span>`;}
-  function areaPop(a){const stale=areaStale(a),mine=a.user_id===selfId();return `<div class="popup-title">${esc(fullName(a.user_id))}${mine?'（あなた）':''}の出没エリア</div><div><strong>${esc(a.name)}</strong></div>${a.when_text?`<div>よくいる：${esc(a.when_text)}</div>`:''}${stale?'<div class="popup-muted">最近は来ていないかも</div>':''}${profileBadges(a.user_id)}${rivalHTML(a.user_id)}${chanceHTML(a.user_id)}${actsHTML(a.user_id,a.lat,a.lng)}${mine?`<button class="tiny-btn edit-own" data-action="edit-area" data-id="${esc(a.id)}">編集</button>`:''}`;}
+  function areaPop(a){const stale=areaStale(a),mine=a.user_id===selfId();return `<div class="popup-title">${esc(fullName(a.user_id))}${mine?'（あなた）':''}の出没エリア</div><div><strong>${esc(a.name)}</strong></div>${a.when_text?`<div>よくいる：${esc(a.when_text)}</div>`:''}${stale?'<div class="popup-muted">最近は来ていないかも</div>':''}${profileBadges(a.user_id)}${rivalHTML(a.user_id)}${chanceHTML(a.user_id)}${actsHTML(a.user_id,a.lat,a.lng)}${mine?`<button class="tiny-btn edit-own" data-action="edit-area" data-id="${esc(a.id)}">編集</button>`:copyAreaBtn(a.name,a.lat,a.lng)}`;}
   function spotPop(sp){
     const me=selfId(),days=nextDays(),vis=spotVisits(sp),now=activePeople().filter(p=>C.validPoint(p)&&meters(p,sp)<SPOT_NEAR_M).map(p=>p.user_id);
     const evs=activeEvents().filter(e=>C.validPoint(e)&&meters(e,sp)<SPOT_NEAR_M&&Date.parse(e.starts_at)<Date.now()+7*864e5);
@@ -494,6 +496,7 @@
     if(state.visitsReady){
       h+=`<div class="spot-sec">行くかも</div><div class="spot-days">${days.map((d,i)=>{const on=vis.some(v=>v.user_id===me&&v.day===d);return `<button class="spot-day${on?' on':''}" data-action="spot-go" data-id="${esc(sp.key)}" data-day="${d}" aria-pressed="${on}">${dayLabel(d,i)}</button>`;}).join('')}</div>`;
     }
+    {const base=sp.areas.find(a=>a.name===sp.name)||sp.areas[0];const btn=copyAreaBtn(sp.name,base.lat,base.lng);if(btn)h+=`<div class="bspot-actions">${btn}</div>`;}
     return h;
   }
   async function toggleSpotVisit(key,day){
@@ -538,7 +541,7 @@
     if(b.memo)h+=`<div class="bspot-memo">${esc(b.memo)}</div>`;
     if(b.confirmed_at&&!isTemp(b))h+=`<div class="popup-muted">最終確認：${daysAgo(b.confirmed_at)}</div>`;
     if(near.length)h+=`<div class="spot-sec">近くのたまり場</div>${near.map(sp=>`<div class="spot-row"><span class="spot-faces-inline">${sp.users.slice(0,5).map(avatarChip).join('')}</span> ${esc(sp.name)}・常連${sp.users.length}人</div>`).join('')}`;
-    h+=`<div class="bspot-actions">${b.url&&SAFE_URL.test(b.url)?`<a class="tiny-btn bspot-site" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`:''}${tempDone(b)?'':`<button class="tiny-btn" data-action="bspot-event" data-id="${esc(b.id)}">ここに出没予定</button>`}<button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
+    h+=`<div class="bspot-actions">${b.url&&SAFE_URL.test(b.url)?`<a class="tiny-btn bspot-site" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`:''}${tempDone(b)?'':`<button class="tiny-btn" data-action="bspot-event" data-id="${esc(b.id)}">ここに出没予定</button>`}${isTemp(b)?'':copyAreaBtn(b.name,b.lat,b.lng)}<button class="tiny-btn linklike" data-action="bspot-edit" data-id="${esc(b.id)}">情報を直す</button></div>`;
     if(state.bspotsSample)h+=`<div class="popup-muted">試作のサンプル表示です</div>`;
     return h;
   }
@@ -1694,7 +1697,7 @@
       if(t.dataset.tab){closePlace();endPick();$('mapSearchResults').hidden=true;state.tab=t.dataset.tab;setSheet(isMobile()&&state.tab==='now');render();return;}
       if(t.dataset.filter){state.filter=t.dataset.filter;render();return;}
       const action=t.dataset.action,id=t.dataset.id;
-      if(!logged()&&/^(new-event|event-here|register-here|manual-share|start-share|ask-share|share-fab|confirm-share|rsvp|report|report-reason|edit-event|delete-event|pick-map|save-spot|area-here|add-area-map|edit-area|delete-area|new-battle|join-ranking|join-match|leave-match|cancel-match|confirm-battle|reject-battle|delete-battle)$/.test(action)){closePlace();endPick();state.tab='account';setSheet(isMobile());render();notify('登録や参加は、ニックネームではじめると使えます');return;}
+      if(!logged()&&/^(new-event|event-here|register-here|manual-share|start-share|ask-share|share-fab|confirm-share|rsvp|report|report-reason|edit-event|delete-event|pick-map|save-spot|area-here|area-copy|add-area-map|edit-area|delete-area|new-battle|join-ranking|join-match|leave-match|cancel-match|confirm-battle|reject-battle|delete-battle)$/.test(action)){closePlace();endPick();state.tab='account';setSheet(isMobile());render();notify('登録や参加は、ニックネームではじめると使えます');return;}
       if(action==='confirm-no'){resolveConfirm(false);return;}if(action==='confirm-yes'){resolveConfirm(true);return;}
       await runBusy(t,async()=>{
         if(action==='new-event')newEvent();
@@ -1705,6 +1708,7 @@
         else if(action==='show-people'||action==='show-plans'){closePlace();endPick();state.tab=action==='show-people'?'now':'plans';setSheet(false);render();}
         else if(action==='close-place')closePlace();
         else if(action==='area-here'){const p=selectedPoint();if(p)openArea(p);}
+        else if(action==='area-copy')openArea({name:t.dataset.name,lat:Number(t.dataset.lat),lng:Number(t.dataset.lng)});
         else if(action==='add-area-map')addAreaFromMap();
         else if(action==='edit-now')editNow();else if(action==='close-now')closeModal('now');else if(action==='now-stop'){closeModal('now');await stopShare();}
         else if(action==='remove-area')await deleteArea(id);
