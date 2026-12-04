@@ -266,10 +266,10 @@
   function profileBadges(userId) {
     const profile = state.profiles.find(person => person.id === userId) || {};
     const stadium = STADIUM_OPTIONS[profile.stadium_status] || STADIUM_OPTIONS.unset;
-    const rank = RANK_OPTIONS[profile.rank_level] || RANK_OPTIONS.unset;
+    const worn = wornTitle(userId);
     const rec=state.extras?recordOf(userId):{total:0};
     const pw=powerShort(userId);
-    return `<div class="profile-badges">${titleChip(userId,'profile-badge title-badge')}${pw?`<span class="profile-badge power-badge">${esc(pw)}</span>`:''}${rec.total?`<span class="profile-badge record-badge">戦績 ${recordText(rec)}</span>`:''}${profile.battle_ready?'<span class="profile-badge ready-badge">対戦歓迎</span>':''}${state.extras&&state.mode==='live'?`<button type="button" class="profile-badge player-link" data-action="open-player" data-id="${esc(userId)}">プロフィール ›</button>`:''}<span class="profile-badge stadium-badge">スタジアム · ${esc(stadium)}</span><span class="profile-badge rank-badge">ランク（仮） · ${esc(rank)}</span></div>`;
+    return `<div class="profile-badges">${pw?`<span class="profile-badge power-badge">${esc(pw)}</span>`:''}${rec.total?`<span class="profile-badge record-badge">戦績 ${recordText(rec)}</span>`:''}${profile.battle_ready?'<span class="profile-badge ready-badge">対戦歓迎</span>':''}${state.extras&&state.mode==='live'?`<button type="button" class="profile-badge player-link" data-action="open-player" data-id="${esc(userId)}">プロフィール ›</button>`:''}<span class="profile-badge stadium-badge">スタジアム · ${esc(stadium)}</span>${worn?`<span class="profile-badge rank-badge title-badge-line${worn.rare?' is-rare':''}">称号 · ${esc(worn.name)}</span>`:''}</div>`;
   }
   function profileOptions(options, selectedValue) {
     return Object.entries(options).map(([value, label]) =>
@@ -983,10 +983,9 @@
         ${state.mode==='live'?`<div class="avatar-edit">${avatarHTML(selfId(),'avatar-big')}<div class="avatar-btns"><label class="btn outline avatar-pick">画像を選ぶ<input type="file" id="avatarFile" accept="image/*" hidden></label>${state.profiles.find(x=>x.id===selfId())?.avatar_ver?'<button type="button" class="linklike" data-action="avatar-remove">画像を外す</button>':''}</div></div>`:''}
         <form id="profileForm" class="form-col">
           <div class="field"><label for="nickField">ニックネーム${tagFor(selfId())?` <span class="my-tag">#${esc(tagFor(selfId()))}</span>`:''}</label><input id="nickField" maxlength="32" required value="${esc(selfName())}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
-          <details class="profile-more" id="profileMore"${state.profileMoreOpen?' open':''}><summary>対戦歓迎・スタジアム・ランク</summary><div class="form-col profile-more-body">
+          <details class="profile-more" id="profileMore"${state.profileMoreOpen?' open':''}><summary>対戦歓迎・スタジアム</summary><div class="form-col profile-more-body">
           <div class="field"><label for="battleReady">対戦歓迎の表示</label><select id="battleReady">${profileOptions({no:'表示しない',yes:'対戦歓迎'},profile.battle_ready?'yes':'no')}</select></div>
-          <div class="field"><label for="stadiumStatus">スタジアム</label><select id="stadiumStatus">${profileOptions(STADIUM_OPTIONS, profile.stadium_status || 'unset')}</select></div>
-          <div class="field"><label for="rankLevel">ランク（仮）</label><select id="rankLevel">${profileOptions(RANK_OPTIONS, profile.rank_level || 'unset')}</select></div></div></details>
+          <div class="field"><label for="stadiumStatus">スタジアム</label><select id="stadiumStatus">${profileOptions(STADIUM_OPTIONS, profile.stadium_status || 'unset')}</select></div></div></details>
           <button class="btn dark wide" type="submit">プロフィールを保存</button>
         </form>
       </div>
@@ -1631,12 +1630,11 @@
   async function setProfile() {
     const displayName = clean($('nickField').value);
     const stadiumStatus = $('stadiumStatus').value;
-    const rankLevel = $('rankLevel').value;
     if (!displayName || displayName.length > 32) throw Error('ニックネームは1〜32文字で入力してください');
-    if (!Object.hasOwn(STADIUM_OPTIONS, stadiumStatus) || !Object.hasOwn(RANK_OPTIONS, rankLevel)) {
-      throw Error('スタジアムとランクを選び直してください');
+    if (!Object.hasOwn(STADIUM_OPTIONS, stadiumStatus)) {
+      throw Error('スタジアムを選び直してください');
     }
-    const record = {id:selfId(), display_name:displayName, stadium_status:stadiumStatus, rank_level:rankLevel,battle_ready:$('battleReady').value==='yes'};
+    const record = {id:selfId(), display_name:displayName, stadium_status:stadiumStatus,battle_ready:$('battleReady').value==='yes'};
     if (state.mode === 'demo') {
       await updateDemo(latest=>Object.assign(latest.profiles.find(person=>person.id===selfId()),record));
     } else {
