@@ -12,14 +12,6 @@
     store: '店舗のものを使う'
   };
   const EVENT_STADIUM={unset:'未設定',bring:'主催者が持参',store:'会場のものを使う',wanted:'持参できる人を募集'};
-  const RANK_OPTIONS = {
-    unset: '未設定',
-    beginner: 'ビギナー',
-    bronze: 'ブロンズ',
-    silver: 'シルバー',
-    gold: 'ゴールド',
-    master: 'マスター'
-  };
   const cache = {};
   const storage = {
     get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? cache[key] ?? fallback; } catch (_) { return cache[key] ?? fallback; } },
@@ -112,10 +104,10 @@
   function seedDemo() {
     return {
       profiles: [
-        {id:'sample1',display_name:'カイ',battle_ready:true,stadium_status:'owned',rank_level:'silver'},
-        {id:'sample2',display_name:'コマ好き',stadium_status:'not_owned',rank_level:'beginner'},
-        {id:'sample3',display_name:'Xブレーダー',stadium_status:'store',rank_level:'gold'},
-        {id:'demo-me',display_name:'あなた',stadium_status:'unset',rank_level:'unset'}
+        {id:'sample1',display_name:'カイ',battle_ready:true,stadium_status:'owned'},
+        {id:'sample2',display_name:'コマ好き',stadium_status:'not_owned'},
+        {id:'sample3',display_name:'Xブレーダー',stadium_status:'store'},
+        {id:'demo-me',display_name:'あなた',stadium_status:'unset'}
       ],
       positions: [
         {user_id:'sample1',lat:35.6998,lng:139.7709,precision:'exact'},
