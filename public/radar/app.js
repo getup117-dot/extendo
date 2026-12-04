@@ -60,6 +60,51 @@
     pins.forEach(img=>{clearInterval(img._actT);clearTimeout(img._actE);img._orig=img._orig||img.getAttribute('src');const box=img.parentElement;box.querySelector('.act-say')?.remove();const say=document.createElement('span');say.className='act-say';say.textContent=a.says[0];box.appendChild(say);
       let n=0;img.classList.add('is-acting');img.src=a.frames[0];img._actT=setInterval(()=>{n++;img.src=a.frames[n%2];if(n===4)say.textContent=a.says[1];},380);
       img._actE=setTimeout(()=>{clearInterval(img._actT);img.src=img._orig;img._orig=null;img.classList.remove('is-acting');say.remove();},3400);});}
+  // 立ちキャラが、ほかのピンや吹き出しと重なったら空いている横へ歩いてよける（元の場所には足あと）。空きがなければ丸アイコンになる
+  const WALK=[1,2,3,4].map(n=>`assets/walk/walk${n}.webp`);WALK.forEach(f=>{const i=new Image();i.src=f;});
+  const STAND='assets/sprite-9501.webp';
+  function avoidSprites(){
+    if(!state.mapReady)return;const box=state.map.getContainer(),B=box.getBoundingClientRect();
+    const sprites=[...box.querySelectorAll('.leaflet-marker-icon .sprite-pin')].filter(img=>!img.closest('.sprite-away'));
+    sprites.forEach(img=>{
+      const root=img.closest('.leaflet-marker-icon');if(!root)return;
+      let mover=img.parentElement.classList.contains('sprite-mover')?img.parentElement:null;
+      if(!mover){mover=document.createElement('span');mover.className='sprite-mover';img.before(mover);mover.appendChild(img);const foot=document.createElement('span');foot.className='sprite-foot';foot.setAttribute('aria-hidden','true');root.appendChild(foot);mover._dx=0;mover._dy=0;}
+      if(img.classList.contains('is-acting'))return;
+      // 元の位置での見た目の範囲（今ずれている分をもどして計算）
+      const r=img.getBoundingClientRect(),cur={x:mover._dx||0,y:mover._dy||0},base={l:r.left-cur.x+6,t:r.top-cur.y+4,r:r.right-cur.x-6,b:r.bottom-cur.y-2};
+      const obs=[];
+      box.querySelectorAll('.leaflet-marker-icon').forEach(el=>{
+        if(el===root||el.closest('.sprite-away')||el.offsetParent===null)return;
+        const parts=el.querySelectorAll('.spot-pin,.spot-today');(parts.length?[...parts]:[el]).forEach(n=>{const q=n.getBoundingClientRect();if(q.width&&q.height)obs.push(q);});
+      });
+      const hit=(dx,dy)=>obs.some(q=>base.l+dx<q.right+3&&base.r+dx>q.left-3&&base.t+dy<q.bottom+3&&base.b+dy>q.top-3);
+      const inside=(dx,dy)=>base.l+dx>B.left+4&&base.r+dx<B.right-4&&base.t+dy>B.top+4&&base.b+dy<B.bottom-4;
+      let pick=null;
+      if(!hit(0,0))pick=[0,0];
+      else{const cands=[];[34,52,72,96,124].forEach(d=>{cands.push([-d,0],[d,0]);});[[-52,-26],[52,-26],[-52,26],[52,26],[0,-58],[-96,-30],[96,-30]].forEach(c=>cands.push(c));
+        // 今いる側を優先（行ったり来たりしないように）
+        cands.sort((a,b)=>(Math.sign(b[0])===Math.sign(cur.x)&&cur.x?1:0)-(Math.sign(a[0])===Math.sign(cur.x)&&cur.x?1:0));
+        pick=cands.find(([dx,dy])=>!hit(dx,dy)&&inside(dx,dy))||null;}
+      root.classList.toggle('sprite-crowded',!pick);
+      if(!pick){if(!img._crowd){clearInterval(img._walkT);clearTimeout(img._walkE);img.classList.remove('is-walking','face-left');img._crowd=img.getAttribute('src');img.src=SPECIAL['9501'].avatar;mover.style.transitionDuration='0ms';mover.style.transform='';mover._dx=mover._dy=0;root.classList.remove('sprite-shifted');}return;}
+      if(img._crowd){img.src=img._crowd;img._crowd=null;}
+      const [dx,dy]=pick;root.classList.toggle('sprite-shifted',!!(dx||dy));
+      if(dx===cur.x&&dy===cur.y)return;
+      walkTo(img,mover,dx,dy);
+    });
+  }
+  function walkTo(img,mover,dx,dy){
+    const dist=Math.hypot(dx-(mover._dx||0),dy-(mover._dy||0)),ms=Math.max(350,Math.min(1400,dist*12)),left=dx<(mover._dx||0);
+    mover._dx=dx;mover._dy=dy;clearInterval(img._walkT);clearTimeout(img._walkE);
+    const canWalk=(img.getAttribute('src')||'').includes(STAND)||WALK.some(f=>(img.getAttribute('src')||'').includes(f));
+    mover.style.transitionDuration=ms+'ms';mover.style.transform=`translate(${dx}px,${dy}px)`;
+    if(!canWalk)return; // クリスマス衣装の日は歩かずにすべる
+    let n=0;img.classList.add('is-walking');img.classList.toggle('face-left',left);img.src=WALK[0];
+    img._walkT=setInterval(()=>{n++;img.src=WALK[n%4];},140);
+    img._walkE=setTimeout(()=>{clearInterval(img._walkT);img.src=STAND;img.classList.remove('is-walking','face-left');},ms);
+  }
+  let avoidT=0;const queueAvoid=()=>{clearTimeout(avoidT);avoidT=setTimeout(avoidSprites,160);};
   const avatarUrl=id=>{const p=state.profiles.find(x=>x.id===id);const base=(window.BEYSPOT_CONFIG||{}).supabaseUrl;if(p&&p.avatar_ver&&base)return `${base}/storage/v1/object/public/avatars/${id}.webp?v=${p.avatar_ver}`;const sp=specialOf(id);return sp?sp.avatar:'';};
   const avatarHTML=(id,cls='avatar')=>{const u=avatarUrl(id);return u?`<span class="${cls} has-img"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`:`<span class="${cls}">${esc(initial(nameFor(id)))}</span>`;};
   const ago = d => { const minutes = Math.max(0, Math.floor((Date.now()-Date.parse(d))/60000)); return minutes < 1 ? 'たった今' : minutes+'分前'; };
@@ -321,7 +366,7 @@
     if (!window.L) { $('mapFallback').classList.add('show'); return; }
     state.map=L.map('map',{zoomControl:false}).setView(TOKYO,12);startSleigh();
     // たまり場の吹き出しは、地図を引いているときほど小さくする
-    {const zc=()=>{const z=state.map.getZoom(),el=state.map.getContainer();el.classList.toggle('zoom-far',z<=10);el.classList.toggle('zoom-mid',z>10&&z<=12);};state.map.on('zoomend',zc);zc();}
+    {const zc=()=>{const z=state.map.getZoom(),el=state.map.getContainer();el.classList.toggle('zoom-far',z<=10);el.classList.toggle('zoom-mid',z>10&&z<=12);};state.map.on('zoomend',zc);zc();state.map.on('zoomend moveend',queueAvoid);}
     if(config.mapboxToken){addMapbox().catch(()=>{addCarto();});}else addCarto();
     function addCarto(){
     const carto=!!config.cartoKey;
@@ -674,6 +719,7 @@
       });
       state.markers.push(m);
     });
+    queueAvoid();
   }
   function preserveFields() {
     const panel=$('panelContent'), key=state.mode+':'+(selfId()||'')+':'+state.tab+':'+(state.profiles.some(p=>p.id===selfId())?'p':'-');

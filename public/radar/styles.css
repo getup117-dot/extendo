@@ -683,3 +683,13 @@ button.rank-row{width:100%;background:none;border:0;border-top:1px solid #edf1ef
 .spot-wrap.is-ev{transform:scale(.65)}.zoom-mid .spot-wrap.is-ev{transform:scale(.5)}.zoom-far .spot-wrap.is-ev{transform:scale(.4)}
 .ev-choice{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid #f1d3bd;border-radius:12px;padding:9px 10px;margin-top:8px;font-size:12px;line-height:1.5;color:inherit}.ev-choice-text{flex:1;min-width:0}
 .leaflet-marker-icon.ev-hit{pointer-events:none!important}.ev-hit .spot-pin,.ev-hit .spot-today{pointer-events:auto}
+
+/* 立ちキャラがよけて歩く */
+.sprite-mover{display:block;position:relative;transition:transform .8s linear;will-change:transform}
+.sprite-pin.is-walking{animation:none}
+.sprite-pin.face-left{transform:scaleX(-1)}
+.sprite-foot{display:none;position:absolute;left:50%;top:44px;width:8px;height:4px;margin-left:-4px;border-radius:50%;background:#152a34;opacity:.45;pointer-events:none}
+.sprite-shifted .sprite-foot{display:block}
+.leaflet-marker-icon.sprite-shifted{pointer-events:none!important}
+.sprite-shifted .sprite-mover{pointer-events:auto}
+.sprite-crowded .sprite-pin{width:30px!important;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#fff;border:2px solid #fff;box-shadow:0 2px 6px #0004;margin:12px 0 0 7px;animation:none}
