@@ -1230,7 +1230,18 @@
     $('mapEventTitle').focus({preventScroll:true});
     state.map.setView([event.lat,event.lng],Math.max(state.map.getZoom(),15),{animate:false});
     updateOverlaySizes();
-    if(isMobile())state.map.panBy([0,$('mapEvent').offsetHeight/2],{animate:false});
+    focusAboveCard([event.lat,event.lng],$('mapEvent'));
+  }
+  // ピンが上の検索欄・絞り込みと下のカードのあいだ（見えている部分のまん中）に来るように地図を動かす。
+  // ほかのタブから来たときは地図の大きさが変わるので、描き直しを待ってから計算する
+  function focusAboveCard(ll,card){
+    const go=()=>{if(!state.mapReady||!card||card.hidden)return;state.map.invalidateSize({pan:false});
+      const box=state.map.getContainer().getBoundingClientRect();if(!box.height)return;
+      let top=box.top;document.querySelectorAll('#mapSearchPanel,[data-action="map-layer"]').forEach(el=>{if(el&&el.offsetParent!==null){const r=el.getBoundingClientRect();if(r.height&&r.bottom>top&&r.bottom<box.top+box.height*.5)top=r.bottom;}});
+      const cr=card.getBoundingClientRect(),bottom=cr.height&&cr.top>top?Math.min(cr.top,box.bottom):box.bottom;
+      const pt=state.map.latLngToContainerPoint(ll),wantX=box.width/2,wantY=(top+bottom)/2-box.top;
+      state.map.panBy([pt.x-wantX,pt.y-wantY],{animate:false});};
+    requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,320);
   }
   function selectPlace(place, move=true) {
     if(!C.validPoint(place))return;
@@ -1251,7 +1262,7 @@
       requestAnimationFrame(()=>{
         updateOverlaySizes();
         // Keep the selected pin in the unobscured portion of the map.
-        if(move&&isMobile())state.map.panBy([0,$('selectedPlace').offsetHeight/2],{animate:false});
+        if(move)focusAboveCard([state.selected.lat,state.selected.lng],$('selectedPlace'));
         if(!move)pinIntoView();
       });
       setTimeout(()=>radarScan(state.selected,false),move?120:30);
