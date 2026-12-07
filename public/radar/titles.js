@@ -8,7 +8,7 @@
   const UPSET={gekokujo:200,jaikiri:350,kakumei:500};
   const LIST=[
     {key:'uijin',name:'初陣',group:'対戦',cond:'違う5人と対戦する',goal:5},
-    {key:'mrextend',name:'Mr.EXTEND',group:'対戦',cond:'エクステンド（#9501）だけの称号',rare:true,hidden:true},
+    {key:'mrextend',name:'This is EXTEND',group:'対戦',cond:'エクステンド（#9501）だけの称号',rare:true,hidden:true},
     {key:'uchishi',name:'エクステンドを討ちし者',group:'対戦',cond:'マップに立っているエクステンド（#9501）に勝つ'},
     {key:'win3',name:'三連勝',group:'連勝',cond:'負けなしで、違う3人に勝つ',goal:3},
     {key:'win5',name:'五人抜き',group:'連勝',cond:'負けなしで、違う5人に勝つ',goal:5},
@@ -97,7 +97,7 @@
       if(s.gyakushu)give(id,'gyakushu');
       for(const k of Object.keys(UPSET))if(s.upset>=UPSET[k])give(id,k);
     }
-    // エクステンドを討ちし者：#9501に一度でも勝った人。Mr.EXTEND：#9501本人だけ
+    // エクステンドを討ちし者：#9501に一度でも勝った人。This is EXTEND：#9501本人だけ
     {const boss=(data.profiles||[]).find(p=>String(p.tag)==='9501');if(boss)give(boss.id,'mrextend');
       if(boss)for(const b of list){const w=b.result==='win'?b.reporter:b.opponent,l=b.result==='win'?b.opponent:b.reporter;if(l===boss.id&&w!==boss.id)give(w,'uchishi');}}
     // 注目のルーキー
