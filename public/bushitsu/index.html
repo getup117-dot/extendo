@@ -124,7 +124,7 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
 @keyframes dot{50%{opacity:.2}}
 .lv{font-size:13px;font-weight:700;line-height:1.4}.lv::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,#9aa);margin-right:5px;vertical-align:1px}
 .lv.thinking{--c:#ff9f1c}.lv.done{--c:#2ec27e}.lv.idle{--c:#9aa7b0}.bub.l{left:0;transform:none}.bub.r{left:auto;right:0;transform:none}
-.tag{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;background:#0006;color:#fff;border-radius:8px;padding:0 6px;white-space:nowrap}
+.tag{display:none!important;position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;background:#0006;color:#fff;border-radius:8px;padding:0 6px;white-space:nowrap}
 .dc{display:flex;gap:8px;margin-top:12px;align-items:stretch}
 .dc a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;background:#5865f2;color:#fff;font-weight:800;text-decoration:none}
 .dc button{min-width:52px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
@@ -303,7 +303,7 @@ function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.
  return{k:'idle',label:'ひま'}}
 async function poll(){try{const r=await fetch(SB,{headers:{apikey:SBK},cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
  ids.forEach(id=>{const L=liveOf(id);els[id].classList.toggle('thinking',!!L&&L.k==='thinking')});status()}
-function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+'<span>'+esc(C[id].doing[p])+'</span></div>'}).join('');
+function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+'</div>'}).join('');
  if(p!==lastP){drawRoom(p);lastP=p}
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 status();setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
