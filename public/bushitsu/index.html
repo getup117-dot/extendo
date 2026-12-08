@@ -117,7 +117,8 @@ body[data-skin=g] .bub{background:#0a1410;color:#b6ffcf;border:1px solid #3dff8b
 .room{position:relative;aspect-ratio:4/3;max-height:62vh;margin:0 auto;border-radius:10px;overflow:hidden;border:4px solid #2a2118;box-shadow:0 6px 0 #2a211833}
 .room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .ch{position:absolute;bottom:6%;width:12.5%;aspect-ratio:16/20;transform:translateX(-50%);transition:left 4s linear;background:none;border:0;padding:0}
-.room.g .ch{width:20%;aspect-ratio:32/40;bottom:9%}
+.room.g .ch{width:20%;aspect-ratio:32/40}
+.ch.walk{z-index:20!important}
 .ch img{width:100%;height:100%;image-rendering:pixelated;display:block}
 .ch.flip img{transform:scaleX(-1)}
 .room.il .ch img{image-rendering:auto}
@@ -280,10 +281,13 @@ function drawRoom(p){const c=document.getElementById('bg');if(!c)return;const g=
 
 const part=()=>{const h=new Date().getHours();return h<10?'morning':h<16?'noon':h<20?'evening':'night'};
 const room=$('#room');const els={};
-ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b.setAttribute('aria-label',C[id].name+'に話しかける');b.style.left=(25+i*25)+'%';b.innerHTML='<span class="think">考え中<i>.</i><i>.</i><i>.</i></span><span class="bub"></span>'+avatar(id)+'<span class="tag">'+C[id].name+'</span>';b.addEventListener('click',()=>say(id));room.appendChild(b);els[id]=b});
+const LANE=[7,12,9];ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b.style.bottom=LANE[i]+'%';b.style.zIndex=10-LANE[i];b.setAttribute('aria-label',C[id].name+'に話しかける');b.style.left=(25+i*25)+'%';b.innerHTML='<span class="think">考え中<i>.</i><i>.</i><i>.</i></span><span class="bub"></span>'+avatar(id)+'<span class="tag">'+C[id].name+'</span>';b.addEventListener('click',()=>say(id));room.appendChild(b);els[id]=b});
 const timers={};
 function say(id,txt){const b=els[id].querySelector('.bub');const ls=C[id].lines[part()];const x=parseFloat(els[id].style.left);b.classList.toggle('l',x<30);b.classList.toggle('r',x>70);b.textContent=txt||ls[Math.floor(Math.random()*ls.length)];b.classList.add('on');clearTimeout(timers[id]);timers[id]=setTimeout(()=>b.classList.remove('on'),3800)}
 function wander(id){const el=els[id];if(el.classList.contains('thinking'))return;const now=parseFloat(el.style.left);let to=10+Math.random()*80;
+ /* すれ違いはOK。ただ止まる場所はほかの子から少し離す（重なって詰まって見えないように） */
+ for(let t=0;t<10&&ids.some(o=>o!==id&&Math.abs((parseFloat(els[o].dataset.to||els[o].style.left))-to)<13);t++)to=10+Math.random()*80;
+ el.dataset.to=to;
  const dist=Math.abs(to-now);if(dist<6)return;const il=artSel==='il';const dur=Math.round(dist*(il?140:55));/* 歩く速さ：1%あたりのミリ秒 */
  el.style.transitionDuration=dur+'ms';el.classList.toggle('flip',to<now);el.classList.add('walk');el.style.left=to+'%';
  const im=el.querySelector('img');let f=0;const step=il?195:fr0(id);
