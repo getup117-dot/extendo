@@ -159,6 +159,7 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
 .av img{width:36px;height:45px;margin-top:10px;image-rendering:pixelated}
 .who{font-weight:800}.who small{font-weight:400;color:var(--sub);margin-left:6px}
 #filters{display:none!important}
+.gz{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.gz i{display:block;height:100%;border-radius:99px}.gn{font-size:11px;color:var(--sub);margin-top:3px}
 .rt{font-size:13px;color:var(--sub);margin-bottom:2px}
 .re{font-size:13px;color:var(--sub)}.re span{color:var(--acc)}
 .share{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:6px;font-size:14px}
@@ -298,7 +299,7 @@ ids.forEach((id,i)=>setTimeout(function loop(){if(Math.random()<.6)wander(id);se
 
 let lastP='';
 /* いまの状態（Mac miniのHammerspoonがSupabaseに書く） */
-const SB='https://ulnuwlvayctgvifnacwt.supabase.co/rest/v1/bushitsu_status?select=who,state,note,updated_at',SBK='sb_publishable_PXoCtb7nHew3_bnfU1kNMA_k9DrpmVS';
+const SB='https://ulnuwlvayctgvifnacwt.supabase.co/rest/v1/bushitsu_status?select=who,state,note,updated_at,today_count,count_at',SBK='sb_publishable_PXoCtb7nHew3_bnfU1kNMA_k9DrpmVS';
 let live={};
 const ago=m=>m<1?'いま':m<60?Math.floor(m)+'分前':Math.floor(m/60)+'時間前';
 function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.parse(x.updated_at))/60000;
@@ -307,7 +308,10 @@ function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.
  return{k:'idle',label:'ひま'}}
 async function poll(){try{const r=await fetch(SB,{headers:{apikey:SBK},cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
  ids.forEach(id=>{const L=liveOf(id);els[id].classList.toggle('thinking',!!L&&L.k==='thinking')});status()}
-function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+'</div>'}).join('');
+/* のこり元気：今日Mac miniのlog.mdに出てきた回数から（60回で空）。正確な使用量ではなく目安 */
+const FULL=60;
+function gauge(id){const x=live[id];if(!x||x.today_count==null)return '';const c=x.count_at&&new Date(x.count_at).toDateString()===new Date().toDateString()?x.today_count:0;const r=Math.max(0,1-c/FULL);const col=r>.5?'#3fb950':r>.2?'#e3b341':'#f85149';return '<div class="gz" title="今日'+c+'回はたらいた"><i style="width:'+Math.round(r*100)+'%;background:'+col+'"></i></div><div class="gn">元気'+Math.round(r*100)+'%・'+c+'回</div>'}
+function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+gauge(id)+'</div>'}).join('');
  if(p!==lastP){drawRoom(p);lastP=p}
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 status();setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
