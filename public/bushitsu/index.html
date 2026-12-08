@@ -108,8 +108,36 @@ body[data-skin=g] .tog{border-color:#3dff8b;color:#3dff8b;border-radius:0}
 body[data-skin=g] .dc a{background:transparent;border:1px solid #3dff8b;color:#3dff8b;border-radius:0}
 body[data-skin=g] nav{background:#05080a;border-top:1px solid #3dff8b}body[data-skin=g] nav button{color:#5fae7f}body[data-skin=g] nav button.on{color:#3dff8b;box-shadow:none;text-shadow:0 0 8px #3dff8b}
 body[data-skin=g] .bub{background:#0a1410;color:#b6ffcf;border:1px solid #3dff8b;border-radius:0}
+/* H シンプル（小さめのボタン・余白多め） */
+body[data-skin=h]{--bg:#fbfaf8;--card:#f3f1ec;--ink:#26231f;--sub:#8a847a;--line:#e6e2da;--acc:#c46a3a;font:15px/1.75 "Zen Maru Gothic",system-ui,sans-serif;padding-bottom:72px}
+body[data-skin=h] .wrap{padding:22px 24px}
+body[data-skin=h] h1{font-family:"Zen Maru Gothic",system-ui,sans-serif;font-weight:700;font-size:20px;letter-spacing:.04em}
+body[data-skin=h] h2,body[data-skin=h] .st b,body[data-skin=h] nav button,body[data-skin=h] .tag{font-family:"Zen Maru Gothic",system-ui,sans-serif;font-weight:700}
+body[data-skin=h] h2{font-size:17px;margin-bottom:18px}
+body[data-skin=h] .room{border:0;border-radius:16px;box-shadow:none}
+body[data-skin=h] .status{gap:12px;margin-top:20px}
+body[data-skin=h] :is(.st,.post,.habit,.meter,.advice){border:0;border-radius:14px;background:var(--card);box-shadow:none;padding:14px 16px}
+body[data-skin=h] .post,body[data-skin=h] .habit{margin-bottom:14px}
+body[data-skin=h] .st b{font-size:13px}body[data-skin=h] .lv,body[data-skin=h] .st span{font-size:12px}
+body[data-skin=h] .chips{gap:8px;margin:18px 0}
+body[data-skin=h] :is(.chip,.dc button){min-height:32px;padding:4px 12px;font-size:13px;border:1px solid var(--line);background:transparent;border-radius:99px}
+body[data-skin=h] .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+body[data-skin=h] :is(.btn){min-height:34px;padding:0 14px;font-size:13px;border-radius:99px;background:var(--ink)}
+body[data-skin=h] .tog{min-width:72px;min-height:32px;font-size:13px;border-width:1px;border-radius:99px;border-color:var(--line);color:var(--sub)}
+body[data-skin=h] .tog.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body[data-skin=h] .dc{margin-top:20px}
+body[data-skin=h] .dc a{min-height:36px;font-size:13px;border-radius:99px;background:transparent;color:var(--ink);border:1px solid var(--ink);flex:0 1 auto;padding:0 18px}
+body[data-skin=h] .compose textarea,body[data-skin=h] .habit input,body[data-skin=h] .dcset input{border:0;background:#fff;border-radius:12px;font-size:16px}
+body[data-skin=h] .small{font-size:12px;margin:14px 0}
+body[data-skin=h] .acts button{min-height:32px;font-size:12px}
+body[data-skin=h] nav{background:rgba(251,250,248,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+body[data-skin=h] nav button{min-height:52px;font-size:12px;letter-spacing:.06em}
+body[data-skin=h] nav button.on{color:var(--ink);box-shadow:none}
+body[data-skin=h] nav button.on::after{content:"";display:block;width:4px;height:4px;border-radius:50%;background:var(--acc);margin:4px auto 0}
+body[data-skin=h] .meter .n{font-size:18px}body[data-skin=h] .bar{height:6px}
+body[data-skin=h] .bub{box-shadow:0 2px 8px #0001;font-size:12px}
 </style>
-<div class="skinbar" id="skinbar"><button data-s="a">A 携帯ゲーム機</button><button data-s="b">B 部室ノート</button><button data-s="c">C RPGウインドウ</button><button data-s="d">D 雑誌</button><button data-s="e">E 夕暮れの部室</button><button data-s="f">F 下北の純喫茶</button><button data-s="g">G 電脳部室</button><button data-s="">いまのまま</button></div>
+<div class="skinbar" id="skinbar"><button data-s="a">A 携帯ゲーム機</button><button data-s="b">B 部室ノート</button><button data-s="c">C RPGウインドウ</button><button data-s="d">D 雑誌</button><button data-s="e">E 夕暮れの部室</button><button data-s="f">F 下北の純喫茶</button><button data-s="g">G 電脳部室</button><button data-s="h">H シンプル</button><button data-s="">いまのまま</button></div>
 <header class="wrap top"><h1>AI部室</h1><span class="clock" id="clock"></span></header>
 
 <style>
