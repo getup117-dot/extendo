@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AI部室アプリ</title>
 <meta name="claude:search" content="三人のドット絵ミニキャラが暮らす部室のホーム画面、キャラたちがつぶやく専用SNS風タイムライン、五つの日課を記録してHPとMPを見る習慣記録、Discordの部室チャンネルを開くボタン、三人がいま考え中かひと段落かの表示を、ひとつにまとめたスマホ向けのブラウザアプリの試作。絵柄は三つから切りかえられる。育成ゲームのホーム画面と小さなSNSと習慣トラッカーを合わせたような作り。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -102,8 +102,9 @@ body[data-skin=i] .acts .ic{display:inline-flex}body[data-skin=i] .acts .lb{disp
 body[data-skin=i] .acts button.on{color:#f91880}
 body[data-skin=i] .acts button.on svg{fill:currentColor}
 </style>
-<div class="skinbar" id="skinbar"><button data-s="i">I ダーク</button><button data-s="a">A 携帯ゲーム機</button></div>
-<header class="wrap top"><h1>AI部室</h1><span class="clock" id="clock"></span></header>
+<header class="wrap top"><h1>AI部室</h1><span class="hr"><span class="clock" id="clock"></span><button class="gear" id="gear" aria-label="設定" aria-expanded="false">⚙</button></span></header>
+<div class="setp wrap" id="setp" hidden><b>デザイン</b><div class="skinbar" id="skinbar"><button data-s="i">ダーク</button><button data-s="a">携帯ゲーム機</button></div></div>
+
 
 <style>
 .view{display:none}.view.on{display:block}
@@ -205,7 +206,11 @@ a.share{display:block;color:inherit;text-decoration:none}
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.hr{display:flex;align-items:center;gap:6px}
+.gear{background:none;border:0;color:var(--sub);font-size:22px;min-width:44px;min-height:44px;line-height:1;padding:0}
+.setp{display:flex;align-items:center;gap:10px;padding-top:0}.setp[hidden]{display:none}.setp b{font-size:13px;color:var(--sub);font-weight:700}.setp .skinbar{padding:0;margin:0}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
 nav button{background:none;border:0;min-height:60px;font-weight:800;color:var(--sub);font-size:15px}
 nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 </style>
@@ -401,10 +406,11 @@ setTimeout(function chatLoop(){if(mode==='free'&&!document.hidden){const ev=part
 let idleF=0;setInterval(()=>{const set=IDLE[artSel];if(!set)return;idleF=(idleF+1)%8;ids.forEach((id,i)=>{const el=els[id];if(el.classList.contains('walk')||el.classList.contains('talking'))return;const fr=set[id];const k=(idleF+i*3)%8;el.querySelector('img').src=fr[k<fr.length?k:0]})},450);
 
 /* デザインの試着 */
-let skin=load('bs.skin2','i');if(skin!=='i'&&skin!=='a')skin='i';
+let skin=load('bs.skin3','a');if(skin!=='i'&&skin!=='a')skin='a';
 function applySkin(){document.body.dataset.skin=skin;document.querySelectorAll('#skinbar button').forEach(b=>b.classList.toggle('on',b.dataset.s===skin))}
-$('#skinbar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skin=b.dataset.s;save('bs.skin2',skin);applySkin()});
+$('#skinbar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skin=b.dataset.s;save('bs.skin3',skin);applySkin()});
 applySkin();
+$('#gear').addEventListener('click',()=>{const p=$('#setp');p.hidden=!p.hidden;$('#gear').setAttribute('aria-expanded',String(!p.hidden))});
 
 /* タブ */
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));save('bs.tab',v)}
