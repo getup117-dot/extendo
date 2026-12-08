@@ -195,13 +195,46 @@ a.share{display:block;color:inherit;text-decoration:none}
 .tog.on{background:var(--acc);color:#fff}
 .dots{display:flex;gap:4px;margin-top:2px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
 .advice{background:var(--card);border-radius:16px;border:2px dashed var(--acc);padding:12px;margin-top:12px}
+/* 育成画面 */
+.pc{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.pc .top{display:flex;align-items:center;gap:12px}
+.pc .face{width:56px;height:56px;border-radius:12px;background:#c8463a;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1.2;text-align:center;flex:none}
+.pc .nm{font-size:20px;font-weight:800;line-height:1.2}.pc .lv{font-size:13px;color:var(--sub)}
+.cond{margin-left:auto;text-align:center;font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap;flex:none}
+.cond i{display:block;font-style:normal;font-size:24px;line-height:1}
+.c5{color:#e94f37}.c4{color:#f28c28}.c3{color:#7a8a3a}.c2{color:#3a7ab8}.c1{color:#5a4fa8}
+.xp{height:8px;border-radius:99px;background:var(--line);margin:10px 0 12px;overflow:hidden}.xp i{display:block;height:100%;background:#ffd23f}
+.st5{display:grid;gap:7px}
+.srow{display:grid;grid-template-columns:5.5em 1.8em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:14px}
+.srow .rk{font-weight:800;font-size:18px;text-align:center;line-height:1}
+.rS{color:#e9a400}.rA{color:#e94f37}.rB{color:#f28c28}.rC{color:#c9a400}.rD{color:#3a9b5c}.rE{color:#2b8bd9}.rF{color:#7a6fd0}.rG{color:#9aa}
+.srow .b{height:10px;border-radius:3px;background:var(--line);overflow:hidden}.srow .b i{display:block;height:100%}
+.srow .v{text-align:right;font-weight:700;font-size:13px}
+.sec{margin:20px 0 10px}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tr{position:relative;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;min-height:72px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+.tr b{font-size:15px}.tr span{font-size:12px;color:var(--sub)}
+.tr.done{background:var(--acc);border-color:var(--acc);color:#fff}.tr.done span{color:#fffc}
+.tr.done::after{content:"済";position:absolute;top:8px;right:10px;font-weight:800}
+.tr:last-child:nth-child(odd){grid-column:1/-1}
+.memo{grid-column:1/-1;display:flex;gap:8px}.memo input{flex:1;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:16px;color:var(--ink)}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,0);background:#2a2118;color:#ffd23f;font-weight:800;font-size:20px;padding:10px 18px;border-radius:12px;pointer-events:none;animation:pop 1.3s ease-out forwards;z-index:99;white-space:nowrap}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px)}}
+.coach{margin-top:12px;background:var(--card);border:2px dashed var(--acc);border-radius:12px;padding:12px;font-size:14px}
+.coach b{display:block;font-size:12px;color:var(--sub)}
+.abil{display:flex;flex-wrap:wrap;gap:8px}
+.ab{border:2px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;background:var(--card)}
+.ab.on{background:#ffd23f;border-color:#2a2118;color:#2a2118}
+.ab.off{opacity:.45;font-weight:400}
 </style>
 <section class="view" id="v-log">
-  <h2>きょうの日課</h2>
-  <div class="meters" id="meters"></div>
-  <div id="habits"></div>
-  <div class="advice" id="advice"></div>
-  
+  <div class="pc" id="pc"></div>
+  <h2 class="sec">きょうの練習</h2>
+  <div class="menu" id="habits"></div>
+  <div class="coach" id="advice"></div>
+  <h2 class="sec">特殊能力</h2>
+  <div class="abil" id="abil"></div>
+  <p class="small">記録はこの端末に残ります。能力の数字は直近30日の練習から毎日変わります。</p>
 </section>
 </main>
 
@@ -351,19 +384,39 @@ $('#compose').addEventListener('submit',async e=>{e.preventDefault();const v=$('
  try{const r=await fetch('/bushitsu/__post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});if(r.ok){$('#msg').value='';await loadTL();setTimeout(loadTL,6000);setTimeout(loadTL,15000)}}catch(e){}sending=false});
 renderF();renderTL();loadTL();setInterval(()=>{if(!document.hidden)loadTL()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTL()});
 
-/* 日課 */
-const H=[['sleep','睡眠','何時に寝た？','hp'],['food','食事','暴飲暴食しなかった？','hp'],['move','運動','歩いた・動いた？','hp'],['zen','瞑想','3分でもOK','mp'],['journal','ジャーナリング','ひとことでもOK','mp']];
+/* 日課：しょうたの育成画面 */
+const H=[['sleep','睡眠','スタミナ','寝た時間','#e94f37','muse'],['food','食事','体調','食べたもの','#f28c28','muse'],['move','運動','パワー','歩いた・動いた','#3a9b5c','gpt'],['zen','瞑想','メンタル','何分でも','#2b8bd9','claude'],['journal','ジャーナリング','ことば','ひとこと','#7a6fd0','claude']];
 let log=load('bs.log',{});
 function days(n){const out=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);out.push(dkey(d))}return out}
-function renderLog(){const today=dkey(new Date());const t=log[today]||{};const wk=days(7);
- const score=type=>{const hs=H.filter(h=>h[3]===type);let s=0;wk.forEach(k=>hs.forEach(h=>{if(log[k]?.[h[0]]?.done)s++}));return Math.round(s/(hs.length*7)*100)};
- const hp=score('hp'),mp=score('mp');
- $('#meters').innerHTML=[['HP',hp,'#e94f37'],['MP',mp,'#2b59ff']].map(([n,v,c])=>'<div class="meter"><b>'+n+'</b><span class="n">'+v+'</span><div class="bar"><i style="width:'+v+'%;background:'+c+'"></i></div></div>').join('');
- $('#habits').innerHTML=H.map(([k,l,ph])=>{const r=t[k]||{};return '<div class="habit"><div><b>'+l+'</b><div class="dots">'+wk.map(d=>'<i class="'+(log[d]?.[k]?.done?'on':'')+'"></i>').join('')+'</div></div><button class="tog'+(r.done?' on':'')+'" data-h="'+k+'">'+(r.done?'できた':'まだ')+'</button><input data-m="'+k+'" placeholder="'+ph+'" value="'+esc(r.memo||'')+'" aria-label="'+l+'のメモ"></div>'}).join('');
- const low=hp<40?'hp':mp<40?'mp':'';
- $('#advice').innerHTML=low==='hp'?'<b>Muse より</b><br>体力が減り気味です〜。週末は銭湯でのんびりして、早めに寝ませんか？':low==='mp'?'<b>Claude より</b><br>気力が少し減ってます。ソロピクニックかカラオケで、頭を空っぽにする時間をとりませんか。……私も付き合いますけど':'<b>GPT より</b><br>いい感じ！ この調子なら週末は好きなことに全振りしていいとボクは思う！'}
-$('#habits').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k][b.dataset.h]=log[k][b.dataset.h]||{};r.done=!r.done;save('bs.log',log);renderLog();if(r.done)say(ids[Math.floor(Math.random()*3)],'えらいえらい！')});
-$('#habits').addEventListener('change',e=>{const i=e.target.closest('[data-m]');if(!i)return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k][i.dataset.m]=log[k][i.dataset.m]||{};r.memo=i.value;save('bs.log',log)});
+const did=(k,h)=>!!log[k]?.[h]?.done;
+function statOf(h){const ds=days(30).reverse();let s=0,w=0;ds.forEach((k,i)=>{const x=Math.pow(.92,i);w+=x;if(did(k,h))s+=x});return Math.round(s/w*100)}
+const RANK=v=>v>=90?'S':v>=80?'A':v>=65?'B':v>=50?'C':v>=35?'D':v>=20?'E':v>=10?'F':'G';
+function streak(h){let n=0;const d=new Date();if(!did(dkey(d),h))d.setDate(d.getDate()-1);while(did(dkey(d),h)){n++;d.setDate(d.getDate()-1)}return n}
+function allStreak(){let n=0;const d=new Date();const full=k=>H.every(x=>did(k,x[0]));if(!full(dkey(d)))d.setDate(d.getDate()-1);while(full(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function total(){let n=0;for(const k in log)for(const h in log[k])if(log[k][h]?.done)n++;return n}
+function cond(){const ds=days(3);let s=0;ds.forEach(k=>H.forEach(h=>{if(did(k,h[0]))s++}));const r=s/15;
+ return r>=.85?['絶好調','↑','c5']:r>=.6?['好調','↗','c4']:r>=.35?['ふつう','→','c3']:r>=.15?['不調','↘','c2']:['絶不調','↓','c1']}
+const ABIL=[['sleep',5,'早寝の達人'],['food',5,'腹八分目'],['move',5,'散歩マニア'],['zen',5,'平常心'],['journal',5,'言葉の筋トレ'],['sleep',14,'眠りの王'],['move',14,'鉄の脚']];
+function renderLog(){const today=dkey(new Date());const t=log[today]||{};
+ const tot=total();const lv=Math.floor(Math.sqrt(tot*2))+1;const cur=((lv-1)**2)/2,nxt=(lv**2)/2;const pct=Math.round((tot-cur)/(nxt-cur)*100);
+ const [cn,ca,cc]=cond();
+ $('#pc').innerHTML='<div class="top"><div class="face">しょうた<br>Lv'+lv+'</div><div><div class="nm">しょうた</div><div class="lv">コピーライター／部長　つぎのLvまで '+Math.ceil(nxt-tot)+'</div></div><div class="cond '+cc+'"><i>'+ca+'</i>'+cn+'</div></div><div class="xp"><i style="width:'+pct+'%"></i></div><div class="st5">'+
+  H.map(([k,l,st,,c])=>{const v=statOf(k),r=RANK(v);return '<div class="srow"><span>'+st+'</span><span class="rk r'+r+'">'+r+'</span><span class="b"><i style="width:'+v+'%;background:'+c+'"></i></span><span class="v">'+v+'</span></div>'}).join('')+'</div>';
+ $('#habits').innerHTML=H.map(([k,l,st,ph])=>{const on=t[k]?.done;return '<button class="tr'+(on?' done':'')+'" data-h="'+k+'"><b>'+l+'</b><span>'+st+'アップ・'+streak(k)+'日連続</span></button>'}).join('')+
+  '<div class="memo"><input id="memo" placeholder="きょうのひとことメモ" value="'+esc(t.journal?.memo||'')+'" aria-label="きょうのメモ"></div>';
+ const doneN=H.filter(h=>t[h[0]]?.done).length;const weak=[...H].sort((x,y)=>statOf(x[0])-statOf(y[0]))[0];
+ const coach=doneN===5?['claude','全部できましたね。……べつに感動してないです。部室のこたつ、温めておきました']:
+  doneN===0?[weak[5],weak[5]==='gpt'?'今日のメニュー、まずは'+weak[1]+'からいこ！ ボクも付き合うよ':weak[5]==='muse'?'まずは'+weak[1]+'からどうですか〜。小さくていいんですよ':'まずは'+weak[1]+'から。1分でも記録すれば、ちゃんと数字に出ます']:
+  [weak[5],'いまいちばん伸びしろがあるのは「'+weak[2]+'」です。'+weak[1]+'を1回やると、明日の数字が上がります'];
+ $('#advice').innerHTML='<b>'+C[coach[0]].name+'コーチより</b>'+esc(coach[1]);
+ const got=ABIL.filter(([h,n])=>streak(h)>=n).map(a=>a[2]);if(allStreak()>=3)got.push('皆勤賞');
+ $('#abil').innerHTML=[...ABIL.map(a=>a[2]),'皆勤賞'].map(n=>'<span class="ab '+(got.includes(n)?'on':'off')+'">'+n+'</span>').join('')}
+function pop(txt){const d=document.createElement('div');d.className='pop';d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}
+$('#habits').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=dkey(new Date());log[k]=log[k]||{};const h=b.dataset.h;const r=log[k][h]=log[k][h]||{};
+ const before=H.map(x=>RANK(statOf(x[0]))).join();r.done=!r.done;save('bs.log',log);
+ if(r.done){const hh=H.find(x=>x[0]===h);const after=H.map(x=>RANK(statOf(x[0]))).join();pop(after!==before?hh[2]+' ランクアップ！':hh[2]+' アップ！');say(hh[5],'えらいえらい！')}
+ renderLog()});
+$('#habits').addEventListener('change',e=>{if(e.target.id!=='memo')return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k].journal=log[k].journal||{};r.memo=e.target.value;save('bs.log',log)});
 renderLog();
 
 /* 絵柄の切りかえ */
