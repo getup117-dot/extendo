@@ -284,12 +284,12 @@ ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b
 const timers={};
 function say(id,txt){const b=els[id].querySelector('.bub');const ls=C[id].lines[part()];const x=parseFloat(els[id].style.left);b.classList.toggle('l',x<30);b.classList.toggle('r',x>70);b.textContent=txt||ls[Math.floor(Math.random()*ls.length)];b.classList.add('on');clearTimeout(timers[id]);timers[id]=setTimeout(()=>b.classList.remove('on'),3800)}
 function wander(id){const el=els[id];if(el.classList.contains('thinking'))return;const now=parseFloat(el.style.left);let to=10+Math.random()*80;
- const dist=Math.abs(to-now);if(dist<6)return;const il=artSel==='il';const dur=Math.round(dist*(il?85:55));/* 歩く速さ：1%あたりのミリ秒 */
+ const dist=Math.abs(to-now);if(dist<6)return;const il=artSel==='il';const dur=Math.round(dist*(il?140:55));/* 歩く速さ：1%あたりのミリ秒 */
  el.style.transitionDuration=dur+'ms';el.classList.toggle('flip',to<now);el.classList.add('walk');el.style.left=to+'%';
- const im=el.querySelector('img');let f=0;const step=il?120:fr0(id);
+ const im=el.querySelector('img');let f=0;const step=il?195:fr0(id);
  const iv=setInterval(()=>{const fr=cur(id);f=f%(fr.length-1)+1;im.src=fr[f];im.style.translate='0 0'},step);
  setTimeout(()=>{clearInterval(iv);im.src=cur(id)[0];im.style.translate='0 0';el.classList.remove('walk');if(Math.random()<.35)say(id)},dur)}
-ids.forEach((id,i)=>setTimeout(function loop(){wander(id);setTimeout(loop,9000+Math.random()*7000)},800+i*1500));
+ids.forEach((id,i)=>setTimeout(function loop(){wander(id);setTimeout(loop,13000+Math.random()*8000)},800+i*1500));
 
 let lastP='';
 /* いまの状態（Mac miniのHammerspoonがSupabaseに書く） */
