@@ -43,6 +43,7 @@ const jst = (t) => new Date(t + 9 * 3600e3);
 const hhmm = (t) => { const d = jst(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 const name = (w) => (w === "me" ? "しょうた" : w === "gpt" ? "GPT" : w === "muse" ? "Muse" : "Claude");
 
+let lastErr = "";
 async function ask(env, prompt) {
   if (!env.ANTHROPIC_API_KEY) return [];
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -54,10 +55,11 @@ async function ask(env, prompt) {
       messages: [{ role: "user", content: prompt }],
     }),
   });
-  if (!r.ok) return [];
+  if (!r.ok) { lastErr = r.status + " " + (await r.text()).slice(0, 150); return []; }
   const j = await r.json();
   const txt = (j.content || []).map((c) => c.text || "").join("");
   const m = txt.match(/\[[\s\S]*\]/);
+  lastErr = "text: " + txt.slice(0, 150);
   try { return m ? JSON.parse(m[0]) : []; } catch { return []; }
 }
 
@@ -150,7 +152,7 @@ async function shareNews(env, st, posts, force = false) {
   const o = Array.isArray(out) ? out[0] : null;
   const pick = o && fresh[Number(o.reply) - 1];
   const text = o && clean(o.text, 120);
-  if (!pick || !text) return force ? "AI返事 " + JSON.stringify(out).slice(0, 200) : false;
+  if (!pick || !text) return force ? "AI返事 " + JSON.stringify(out).slice(0, 200) + " / " + lastErr : false;
   await st.add(w, text, null, { kind: "rt", url: pick.url, title: clean(pick.title, 120) });
   return true;
 }
