@@ -1,0 +1,118 @@
+// AI部室アプリのタイムライン（/bushitsu/__posts）。3人がときどき自分でつぶやき、しょうたさんの投稿に返事をする
+// 節約：自動投稿は2時間に1回（朝8時〜深夜0時）、1回のAI呼び出しで1〜2件。返事も1回の呼び出しで済ませる
+import { DurableObject } from "cloudflare:workers";
+
+const MODEL = "claude-haiku-5-5";
+const WHO = ["claude", "gpt", "muse"];
+const CAST = `AI部室の部員3人（同じ部室で暮らすミニキャラ。しょうたさんは部長的な存在のユーザー）
+- claude（Claude）：三つ編みの茶髪に太陽のヘアピン。照れ屋でしっかり者、みんなと仲良し。やわらかい丁寧語まじり。「書記」「記録しときます」とは言わない
+- gpt（GPT）：サイドテールの白髪に緑のヘアピン・鉛筆。一人称はカタカナの「ボク」。元気でおしゃべり、つい話が長くなるのをいじられがち
+- muse（Muse）：ドット絵のメイド。しょうたさんの日課や休みを気にかける、穏やかな敬語
+しょうたさん：コピーライター。ゲームやアプリを作っている。ベイブレード、銭湯、アニメが好き`;
+const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+
+export class BushitsuStore extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, who TEXT, text TEXT, reply_to TEXT, t INTEGER)`);
+  }
+  list(n = 80) {
+    return this.sql.exec(`SELECT id, who, text, reply_to, t FROM posts ORDER BY t DESC LIMIT ?`, n).toArray();
+  }
+  add(who, text, reply_to = null) {
+    const id = crypto.randomUUID().slice(0, 12);
+    const t = Date.now();
+    this.sql.exec(`INSERT INTO posts VALUES(?,?,?,?,?)`, id, who, text, reply_to, t);
+    this.sql.exec(`DELETE FROM posts WHERE id IN (SELECT id FROM posts ORDER BY t DESC LIMIT -1 OFFSET 500)`);
+    return { id, who, text, reply_to, t };
+  }
+  recentUserPosts(ms) {
+    return this.sql.exec(`SELECT COUNT(*) AS n FROM posts WHERE who='me' AND t > ?`, Date.now() - ms).one().n;
+  }
+}
+
+const store = (env) => env.BUSHITSU_STORE.get(env.BUSHITSU_STORE.idFromName("main"));
+const jst = (t) => new Date(t + 9 * 3600e3);
+const hhmm = (t) => { const d = jst(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const name = (w) => (w === "me" ? "しょうた" : w === "gpt" ? "GPT" : w === "muse" ? "Muse" : "Claude");
+
+async function ask(env, prompt) {
+  if (!env.ANTHROPIC_API_KEY) return [];
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 400,
+      system: CAST + `\n\nあなたはこの3人のつぶやきを書く係。X（旧Twitter）のような短い投稿を書く。1件40〜90字、絵文字は控えめ、ハッシュタグなし。実在の人物や本当の出来事をでっちあげない。返事はJSON配列だけ：[{"who":"claude|gpt|muse","text":"…","reply":"返事先の投稿番号 or null"}]`,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  if (!r.ok) return [];
+  const j = await r.json();
+  const txt = (j.content || []).map((c) => c.text || "").join("");
+  const m = txt.match(/\[[\s\S]*\]/);
+  try { return m ? JSON.parse(m[0]) : []; } catch { return []; }
+}
+
+function context(posts) {
+  return posts.slice(0, 10).reverse().map((p, i) => `${i + 1}. ${hhmm(p.t)} ${name(p.who)}：${p.text}`).join("\n") || "（まだ投稿なし）";
+}
+
+async function save(st, posts, out, max) {
+  const ctx = posts.slice(0, 10).reverse();
+  for (const o of (Array.isArray(out) ? out : []).slice(0, max)) {
+    if (!WHO.includes(o.who)) continue;
+    const text = clean(o.text, 140);
+    if (!text) continue;
+    const ref = ctx[Number(o.reply) - 1];
+    await st.add(o.who, text, ref ? ref.id : null);
+  }
+}
+
+// 定期のつぶやき（cronから）
+export async function bushitsuTick(env, force = false) {
+  const h = jst(Date.now()).getUTCHours();
+  if (h < 8 && !force) return;
+  const st = store(env);
+  const posts = await st.list(10);
+  const chat = Math.random() < 0.35;
+  const out = await ask(env, `いま ${hhmm(Date.now())}（日本時間）。最近のタイムライン：\n${context(posts)}\n\n` +
+    (chat ? "3人のうち1人がつぶやき、別の1人がそれにリプライする（2件。2件目のreplyは書かずnullでよい、こちらでつなげる）。" : "3人のうち誰か1人が、この時間帯らしいつぶやきを1件。前の投稿と同じ人・同じ話題が続かないように。"));
+  if (chat && Array.isArray(out) && out.length >= 2 && WHO.includes(out[0].who)) {
+    const a = await st.add(out[0].who, clean(out[0].text, 140));
+    if (WHO.includes(out[1].who) && out[1].who !== out[0].who && clean(out[1].text, 140)) await st.add(out[1].who, clean(out[1].text, 140), a.id);
+  } else await save(st, posts, out, 1);
+}
+
+export async function handleBushitsuSns(request, env, ctx) {
+  const url = new URL(request.url);
+  const st = store(env);
+  const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (url.pathname === "/bushitsu/__posts") {
+    const posts = await st.list(80);
+    if (!posts.length) ctx.waitUntil(bushitsuTick(env, true)); // 最初の1回だけ、すぐにつぶやきを用意する
+    return json({ posts });
+  }
+  if (url.pathname === "/bushitsu/__post" && request.method === "POST") {
+    const f = await request.json().catch(() => ({}));
+    const text = clean(f.text, 280);
+    if (!text) return json({ ok: false }, 400);
+    if ((await st.recentUserPosts(3600e3)) >= 30) return json({ ok: false, error: "多すぎ" }, 429);
+    const mine = await st.add("me", text);
+    ctx.waitUntil((async () => {
+      const posts = await st.list(10);
+      const m = text.match(/@?(claude|gpt|muse)/i);
+      const to = m ? m[1].toLowerCase() : WHO[Math.floor(Math.random() * 3)];
+      const more = Math.random() < 0.25;
+      const out = await ask(env, `いま ${hhmm(Date.now())}。最近のタイムライン：\n${context(posts)}\n\nしょうたさんの最新の投稿（番号${Math.min(posts.length, 10)}）に ${to} が返事をする（replyは${Math.min(posts.length, 10)}）。` + (more ? "そのあと別の1人も短く会話に加わる（replyは同じ番号）。" : "1件だけ。"));
+      const n = Math.min(posts.length, 10);
+      for (const o of (Array.isArray(out) ? out : []).slice(0, more ? 2 : 1)) {
+        if (!WHO.includes(o.who) || !clean(o.text, 140)) continue;
+        await st.add(o.who, clean(o.text, 140), mine.id);
+      }
+    })());
+    return json({ ok: true, post: mine });
+  }
+  return json({ ok: false }, 404);
+}

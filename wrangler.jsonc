@@ -11,7 +11,9 @@
   },
   // ベイ出没マップ（/bey/）の投稿を保存する場所
   "durable_objects": {
-    "bindings": [{ "name": "BEY_STORE", "class_name": "BeyStore" }]
+    "bindings": [{ "name": "BEY_STORE", "class_name": "BeyStore" }, { "name": "BUSHITSU_STORE", "class_name": "BushitsuStore" }]
   },
-  "migrations": [{ "tag": "bey-v1", "new_sqlite_classes": ["BeyStore"] }]
+  "migrations": [{ "tag": "bey-v1", "new_sqlite_classes": ["BeyStore"] }, { "tag": "bushitsu-v1", "new_sqlite_classes": ["BushitsuStore"] }],
+  // AI部室アプリ：3人のつぶやき（2時間おき、日本時間8時〜24時だけ実行）
+  "triggers": { "crons": ["0 */2 * * *"] }
 }

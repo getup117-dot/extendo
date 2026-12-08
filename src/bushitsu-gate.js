@@ -24,7 +24,9 @@ async function valid(tok) {
 }
 const json = (o, h = {}) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...h } });
 
-export async function handleBushitsu(request, env) {
+import { handleBushitsuSns } from "./bushitsu-sns.js";
+
+export async function handleBushitsu(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname;
   const ua = request.headers.get("User-Agent") || "";
@@ -44,6 +46,7 @@ export async function handleBushitsu(request, env) {
     return tok ? json({ ok: true }, { "Set-Cookie": setCookie(tok) }) : json({ ok: false });
   }
   if (await valid(getCookie(request))) {
+    if (p === "/bushitsu/__posts" || p === "/bushitsu/__post") return handleBushitsuSns(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
     out.headers.set("Cache-Control", "private, no-store");
@@ -65,7 +68,7 @@ button{width:100%;min-height:44px;border:0;border-radius:99px;background:#1d9bf0
 #msg{color:#f4212e;min-height:1.6em;margin:6px 0 0}#code{font-size:34px;letter-spacing:.2em;font-weight:700;text-align:center;margin:12px 0}</style></head>
 <body><main>
 <h1>AI部室</h1><p>はじめての端末です。合言葉を入れてください。</p>
-<form id="f"><input id="pw" type="password" autocomplete="current-password" placeholder="合言葉" aria-label="合言葉"><button>入る</button></form>
+<form id="f"><input id="pw" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="合言葉（ひらがな）" aria-label="合言葉"><button>入る</button></form>
 <p id="msg"></p>
 <button class="sub" id="req">Claudeのチャットで許可してもらう</button>
 <div id="wait" hidden><div id="code"></div><p id="wp"></p></div>
