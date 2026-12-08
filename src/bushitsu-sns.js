@@ -137,20 +137,20 @@ async function shareNews(env, st, posts, force = false) {
   if (!force && (await st.countSince("rt", 5 * 3600e3)) > 0) return false;
   const [q, w] = TOPICS[Math.floor(Math.random() * TOPICS.length)];
   const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:3d")}&hl=ja&gl=JP&ceid=JP:ja`, { headers: { "User-Agent": "Mozilla/5.0" } }).catch(() => null);
-  if (!r || !r.ok) return false;
+  if (!r || !r.ok) return force ? "rss " + (r ? r.status : "fetch失敗") : false;
   const xml = await r.text();
   const items = [...xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?<\/item>/g)]
     .slice(0, 6).map((m) => ({ title: m[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim(), url: m[2].trim() }))
     .filter((x) => /^https:\/\//.test(x.url) && x.title);
   const seen = new Set(posts.map((p) => p.url).filter(Boolean));
   const fresh = items.filter((x) => !seen.has(x.url));
-  if (!fresh.length) return false;
+  if (!fresh.length) return force ? "記事なし " + xml.slice(0, 200) : false;
   const list = fresh.map((x, i) => `${i + 1}. ${x.title}`).join("\n");
   const out = await ask(env, `しょうたさんが面白がりそうな記事を ${w} が1本リポストする。候補（本物のニュース見出し）：\n${list}\n\nいちばん役に立ちそう・楽しそうなものを選び、${w} のひとことを書く。見出しにないことは書かない。JSONは [{"who":"${w}","text":"ひとこと","reply":"選んだ番号"}]`);
   const o = Array.isArray(out) ? out[0] : null;
   const pick = o && fresh[Number(o.reply) - 1];
   const text = o && clean(o.text, 120);
-  if (!pick || !text) return false;
+  if (!pick || !text) return force ? "AI返事 " + JSON.stringify(out).slice(0, 200) : false;
   await st.add(w, text, null, { kind: "rt", url: pick.url, title: clean(pick.title, 120) });
   return true;
 }
