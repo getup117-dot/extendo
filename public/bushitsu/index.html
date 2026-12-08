@@ -7,7 +7,7 @@
 <title>AI部室アプリ</title>
 <meta name="claude:search" content="三人のドット絵ミニキャラが暮らす部室のホーム画面、キャラたちがつぶやく専用SNS風タイムライン、五つの日課を記録してHPとMPを見る習慣記録、Discordの部室チャンネルを開くボタン、三人がいま考え中かひと段落かの表示を、ひとつにまとめたスマホ向けのブラウザアプリの試作。絵柄はふたつから切りかえられる。育成ゲームのホーム画面と小さなSNSと習慣トラッカーを合わせたような作り。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Zen+Kurenaido&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE 放課後の部室。ゆるくて、ちょっとにぎやか
    IDEA 昔の携帯ゲーム機の育成ゲーム。ドット絵の部室で三人が暮らす
@@ -33,6 +33,40 @@ h1,h2,.tag,nav button,.st b{font-family:"DotGothic16",system-ui,sans-serif;font-
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .clock{font-weight:800;font-size:15px;color:var(--sub);white-space:nowrap}
 </style>
+<style>
+/* デザインの切りかえ（試着用）：A 携帯ゲーム機／B 部室ノート／C RPGウインドウ／いま */
+.skinbar{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px;max-width:720px;margin:0 auto}
+.skinbar button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
+.skinbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* A 携帯ゲーム機 */
+body[data-skin=a]{--bg:#d6d2c4;--card:#efeadc;--ink:#2b2b26;--sub:#5f5c4f;--line:#2b2b26;--acc:#8b2a4a;font-family:"DotGothic16",system-ui,sans-serif}
+body[data-skin=a] .room{border:10px solid #3a3a44;border-radius:12px 12px 36px 12px;box-shadow:0 0 0 4px #9e9a8c,0 8px 0 #0003}
+body[data-skin=a] :is(.st,.post,.habit,.meter,.advice,.chip,.compose textarea,.dc button,.dcset input){border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
+body[data-skin=a] :is(.btn,.dc a,.tog.on){border-radius:4px;box-shadow:3px 3px 0 #2b2b26}
+body[data-skin=a] .dc a{background:#8b2a4a}
+body[data-skin=a] nav{background:#3a3a44;border-top:0}body[data-skin=a] nav button{color:#b9b5a6}body[data-skin=a] nav button.on{color:#ffd23f;box-shadow:none}
+body[data-skin=a] nav button.on::before{content:"▶ "}
+/* B 部室ノート */
+body[data-skin=b]{--bg:#fbfaf5;--card:#fffef8;--ink:#2d3a5a;--sub:#6b7590;--line:#c9d3e6;--acc:#3a5bd9;font-family:"Zen Kurenaido","Zen Maru Gothic",system-ui,sans-serif;background-image:linear-gradient(#e3e9f5 1px,transparent 1px),linear-gradient(90deg,#e3e9f5 1px,transparent 1px);background-size:22px 22px}
+body[data-skin=b] h1,body[data-skin=b] h2,body[data-skin=b] .st b,body[data-skin=b] nav button{font-family:"Zen Kurenaido",system-ui,sans-serif}
+body[data-skin=b] .room{border:0;border-radius:2px;transform:rotate(-1deg);box-shadow:0 10px 18px #2d3a5a33;outline:10px solid #fff}
+body[data-skin=b] :is(.st,.post,.habit,.meter,.advice){border:0;border-radius:2px;box-shadow:0 2px 6px #2d3a5a22;position:relative}
+body[data-skin=b] .st:nth-child(2){transform:rotate(1.2deg)}body[data-skin=b] .st:nth-child(1){transform:rotate(-1deg)}
+body[data-skin=b] :is(.post,.meter)::before{content:"";position:absolute;top:-8px;left:50%;width:56px;height:16px;transform:translateX(-50%) rotate(-3deg);background:#ffd23f99}
+body[data-skin=b] .dc a{background:#3a5bd9;border-radius:4px}
+body[data-skin=b] nav{background:#fffef8;border-top:2px dashed #c9d3e6}
+/* C RPGウインドウ */
+body[data-skin=c]{--bg:#141a3a;--card:#1b2350;--ink:#fff;--sub:#c4cbea;--line:#fff;--acc:#ffd23f;font-family:"DotGothic16",system-ui,sans-serif}
+body[data-skin=c] .room{border:4px solid #fff;outline:3px solid #141a3a;box-shadow:0 0 0 7px #fff;border-radius:6px}
+body[data-skin=c] :is(.st,.post,.habit,.meter,.advice,.chip,.compose textarea,.dcset input,.dc button){border:3px solid #fff;border-radius:8px;box-shadow:inset 0 0 0 2px #141a3a,0 0 0 2px #141a3a}
+body[data-skin=c] :is(.chip.on,.btn,.tog.on){background:#ffd23f;color:#141a3a;border-color:#ffd23f}
+body[data-skin=c] .tog{color:#ffd23f;border-color:#ffd23f}
+body[data-skin=c] .dc a{background:#1b2350;border:3px solid #ffd23f;color:#ffd23f}
+body[data-skin=c] nav{background:#1b2350;border-top:3px solid #fff}body[data-skin=c] nav button{color:#c4cbea}body[data-skin=c] nav button.on{color:#ffd23f;box-shadow:none}
+body[data-skin=c] nav button.on::before{content:"▶ "}
+body[data-skin=c] .bub{background:#1b2350;color:#fff;border:2px solid #fff}
+</style>
+<div class="skinbar" id="skinbar"><button data-s="a">A 携帯ゲーム機</button><button data-s="b">B 部室ノート</button><button data-s="c">C RPGウインドウ</button><button data-s="">いまのまま</button></div>
 <header class="wrap top"><h1>AI部室</h1><span class="clock" id="clock"></span></header>
 
 <style>
@@ -274,6 +308,12 @@ function renderDC(){$('#dcgo').href=dc||'https://discord.com/app';$('#dchint').t
 $('#dcedit').addEventListener('click',()=>{$('#dcset').classList.toggle('on');$('#dcurl').value=dc;$('#dcurl').focus()});
 $('#dcset').addEventListener('submit',e=>{e.preventDefault();const v=$('#dcurl').value.trim();if(v&&!/^https:\/\/(ptb\.|canary\.)?discord(app)?\.com\//.test(v)){$('#dchint').textContent='discord.com のリンクを貼ってください';return}dc=v;save('bs.dc',dc);$('#dcset').classList.remove('on');renderDC()});
 renderDC();
+
+/* デザインの試着 */
+let skin=load('bs.skin','');
+function applySkin(){document.body.dataset.skin=skin;document.querySelectorAll('#skinbar button').forEach(b=>b.classList.toggle('on',b.dataset.s===skin))}
+$('#skinbar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skin=b.dataset.s;save('bs.skin',skin);applySkin()});
+applySkin();
 
 /* タブ */
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));save('bs.tab',v)}
