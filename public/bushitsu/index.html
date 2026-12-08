@@ -118,10 +118,12 @@ body[data-skin=g] .bub{background:#0a1410;color:#b6ffcf;border:1px solid #3dff8b
 .room canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .ch{position:absolute;bottom:6%;width:12.5%;aspect-ratio:16/20;transform:translateX(-50%);transition:left 4s linear;background:none;border:0;padding:0}
 .room.g .ch{width:20%;aspect-ratio:32/40}
-.ch.walk{z-index:20!important}
+.ch.walk{z-index:40!important}
 .ch img{width:100%;height:100%;image-rendering:pixelated;display:block}
 .ch.flip img{transform:scaleX(-1)}
 .room.il .ch img{image-rendering:auto}
+.room.il canvas{image-rendering:auto}
+.room.il .ch{width:17%}
 .bub{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ink);border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.4;width:max-content;max-width:180px;box-shadow:0 3px 10px #0002;opacity:0;transition:opacity .3s;pointer-events:none}
 .bub.on{opacity:1}
 .think{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);background:#2a2118;color:#fff;border-radius:10px;padding:2px 8px;font-size:12px;white-space:nowrap;display:none;font-family:"DotGothic16",system-ui,sans-serif}
@@ -250,11 +252,13 @@ const ART={il:{claude:IL('claude'),gpt:IL('gpt'),muse:IL('muse')},ms:MSART,hd:HD
 const IDLE={il:{}};['claude','gpt','muse'].forEach(n=>{IDLE.il[n]=['img/'+n+'_stand0.png','img/'+n+'_idle0.png','img/'+n+'_idle1.png','img/'+n+'_idle2.png'];[...IDLE.il[n],...IL(n)].forEach(u=>{new Image().src=u})});
 let artSel=load('bs.art4','il');if(!ART[artSel])artSel='il';
 const cur=id=>ART[artSel][id];const fr0=id=>artSel==='il'?260:cur(id).length>2?150:250;
-const mk=src=>{const i=new Image();i.src=src;return i};const BG={ms:{day:mk(ROOMBG.day),night:mk(ROOMBG.night)}};BG.hd=BG.ms;BG.il=BG.ms;
+const mk=src=>{const i=new Image();i.src=src;return i};const BG={ms:{day:mk(ROOMBG.day),night:mk(ROOMBG.night)}};BG.hd=BG.ms;const ILBG={day:mk('img/room_day.jpg'),evening:mk('img/room_evening.jpg'),night:mk('img/room_night.jpg')};
 function avatar(id){return '<img src="'+cur(id)[0]+'" alt="">'}
 
 /* 部室の背景（160×120を時間帯で描き分け） */
 function drawRoom(p){const c=document.getElementById('bg');if(!c)return;const g=c.getContext('2d');
+ if(artSel==='il'){const k=p==='night'?'night':p==='evening'?'evening':'day';if(c.width!==1280){c.width=1280;c.height=960}const im=ILBG[k];const go=()=>{g.clearRect(0,0,1280,960);g.drawImage(im,0,0,1280,960)};if(im.complete)go();else im.onload=go;return}
+ if(c.width!==160){c.width=160;c.height=120}
  if(BG[artSel]){const im=p==='night'?BG[artSel].night:BG[artSel].day;const go=()=>{g.clearRect(0,0,160,120);g.drawImage(im,0,0,160,120);if(p==='evening'){g.fillStyle='rgba(255,140,80,.18)';g.fillRect(0,0,160,120)}else if(p==='morning'){g.fillStyle='rgba(255,255,220,.10)';g.fillRect(0,0,160,120)}};if(im.complete)go();else im.onload=go;return}const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
  const sky={morning:['#bfe8ff','#fff6c8'],noon:['#8fd0ff','#d9f1ff'],evening:['#ff9a6b','#ffd08a'],night:['#141c3a','#26305a']}[p];
  R(0,0,160,88,'#9fd3c7');for(let x=0;x<160;x+=8)R(x,0,3,86,'#93c9bc');
@@ -281,7 +285,7 @@ function drawRoom(p){const c=document.getElementById('bg');if(!c)return;const g=
 
 const part=()=>{const h=new Date().getHours();return h<10?'morning':h<16?'noon':h<20?'evening':'night'};
 const room=$('#room');const els={};
-const LANE=[7,12,9];ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b.style.bottom=LANE[i]+'%';b.style.zIndex=10-LANE[i];b.setAttribute('aria-label',C[id].name+'に話しかける');b.style.left=(25+i*25)+'%';b.innerHTML='<span class="think">考え中<i>.</i><i>.</i><i>.</i></span><span class="bub"></span>'+avatar(id)+'<span class="tag">'+C[id].name+'</span>';b.addEventListener('click',()=>say(id));room.appendChild(b);els[id]=b});
+const LANE=[7,12,9];ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b.style.bottom=LANE[i]+'%';b.style.zIndex=30-LANE[i];b.setAttribute('aria-label',C[id].name+'に話しかける');b.style.left=(25+i*25)+'%';b.innerHTML='<span class="think">考え中<i>.</i><i>.</i><i>.</i></span><span class="bub"></span>'+avatar(id)+'<span class="tag">'+C[id].name+'</span>';b.addEventListener('click',()=>say(id));room.appendChild(b);els[id]=b});
 const timers={};
 function say(id,txt){const b=els[id].querySelector('.bub');const ls=C[id].lines[part()];const x=parseFloat(els[id].style.left);b.classList.toggle('l',x<30);b.classList.toggle('r',x>70);b.textContent=txt||ls[Math.floor(Math.random()*ls.length)];b.classList.add('on');clearTimeout(timers[id]);timers[id]=setTimeout(()=>b.classList.remove('on'),3800)}
 function wander(id){const el=els[id];if(el.classList.contains('thinking'))return;const now=parseFloat(el.style.left);let to=Math.min(88,Math.max(12,now+(Math.random()<.5?-1:1)*(8+Math.random()*20)));
