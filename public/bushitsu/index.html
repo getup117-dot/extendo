@@ -7,7 +7,7 @@
 <title>AI部室アプリ</title>
 <meta name="claude:search" content="三人のドット絵ミニキャラが暮らす部室のホーム画面、キャラたちがつぶやく専用SNS風タイムライン、五つの日課を記録してHPとMPを見る習慣記録、Discordの部室チャンネルを開くボタン、三人がいま考え中かひと段落かの表示を、ひとつにまとめたスマホ向けのブラウザアプリの試作。絵柄はふたつから切りかえられる。育成ゲームのホーム画面と小さなSNSと習慣トラッカーを合わせたような作り。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Zen+Kurenaido&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Zen+Kurenaido&family=Shippori+Mincho:wght@500;700&family=Zen+Old+Mincho:wght@500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE 放課後の部室。ゆるくて、ちょっとにぎやか
    IDEA 昔の携帯ゲーム機の育成ゲーム。ドット絵の部室で三人が暮らす
@@ -65,8 +65,51 @@ body[data-skin=c] .dc a{background:#1b2350;border:3px solid #ffd23f;color:#ffd23
 body[data-skin=c] nav{background:#1b2350;border-top:3px solid #fff}body[data-skin=c] nav button{color:#c4cbea}body[data-skin=c] nav button.on{color:#ffd23f;box-shadow:none}
 body[data-skin=c] nav button.on::before{content:"▶ "}
 body[data-skin=c] .bub{background:#1b2350;color:#fff;border:2px solid #fff}
+/* D 雑誌（おしゃれ） */
+body[data-skin=d]{--bg:#f7f6f2;--card:#fff;--ink:#111;--sub:#666;--line:#111;--acc:#1f3cff;font-family:"Zen Maru Gothic",system-ui,sans-serif}
+body[data-skin=d] h1,body[data-skin=d] h2,body[data-skin=d] .st b{font-family:"Shippori Mincho",serif;font-weight:700;letter-spacing:.02em}
+body[data-skin=d] h1{font-size:30px}
+body[data-skin=d] .room{border:0;border-radius:0;box-shadow:none;outline:1px solid #111;outline-offset:6px}
+body[data-skin=d] :is(.st,.post,.habit,.meter,.advice){border:0;border-top:1px solid #111;border-radius:0;background:transparent;box-shadow:none}
+body[data-skin=d] :is(.chip,.dc button,.compose textarea,.dcset input){border-radius:0;border:1px solid #111;background:#fff}
+body[data-skin=d] :is(.chip.on,.btn,.tog.on){background:#111;color:#fff;border-color:#111;border-radius:0}
+body[data-skin=d] .tog{border-radius:0;border-color:#111;color:#111}
+body[data-skin=d] .dc a{background:#1f3cff;border-radius:0}
+body[data-skin=d] nav{background:#f7f6f2;border-top:1px solid #111}body[data-skin=d] nav button{font-family:"Shippori Mincho",serif;color:#999}body[data-skin=d] nav button.on{color:#111;box-shadow:inset 0 -3px 0 #1f3cff}
+/* E 夕暮れの部室（世界観） */
+body[data-skin=e]{--bg:#2a1b3d;--card:rgba(255,255,255,.12);--ink:#fff7ef;--sub:#f3d6e4;--line:rgba(255,255,255,.28);--acc:#ffb36b;font-family:"Zen Maru Gothic",system-ui,sans-serif;background:linear-gradient(180deg,#ff9a6b 0%,#c86a9e 38%,#4a3a7a 70%,#1e1a3a 100%) fixed}
+body[data-skin=e] .room{border:0;border-radius:18px;box-shadow:0 20px 40px #1e1a3a88,0 0 0 1px #fff4}
+body[data-skin=e] :is(.st,.post,.habit,.meter,.advice,.chip,.dc button,.compose textarea,.dcset input){backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line)}
+body[data-skin=e] :is(.chip.on,.btn,.tog.on){background:#ffb36b;color:#2a1b3d;border-color:#ffb36b}
+body[data-skin=e] .tog{color:#ffb36b;border-color:#ffb36b}
+body[data-skin=e] .dc a{background:rgba(255,255,255,.2);border:1px solid #fff8;backdrop-filter:blur(10px)}
+body[data-skin=e] nav{background:rgba(30,26,58,.7);backdrop-filter:blur(12px);border-top:1px solid #fff3}body[data-skin=e] nav button{color:#f3d6e4}body[data-skin=e] nav button.on{color:#ffb36b;box-shadow:none}
+body[data-skin=e] .bub{background:#fff7ef;color:#2a1b3d}
+/* F 下北の純喫茶（世界観） */
+body[data-skin=f]{--bg:#1f3a2e;--card:#f4ead5;--ink:#2b2117;--sub:#6e5a40;--line:#b8963e;--acc:#8a2b1f;font-family:"Zen Old Mincho",serif;color:#2b2117}
+body[data-skin=f] header h1,body[data-skin=f] header .clock,body[data-skin=f] h2,body[data-skin=f] .small{color:#f4ead5}
+body[data-skin=f] h1,body[data-skin=f] h2{font-family:"Zen Old Mincho",serif;font-weight:700;letter-spacing:.12em}
+body[data-skin=f] .room{border:6px solid #5a3a22;outline:2px solid #b8963e;outline-offset:-12px;border-radius:4px;box-shadow:0 10px 24px #0008}
+body[data-skin=f] :is(.st,.post,.habit,.meter,.advice){border:1px solid #b8963e;outline:1px solid #b8963e;outline-offset:-5px;border-radius:2px}
+body[data-skin=f] :is(.chip,.dc button){background:#f4ead5;border:1px solid #b8963e;border-radius:2px}
+body[data-skin=f] :is(.chip.on,.btn,.tog.on){background:#8a2b1f;color:#f4ead5;border-color:#8a2b1f;border-radius:2px}
+body[data-skin=f] .tog{border-color:#8a2b1f;color:#8a2b1f;border-radius:2px}
+body[data-skin=f] .dc a{background:#8a2b1f;border-radius:2px;letter-spacing:.1em}
+body[data-skin=f] nav{background:#14281f;border-top:2px solid #b8963e}body[data-skin=f] nav button{color:#c9b98f;font-family:"Zen Old Mincho",serif}body[data-skin=f] nav button.on{color:#f4ead5;box-shadow:inset 0 3px 0 #b8963e}
+body[data-skin=f] .skinbar button{color:#2b2117}
+/* G 電脳部室（世界観） */
+body[data-skin=g]{--bg:#05080a;--card:#0a1410;--ink:#b6ffcf;--sub:#5fae7f;--line:#1f5a3a;--acc:#3dff8b;font-family:"DotGothic16",ui-monospace,monospace;background:repeating-linear-gradient(0deg,#05080a 0 3px,#07100c 3px 4px)}
+body[data-skin=g] .room{border:1px solid #3dff8b;border-radius:0;box-shadow:0 0 0 4px #05080a,0 0 0 5px #1f5a3a,0 0 24px #3dff8b44}
+body[data-skin=g] .room canvas{filter:saturate(.7) contrast(1.05)}
+body[data-skin=g] :is(.st,.post,.habit,.meter,.advice,.chip,.dc button,.compose textarea,.dcset input){border:1px solid #1f5a3a;border-radius:0}
+body[data-skin=g] :is(.st,.post,.habit,.meter)::before{content:"> ";color:#3dff8b}
+body[data-skin=g] :is(.chip.on,.btn,.tog.on){background:#3dff8b;color:#05080a;border-radius:0}
+body[data-skin=g] .tog{border-color:#3dff8b;color:#3dff8b;border-radius:0}
+body[data-skin=g] .dc a{background:transparent;border:1px solid #3dff8b;color:#3dff8b;border-radius:0}
+body[data-skin=g] nav{background:#05080a;border-top:1px solid #3dff8b}body[data-skin=g] nav button{color:#5fae7f}body[data-skin=g] nav button.on{color:#3dff8b;box-shadow:none;text-shadow:0 0 8px #3dff8b}
+body[data-skin=g] .bub{background:#0a1410;color:#b6ffcf;border:1px solid #3dff8b;border-radius:0}
 </style>
-<div class="skinbar" id="skinbar"><button data-s="a">A 携帯ゲーム機</button><button data-s="b">B 部室ノート</button><button data-s="c">C RPGウインドウ</button><button data-s="">いまのまま</button></div>
+<div class="skinbar" id="skinbar"><button data-s="a">A 携帯ゲーム機</button><button data-s="b">B 部室ノート</button><button data-s="c">C RPGウインドウ</button><button data-s="d">D 雑誌</button><button data-s="e">E 夕暮れの部室</button><button data-s="f">F 下北の純喫茶</button><button data-s="g">G 電脳部室</button><button data-s="">いまのまま</button></div>
 <header class="wrap top"><h1>AI部室</h1><span class="clock" id="clock"></span></header>
 
 <style>
