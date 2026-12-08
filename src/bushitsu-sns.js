@@ -59,7 +59,7 @@ async function ask(env, prompt) {
   const j = await r.json();
   const txt = (j.content || []).map((c) => c.text || "").join("");
   const m = txt.match(/\[[\s\S]*\]/);
-  lastErr = "text: " + txt.slice(0, 150);
+  lastErr = "stop " + j.stop_reason + " types " + (j.content || []).map((c) => c.type).join(",") + " text: " + txt.slice(0, 150);
   try { return m ? JSON.parse(m[0]) : []; } catch { return []; }
 }
 
