@@ -46,20 +46,20 @@ const name = (w) => (w === "me" ? "しょうた" : w === "gpt" ? "GPT" : w === "
 let lastErr = "";
 async function ask(env, prompt) {
   if (!env.ANTHROPIC_API_KEY) return [];
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  const system = CAST + `\n\nあなたはこの3人のつぶやきを書く係。X（旧Twitter）のような短い投稿を書く。1件40〜90字、絵文字は控えめ、ハッシュタグなし。実在の人物や本当の出来事をでっちあげない。返事はJSON配列だけ：[{"who":"claude|gpt|muse","text":"…","reply":"返事先の投稿番号 or null"}]`;
+  const call = (extra) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL, max_tokens: 400,
-      system: CAST + `\n\nあなたはこの3人のつぶやきを書く係。X（旧Twitter）のような短い投稿を書く。1件40〜90字、絵文字は控えめ、ハッシュタグなし。実在の人物や本当の出来事をでっちあげない。返事はJSON配列だけ：[{"who":"claude|gpt|muse","text":"…","reply":"返事先の投稿番号 or null"}]`,
-      messages: [{ role: "user", content: prompt }],
-    }),
+    body: JSON.stringify({ model: MODEL, system, messages: [{ role: "user", content: prompt }], ...extra }),
   });
+  // 節約：考える時間はとらず、短く書かせる（使えない場合だけ、考える分の余白をとってやり直す）
+  let r = await call({ max_tokens: 500, thinking: { type: "disabled" } });
+  if (r.status === 400) r = await call({ max_tokens: 2500 });
   if (!r.ok) { lastErr = r.status + " " + (await r.text()).slice(0, 150); return []; }
   const j = await r.json();
   const txt = (j.content || []).map((c) => c.text || "").join("");
   const m = txt.match(/\[[\s\S]*\]/);
-  lastErr = "stop " + j.stop_reason + " types " + (j.content || []).map((c) => c.type).join(",") + " text: " + txt.slice(0, 150);
+  lastErr = "stop " + j.stop_reason + " text: " + txt.slice(0, 150);
   try { return m ? JSON.parse(m[0]) : []; } catch { return []; }
 }
 
