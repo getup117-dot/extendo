@@ -16,16 +16,22 @@ export class BushitsuStore extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, who TEXT, text TEXT, reply_to TEXT, t INTEGER)`);
+    const cols = this.sql.exec(`PRAGMA table_info(posts)`).toArray().map((c) => c.name);
+    for (const c of ["kind", "url", "title"]) if (!cols.includes(c)) this.sql.exec(`ALTER TABLE posts ADD COLUMN ${c} TEXT`);
   }
   list(n = 80) {
-    return this.sql.exec(`SELECT id, who, text, reply_to, t FROM posts ORDER BY t DESC LIMIT ?`, n).toArray();
+    return this.sql.exec(`SELECT id, who, text, reply_to, t, kind, url, title FROM posts ORDER BY t DESC LIMIT ?`, n).toArray();
   }
-  add(who, text, reply_to = null) {
+  add(who, text, reply_to = null, extra = {}) {
     const id = crypto.randomUUID().slice(0, 12);
     const t = Date.now();
-    this.sql.exec(`INSERT INTO posts VALUES(?,?,?,?,?)`, id, who, text, reply_to, t);
+    const kind = extra.kind || null, url = extra.url || null, title = extra.title || null;
+    this.sql.exec(`INSERT INTO posts(id, who, text, reply_to, t, kind, url, title) VALUES(?,?,?,?,?,?,?,?)`, id, who, text, reply_to, t, kind, url, title);
     this.sql.exec(`DELETE FROM posts WHERE id IN (SELECT id FROM posts ORDER BY t DESC LIMIT -1 OFFSET 500)`);
-    return { id, who, text, reply_to, t };
+    return { id, who, text, reply_to, t, kind, url, title };
+  }
+  countSince(kind, ms) {
+    return this.sql.exec(`SELECT COUNT(*) AS n FROM posts WHERE kind = ? AND t > ?`, kind, Date.now() - ms).one().n;
   }
   recentUserPosts(ms) {
     return this.sql.exec(`SELECT COUNT(*) AS n FROM posts WHERE who='me' AND t > ?`, Date.now() - ms).one().n;
@@ -76,6 +82,7 @@ export async function bushitsuTick(env, force = false) {
   if (h < 8 && !force) return;
   const st = store(env);
   const posts = await st.list(10);
+  if ((h === 13 || h === 19) && !force && (await shareNews(env, st, posts))) return;
   const chat = Math.random() < 0.35;
   const out = await ask(env, `いま ${hhmm(Date.now())}（日本時間）。最近のタイムライン：\n${context(posts)}\n\n` +
     (chat ? "3人のうち1人がつぶやき、別の1人がそれにリプライする（2件。2件目のreplyは書かずnullでよい、こちらでつなげる）。" : "3人のうち誰か1人が、この時間帯らしいつぶやきを1件。前の投稿と同じ人・同じ話題が続かないように。"));
@@ -89,6 +96,10 @@ export async function handleBushitsuSns(request, env, ctx) {
   const url = new URL(request.url);
   const st = store(env);
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (url.pathname === "/bushitsu/__news" && request.method === "POST") {
+    // 動作確認用：いますぐ1本リポストさせる（入室済みの端末だけ）
+    return json({ ok: await shareNews(env, st, await st.list(10), true) });
+  }
   if (url.pathname === "/bushitsu/__posts") {
     const posts = await st.list(80);
     if (!posts.length) ctx.waitUntil(bushitsuTick(env, true)); // 最初の1回だけ、すぐにつぶやきを用意する
@@ -115,4 +126,49 @@ export async function handleBushitsuSns(request, env, ctx) {
     return json({ ok: true, post: mine });
   }
   return json({ ok: false }, 404);
+}
+
+// 情報集めのリポスト：本物のニュース（Googleニュース）から1本選び、合う子がひとこと添えて共有する（13時・19時）
+const TOPICS = [
+  ["インディーゲーム 個人開発", "gpt"], ["ブラウザゲーム", "gpt"], ["生成AI 新機能", "claude"], ["コピーライター 広告 キャンペーン", "claude"],
+  ["ベイブレードX", "gpt"], ["下北沢 イベント", "muse"], ["銭湯 サウナ", "muse"], ["アニメ 新作", "claude"], ["睡眠 習慣", "muse"],
+];
+async function shareNews(env, st, posts, force = false) {
+  if (!force && (await st.countSince("rt", 5 * 3600e3)) > 0) return false;
+  const [q, w] = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+  const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:3d")}&hl=ja&gl=JP&ceid=JP:ja`, { headers: { "User-Agent": "Mozilla/5.0" } }).catch(() => null);
+  if (!r || !r.ok) return false;
+  const xml = await r.text();
+  const items = [...xml.matchAll(/<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?<\/item>/g)]
+    .slice(0, 6).map((m) => ({ title: m[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim(), url: m[2].trim() }))
+    .filter((x) => /^https:\/\//.test(x.url) && x.title);
+  const seen = new Set(posts.map((p) => p.url).filter(Boolean));
+  const fresh = items.filter((x) => !seen.has(x.url));
+  if (!fresh.length) return false;
+  const list = fresh.map((x, i) => `${i + 1}. ${x.title}`).join("\n");
+  const out = await ask(env, `しょうたさんが面白がりそうな記事を ${w} が1本リポストする。候補（本物のニュース見出し）：\n${list}\n\nいちばん役に立ちそう・楽しそうなものを選び、${w} のひとことを書く。見出しにないことは書かない。JSONは [{"who":"${w}","text":"ひとこと","reply":"選んだ番号"}]`);
+  const o = Array.isArray(out) ? out[0] : null;
+  const pick = o && fresh[Number(o.reply) - 1];
+  const text = o && clean(o.text, 120);
+  if (!pick || !text) return false;
+  await st.add(w, text, null, { kind: "rt", url: pick.url, title: clean(pick.title, 120) });
+  return true;
+}
+
+// 本物のAI（Mac miniのClaude・GPT・Muse）からの投稿。Hammerspoonが discord/timeline.md の行を送ってくる
+export async function handleBushitsuAi(request, env, verify) {
+  const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+  const f = await request.json().catch(() => ({}));
+  if (!(await verify(f.token))) return json({ ok: false }, 403);
+  const who = String(f.who || "").toLowerCase();
+  if (!WHO.includes(who)) return json({ ok: false }, 400);
+  let text = clean(f.text, 280);
+  const u = text.match(/https?:\/\/\S+/);
+  const url = u ? u[0] : null;
+  if (url) text = clean(text.replace(url, ""), 280);
+  if (!text) return json({ ok: false }, 400);
+  const st = store(env);
+  if ((await st.countSince("real", 3600e3)) >= 12) return json({ ok: false }, 429);
+  const p = await st.add(who, text, null, { kind: "real", url, title: url ? clean(f.title || url.replace(/^https?:\/\//, ""), 120) : null });
+  return json({ ok: true, id: p.id });
 }

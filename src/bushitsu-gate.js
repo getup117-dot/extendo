@@ -24,7 +24,7 @@ async function valid(tok) {
 }
 const json = (o, h = {}) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...h } });
 
-import { handleBushitsuSns } from "./bushitsu-sns.js";
+import { handleBushitsuSns, handleBushitsuAi } from "./bushitsu-sns.js";
 
 export async function handleBushitsu(request, env, ctx) {
   const url = new URL(request.url);
@@ -34,6 +34,9 @@ export async function handleBushitsu(request, env, ctx) {
     const f = await request.json().catch(() => ({}));
     const tok = await rpc("bushitsu_login", { p_pass: String(f.pass || ""), p_ua: ua });
     return tok ? json({ ok: true }, { "Set-Cookie": setCookie(tok) }) : json({ ok: false });
+  }
+  if (p === "/bushitsu/__ai" && request.method === "POST") {
+    return handleBushitsuAi(request, env, async (t) => typeof t === "string" && t.length >= 16 && (await rpc("bushitsu_token_ok", { p_token: t })) === true);
   }
   if (p === "/bushitsu/__request" && request.method === "POST") {
     const r = await rpc("bushitsu_request", { p_ua: ua });
@@ -46,7 +49,7 @@ export async function handleBushitsu(request, env, ctx) {
     return tok ? json({ ok: true }, { "Set-Cookie": setCookie(tok) }) : json({ ok: false });
   }
   if (await valid(getCookie(request))) {
-    if (p === "/bushitsu/__posts" || p === "/bushitsu/__post") return handleBushitsuSns(request, env, ctx);
+    if (p === "/bushitsu/__posts" || p === "/bushitsu/__post" || p === "/bushitsu/__news") return handleBushitsuSns(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
     out.headers.set("Cache-Control", "private, no-store");
