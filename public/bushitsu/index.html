@@ -284,7 +284,7 @@ function drawRoom(p){const c=document.getElementById('bg');if(!c)return;const g=
 }
 
 
-const part=()=>{const h=new Date().getHours();return h<10?'morning':h<16?'noon':h<20?'evening':'night'};
+const part=()=>{const h=new Date().getHours();return h<7||h>=20?'night':h<10?'morning':h<16?'noon':'evening'};/* 20時〜翌7時は夜（12月の日の出に合わせる） */
 const room=$('#room');const els={};
 const LANE=[7,12,9];ids.forEach((id,i)=>{const b=document.createElement('button');b.className='ch';b.style.bottom=LANE[i]+'%';b.style.zIndex=30-LANE[i];b.setAttribute('aria-label',C[id].name+'に話しかける');b.style.left=(25+i*25)+'%';b.innerHTML='<span class="think">考え中<i>.</i><i>.</i><i>.</i></span><span class="bub"></span>'+avatar(id)+'<span class="tag">'+C[id].name+'</span>';b.addEventListener('click',()=>talk(id));room.appendChild(b);els[id]=b});
 const timers={};
