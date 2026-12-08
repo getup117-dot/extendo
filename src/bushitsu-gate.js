@@ -17,7 +17,7 @@ const setCookie = (tok) => `bs_tok=${tok}; Path=/bushitsu; Max-Age=31536000; Htt
 async function valid(tok) {
   if (!tok) return false;
   const t = ok.get(tok);
-  if (t && Date.now() - t < 600000) return true;
+  if (t && Date.now() - t < 3600000) return true;
   const r = await rpc("bushitsu_check", { p_token: tok });
   if (r === true) { ok.set(tok, Date.now()); return true; }
   return false;
@@ -52,7 +52,8 @@ export async function handleBushitsu(request, env, ctx) {
     if (p === "/bushitsu/__posts" || p === "/bushitsu/__post" || p === "/bushitsu/__news") return handleBushitsuSns(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
-    out.headers.set("Cache-Control", "private, no-store");
+    // 絵は端末に1週間とっておく（2回目から速い）。ページ本体は毎回新しく
+    out.headers.set("Cache-Control", p.startsWith("/bushitsu/img/") ? "private, max-age=604800" : "private, no-store");
     out.headers.set("X-Robots-Tag", "noindex");
     return out;
   }
