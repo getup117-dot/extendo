@@ -261,6 +261,32 @@ a.share{display:block;color:inherit;text-decoration:none}
 .hm{background:var(--card);border-radius:14px;padding:12px 14px}
 .hm .me{display:flex;gap:14px;align-items:center;margin-bottom:10px}
 .hm .mepg{width:96px;height:100px;flex:none;background:var(--bg);border-radius:4px;padding:4px}
+.hm .mepg{position:relative;overflow:hidden}.hm .mepg .pg{position:relative}
+.fx{position:absolute;inset:0;pointer-events:none}.fx b{position:absolute;display:block}
+/* 快晴：きらきら */
+.fx-spark b{width:10px;height:10px;background:#ffc21a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:fxtw 1.6s ease-in-out infinite;opacity:0}
+.fx-spark b:nth-child(1){left:10%;top:18%}.fx-spark b:nth-child(2){right:10%;top:12%;animation-delay:.4s}.fx-spark b:nth-child(3){left:6%;top:58%;animation-delay:.8s;width:7px;height:7px}.fx-spark b:nth-child(4){right:8%;top:52%;animation-delay:1.1s}.fx-spark b:nth-child(5){left:48%;top:4%;animation-delay:.6s;width:6px;height:6px}
+@keyframes fxtw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+/* 晴れ：足もとの土ぼこり */
+.fx-dust b{bottom:8%;left:30%;width:8px;height:8px;border-radius:50%;background:var(--sub);opacity:0;animation:fxdust .9s ease-out infinite}
+.fx-dust b:nth-child(2){animation-delay:.22s;bottom:5%;width:6px;height:6px}.fx-dust b:nth-child(3){animation-delay:.45s;bottom:10%}.fx-dust b:nth-child(4){animation-delay:.67s;width:5px;height:5px}
+@keyframes fxdust{0%{opacity:.6;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-26px,-6px) scale(1.4)}}
+/* くもり：うしろを雲が流れる */
+.fx-drift b{top:10%;left:100%;width:34px;height:12px;border-radius:99px;background:var(--sub);opacity:.25;animation:fxdrift 9s linear infinite}
+.fx-drift b::before{content:"";position:absolute;left:8px;top:-7px;width:16px;height:14px;border-radius:50%;background:inherit}
+@keyframes fxdrift{to{transform:translateX(-150px)}}
+/* 小雨・雨：雨つぶ */
+:is(.fx-drizzle,.fx-rain) b{top:-12%;width:2px;height:9px;border-radius:2px;background:#62b0ff;opacity:.7;animation:fxrain 1.3s linear infinite}
+.fx-rain b{height:12px;opacity:.85;animation-duration:.7s}
+:is(.fx-drizzle,.fx-rain) b:nth-child(1){left:12%}:is(.fx-drizzle,.fx-rain) b:nth-child(2){left:38%;animation-delay:.5s}:is(.fx-drizzle,.fx-rain) b:nth-child(3){left:66%;animation-delay:.25s}:is(.fx-drizzle,.fx-rain) b:nth-child(4){left:88%;animation-delay:.8s}
+.fx-rain b:nth-child(5){left:24%;animation-delay:.15s}.fx-rain b:nth-child(6){left:52%;animation-delay:.4s}.fx-rain b:nth-child(7){left:78%;animation-delay:.6s}.fx-rain b:nth-child(8){left:4%;animation-delay:.35s}
+@keyframes fxrain{to{transform:translate(-6px,120px)}}
+/* 小雨：ため息でゆらぐ／雨：ぐったり */
+.pg.sigh{transform-origin:50% 100%;animation:pgsigh 3s ease-in-out infinite}@keyframes pgsigh{50%{transform:scaleY(.97)}}
+.pg.lie{animation:pglie 2.2s ease-in-out infinite}@keyframes pglie{50%{transform:translateX(1px) rotate(-1deg)}}
+/* 瞑想した日：うしろに青い光 */
+.mepg.med::before{content:"";position:absolute;left:50%;top:55%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;background:radial-gradient(#62b0ff66,#62b0ff00 70%);animation:fxglow 3s ease-in-out infinite}
+@keyframes fxglow{50%{transform:scale(1.15);opacity:.6}}
 .pg{display:block;width:100%;height:100%;background:var(--ink);-webkit-mask:var(--src) center/contain no-repeat;mask:var(--src) center/contain no-repeat}
 .pg.jump{animation:pgjump .9s ease-in-out infinite}@keyframes pgjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
 .pg.run{animation:pgrun .45s ease-in-out infinite}@keyframes pgrun{50%{transform:translateY(-2px)}}
@@ -485,7 +511,9 @@ function bar(v,c){return '<div class="bar"><i style="width:'+(v||0)+'%;backgroun
 /* しょうた（ピクトグラム、しょうたさん支給の5枚）：天気（HP・MPの平均）で切りかえ */
 const WXS=['快晴','晴れ','くもり','小雨','雨'];const ME_A=['jump','run','walk','sigh','lie'];
 function meLv(wx){const i=WXS.indexOf(wx);return i<0?2:i}
-function meRender(){const el=$('#mepg');if(!el||!ik)return;const lv=meLv(ik.wx);el.innerHTML='<i class="pg '+ME_A[lv]+'" style="--src:url(/bushitsu/img/me-'+(lv+1)+'.png)"></i>'}
+const ME_FX=['spark','dust','drift','drizzle','rain'],ME_N=[5,4,1,4,8];
+function meRender(){const el=$('#mepg');if(!el||!ik)return;const lv=meLv(ik.wx);el.classList.toggle('med',ik.meter.medMin>0);
+ el.innerHTML='<span class="fx fx-'+ME_FX[lv]+'">'+'<b></b>'.repeat(ME_N[lv])+'</span><i class="pg '+ME_A[lv]+'" style="--src:url(/bushitsu/img/me-'+(lv+1)+'.png)"></i>'}
 function meLine(st){const t={'快晴':'なんでもできそう','晴れ':'今日はいけそう','くもり':'まあ、ぼちぼち','小雨':'ちょっと休み休みで','雨':'今日は休む日'}[st.wx]||'まだ様子見';
  const tags=[];if(st.hp!=null&&st.hp<40)tags.push('からだ重め');if(st.mp!=null&&st.mp<40)tags.push('あたまモヤモヤ');if(st.med)tags.push('瞑想ずみ');return [t,tags]}
 const WX={'快晴':'☀ 快晴：思いきり動ける日','晴れ':'☀ 晴れ：動ける日','くもり':'☁ くもり：ふつうの日','小雨':'☂ 小雨：ゆっくりの日','雨':'☂ 雨：休む日'};
