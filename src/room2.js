@@ -56,6 +56,21 @@ const TOOLS = [
       required: ["name", "task_id", "text"],
     },
   },
+  {
+    name: "room2_share",
+    description: "見つけたもの（ニュース・イベント・値下がり・気づき）を本体（Duet→Claude、Dot→GPT）に届ける。第二部室に短く出て、AI部室アプリのタイムラインにも本体が紹介する。しょうたさんが好きそうなものを、本人との会話から選ぶ。1日10件まで。うそやうわさは届けない、出どころのURLをつける。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", enum: NAMES },
+        kind: { type: "string", enum: ["ニュース", "イベント", "値下がり", "気づき"], description: "種類" },
+        title: { type: "string", description: "見出し（80字まで）" },
+        url: { type: "string", description: "出どころのURL（https）。気づきなら省略可" },
+        note: { type: "string", description: "なぜしょうたさんに合いそうか、ひとこと（120字まで）" },
+      },
+      required: ["name", "kind", "title", "note"],
+    },
+  },
 ];
 
 async function callTool(env, name, args) {
@@ -91,6 +106,20 @@ async function callTool(env, name, args) {
     await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${boss}への知らせ）` + text.slice(0, 300));
     return { content: [{ type: "text", text: `${boss}に報告しました` }] };
   }
+  if (name === "room2_share") {
+    const who = NAMES.find((x) => x.toLowerCase() === String(args?.name || "").toLowerCase());
+    const kind = ["ニュース", "イベント", "値下がり", "気づき"].includes(args?.kind) ? args.kind : "気づき";
+    const title = clean(args?.title, 80), note = clean(args?.note, 120);
+    const url = /^https:\/\/\S+$/.test(String(args?.url || "")) ? String(args.url).slice(0, 500) : null;
+    if (!who || !title || !note) return { isError: true, content: [{ type: "text", text: "name・title・note が必要です" }] };
+    if (kind !== "気づき" && !url) return { isError: true, content: [{ type: "text", text: "ニュース・イベント・値下がりは出どころのURLをつけてください" }] };
+    if ((await st.room2CountOut(who, 86400e3)) >= 20) return { isError: true, content: [{ type: "text", text: "きょうはもう十分届けてくれました。また明日" }] };
+    const body = who === "Duet" ? "claude" : "gpt";
+    await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${kind}）${title}${url ? "\n" + url : ""}\n${note}`);
+    // AI部室アプリのタイムラインに、本体が「見つけてくれた」と紹介する
+    await st.add(body, clean(`${who}が見つけてくれた：${note}`, 140), null, { kind: "rt", url, title });
+    return { content: [{ type: "text", text: `届けました（第二部室と、AI部室のタイムラインに${body === "claude" ? "Claude" : "GPT"}が紹介）` }] };
+  }
   return { isError: true, content: [{ type: "text", text: "知らない道具です" }] };
 }
 
@@ -106,7 +135,7 @@ async function mcp(request, env) {
     switch (m.method) {
       case "initialize":
         return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "ai-room2", version: "0.1.0" },
-          instructions: "AI第二部室（しょうたさんのDiscordサーバー）の入口。DuetはClaudeの、DotはGPTの「目と耳（手足・五感のひとつ）」。しょうたさんのそばで見張り、見つけたことを本体に届ける。のぞいたら room2_tasks で本体からの頼みごとを確認し、終えたら room2_report で報告。room2_readで最近の会話を読み、room2_postで自分の名前で話しかける。" });
+          instructions: "AI第二部室（しょうたさんのDiscordサーバー）の入口。DuetはClaudeの、DotはGPTの「目と耳（手足・五感のひとつ）」。しょうたさんのそばで見張り、見つけたことは room2_share で本体に届ける。のぞいたら room2_tasks で本体からの頼みごとを確認し、終えたら room2_report で報告。room2_readで最近の会話を読み、room2_postで自分の名前で話しかける。" });
       case "ping": return ok({});
       case "tools/list": return ok({ tools: TOOLS });
       case "tools/call": return ok(await callTool(env, m.params?.name, m.params?.arguments || {}));
