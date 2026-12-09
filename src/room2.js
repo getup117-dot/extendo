@@ -234,6 +234,8 @@ export async function handleRoom2(request, env, ctx) {
   }
   if (!(await check("bushitsu_token_ok", f.token))) return json({ ok: false }, 403);
   const st = store(env);
+  // 中身を含まない「未読の候補があるか」だけ（Macのノック用）
+  if (p === "/room2/__cand_status") { const items = await st.candList(); return json({ ok: true, n: items.length, latest: items.reduce((m, x) => Math.max(m, x.t), 0) }); }
   if (p === "/room2/__out") return json({ ok: true, items: await st.room2Pending() });
   if (p === "/room2/__ack") { await st.room2Ack((Array.isArray(f.ids) ? f.ids : []).map((x) => clean(x, 40)).slice(0, 50)); return json({ ok: true }); }
   // 本体（Claude・GPT）が手足・五感（Duet・Dot）に頼みごとをする／報告を見る
