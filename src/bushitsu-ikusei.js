@@ -33,11 +33,11 @@ export async function handleIkusei(request, env) {
     const m = M[today] || {};
     const card = cards.find((c) => c.skip !== today) || null;
     const now = hpmp(m, D[today]);
-    // きょうの天気：HPとMPの平均で決める（70以上 晴れ／40〜69 くもり／40未満 雨）。材料がない日は3人の「調子」を参考に、それもなければ null
+    // きょうの天気：HPとMPの平均で5段階（85以上 快晴／70〜84 晴れ／40〜69 くもり／25〜39 小雨／25未満 雨）。材料がない日は3人の「調子」を参考に、それもなければ null
     const v = avg([now.hp, now.mp]);
-    const wx = v == null ? (m.cond === "中" ? "くもり" : m.cond === "軽" ? "雨" : null) : v >= 70 ? "晴れ" : v >= 40 ? "くもり" : "雨";
+    const wx = v == null ? (m.cond === "中" ? "くもり" : m.cond === "軽" ? "小雨" : null) : v >= 85 ? "快晴" : v >= 70 ? "晴れ" : v >= 40 ? "くもり" : v >= 25 ? "小雨" : "雨";
     return json({
-      today, wx, cond: wx === "晴れ" || wx === "くもり" ? "中" : "軽", // cond は古い画面向けに残す
+      today, wx, cond: ["快晴", "晴れ", "くもり"].includes(wx) ? "中" : "軽", // cond は古い画面向けに残す
       meter: { sleep: m.sleep ?? null, food: m.food ?? null, move: m.move ?? null, refresh: m.refresh ?? null, stress: m.stress ?? null, med: medScore(D[today] || 0), medMin: D[today] || 0 },
       ...now, week, board, card, more: cards.filter((c) => c.skip !== today).length > 1,
     });
