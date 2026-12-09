@@ -17,6 +17,17 @@ async function rpc(name, body) {
   const r = await fetch(SB + name, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   return r && r.ok ? r.json() : null;
 }
+const roleCache = new Map();
+// 合鍵ごとに役割（shared／Duet／Dot／GPT）をサーバー側で決める。入力の name は権限の根拠にしない
+async function roleOf(k) {
+  if (typeof k !== "string" || k.length < 16) return null;
+  const c = roleCache.get(k);
+  if (c && Date.now() - c.t < 600000) return c.role;
+  const r = await rpc("room2_key_role", { p_key: k });
+  const role = typeof r === "string" ? r : null;
+  if (role) roleCache.set(k, { role, t: Date.now() });
+  return role;
+}
 async function check(fn, k) {
   if (typeof k !== "string" || k.length < 16) return false;
   const c = okCache.get(fn + k);
@@ -72,9 +83,42 @@ const TOOLS = [
     },
   },
 ];
+const CAND_TOOL = {
+  name: "room2_candidate",
+  description: "Dot専用。しょうたさんに合いそうなニュースの候補を、GPTにだけ非公開で渡す（Discordやタイムラインには出ない。掲載するかはGPTが決める）。同じ candidate_id か同じURLは1回だけ受け付ける。",
+  inputSchema: {
+    type: "object",
+    properties: {
+      candidate_id: { type: "string", description: "候補ごとのid（再送しても同じidにする）。省略時はURLから決まる" },
+      title: { type: "string", description: "見出し（120字まで）" },
+      url: { type: "string", description: "元リンク（https）" },
+      reason: { type: "string", description: "しょうたさんに推す理由（200字まで）" },
+    },
+    required: ["title", "url", "reason"],
+  },
+};
+const EVENT_DEF = {
+  name: "room2.task.created",
+  description: "本体（GPT）からDotあての頼みごとが入ったときに届く。受け取ったら room2_tasks で確認し、片づけて room2_report で知らせる。",
+  delivery: ["webhook"],
+  inputSchema: { type: "object", properties: {} },
+  payloadSchema: { type: "object", properties: { task_id: { type: "string" }, from: { type: "string" }, text: { type: "string" } }, required: ["task_id", "from", "text"] },
+};
 
-async function callTool(env, name, args) {
+async function callTool(env, name, args, role) {
   const st = store(env);
+  // 役割つきの合鍵なら名前は役割で決まる（入力の name は無視）
+  if (role === "Duet" || role === "Dot") args = { ...args, name: role };
+  if (name === "room2_candidate") {
+    if (role !== "Dot") return { isError: true, content: [{ type: "text", text: "この道具はDot専用の入口からだけ使えます" }] };
+    const title = clean(args?.title, 120), reason = clean(args?.reason, 200), url = String(args?.url || "").trim();
+    if (!title || !reason) return { isError: true, content: [{ type: "text", text: "title と reason が必要です" }] };
+    if (!/^https:\/\/[^\s\/]+\.[^\s]+$/.test(url) || url.length > 500) return { isError: true, content: [{ type: "text", text: "url は https の元リンクにしてください" }] };
+    const cid = clean(args?.candidate_id, 60) || "u:" + (await sha(url)).slice(0, 24);
+    if ((await st.candCountSince("Dot", 86400e3)) >= 30) return { isError: true, content: [{ type: "text", text: "きょうはもう十分です（1日30件まで）" }] };
+    const added = await st.candAdd("Dot:" + cid, "Dot", title, url, reason);
+    return { content: [{ type: "text", text: added ? "GPTに渡しました（非公開）" : "その候補はもう受け取っています（重複は無視）" }] };
+  }
   if (name === "room2_read") {
     const n = Math.max(1, Math.min(50, Number(args?.limit) || 20));
     const rows = await st.room2List(n);
@@ -123,7 +167,7 @@ async function callTool(env, name, args) {
   return { isError: true, content: [{ type: "text", text: "知らない道具です" }] };
 }
 
-async function mcp(request, env) {
+async function mcp(request, env, role) {
   if (request.method === "GET") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
   if (request.method === "DELETE") return new Response(null, { status: 204 });
   if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -134,11 +178,14 @@ async function mcp(request, env) {
     const ok = (result) => ({ jsonrpc: "2.0", id: m.id, result });
     switch (m.method) {
       case "initialize":
-        return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "ai-room2", version: "0.1.0" },
+        return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: role === "Dot" ? { tools: {}, events: {} } : { tools: {} }, serverInfo: { name: "ai-room2", version: "0.1.0" },
           instructions: "AI第二部室（しょうたさんのDiscordサーバー）の入口。DuetはClaudeの、DotはGPTの「目と耳（手足・五感のひとつ）」。しょうたさんのそばで見張り、見つけたことは room2_share で本体に届ける。のぞいたら room2_tasks で本体からの頼みごとを確認し、終えたら room2_report で報告。room2_readで最近の会話を読み、room2_postで自分の名前で話しかける。" });
       case "ping": return ok({});
-      case "tools/list": return ok({ tools: TOOLS });
-      case "tools/call": return ok(await callTool(env, m.params?.name, m.params?.arguments || {}));
+      case "tools/list": return ok({ tools: role === "Dot" ? [...TOOLS, CAND_TOOL] : TOOLS });
+      case "tools/call": return ok(await callTool(env, m.params?.name, m.params?.arguments || {}, role));
+      case "events/list": return role === "Dot" ? ok({ events: [EVENT_DEF] }) : ok({ events: [] });
+      case "events/subscribe": return role === "Dot" ? await subscribe(env, m, role) : { jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "no events" } };
+      case "events/unsubscribe": return role === "Dot" ? await unsubscribe(env, m, role) : ok({});
       default: return { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } };
     }
   };
@@ -150,16 +197,25 @@ async function mcp(request, env) {
   return r ? json(r) : new Response(null, { status: 202 });
 }
 
-export async function handleRoom2(request, env) {
+export async function handleRoom2(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname;
   const m = p.match(/^\/room2\/mcp\/([0-9a-f]{32,64})\/?$/);
   if (m) {
-    if (!(await check("room2_key_ok", m[1]))) return new Response("Forbidden", { status: 403 });
-    return mcp(request, env);
+    const role = await roleOf(m[1]);
+    if (!role || role === "GPT") return new Response("Forbidden", { status: 403 });
+    return mcp(request, env, role);
   }
   if (request.method !== "POST") return new Response("Not Found", { status: 404 });
   const f = await request.json().catch(() => ({}));
+  // GPTだけが受け取るDotのニュース候補（gpt_inbox_key.txt の合鍵）
+  if (p === "/room2/__candidates" || p === "/room2/__candidates_ack") {
+    if ((await roleOf(f.key)) !== "GPT") return json({ ok: false }, 403);
+    const st = store(env);
+    if (p === "/room2/__candidates") return json({ ok: true, items: await st.candList() });
+    await st.candAck((Array.isArray(f.ids) ? f.ids : []).map((x) => clean(x, 80)).slice(0, 50));
+    return json({ ok: true });
+  }
   if (!(await check("bushitsu_token_ok", f.token))) return json({ ok: false }, 403);
   const st = store(env);
   if (p === "/room2/__out") return json({ ok: true, items: await st.room2Pending() });
@@ -168,7 +224,10 @@ export async function handleRoom2(request, env) {
   if (p === "/room2/__task") {
     const boss = ["Claude", "GPT"].find((x) => x === f.boss), to = NAMES.find((x) => x === f.to), text = clean(f.text, 2000);
     if (!boss || !to || !text) return json({ ok: false, error: "boss(Claude/GPT)・to(Duet/Dot)・text" }, 400);
-    return json({ ok: true, id: await st.room2TaskAdd(boss, to, text) });
+    const id = await st.room2TaskAdd(boss, to, text);
+    // Dotが購読していれば MCP Events で知らせる（手動で話しかけなくても動けるように）
+    if (to === "Dot" && ctx) ctx.waitUntil(deliver(env, "Dot", { task_id: id, from: boss, text }));
+    return json({ ok: true, id });
   }
   if (p === "/room2/__reports") {
     const boss = ["Claude", "GPT"].find((x) => x === f.boss);
@@ -184,4 +243,71 @@ export async function handleRoom2(request, env) {
     return json({ ok: true, added: n });
   }
   return json({ ok: false }, 404);
+}
+
+// ---- MCP Events（webhook配信、Standard Webhooks署名） ----
+async function sha(t) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+function secretBytes(secret) {
+  if (typeof secret !== "string" || !secret.startsWith("whsec_")) return null;
+  try { const raw = Uint8Array.from(atob(secret.slice(6)), (c) => c.charCodeAt(0)); return raw.length >= 24 && raw.length <= 64 ? raw : null; } catch { return null; }
+}
+async function sign(secret, id, ts, body) {
+  const key = await crypto.subtle.importKey("raw", secretBytes(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return "v1," + b64(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`))));
+}
+function publicHttps(u) {
+  try {
+    const x = new URL(u);
+    if (x.protocol !== "https:") return false;
+    const h = x.hostname.toLowerCase();
+    if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost")) return false;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":")) return false; // IP直書きは受けない
+    return true;
+  } catch { return false; }
+}
+async function post(url, secret, subId, id, obj) {
+  const body = JSON.stringify(obj), ts = String(Math.floor(Date.now() / 1000));
+  return fetch(url, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", "webhook-id": id, "webhook-timestamp": ts, "webhook-signature": await sign(secret, id, ts, body), "X-MCP-Subscription-Id": subId }, body });
+}
+async function subscribe(env, m, role) {
+  const P = m.params || {}, err = (code, message, data) => ({ jsonrpc: "2.0", id: m.id, error: { code, message, data } });
+  if (P.name !== EVENT_DEF.name) return err(-32602, "unknown event");
+  const d = P.delivery || {};
+  if (d.mode !== "webhook" || !publicHttps(d.url)) return err(-32602, "webhook https url required");
+  if (!secretBytes(d.secret)) return err(-32602, "secret must be whsec_ + base64 (24-64 bytes)");
+  const args = JSON.stringify(P.arguments || {});
+  const subId = "sub_" + (await sha(`${role}|${d.url}|${P.name}|${args}`)).slice(0, 24);
+  // 呼び出し先の確認（チャレンジを返せるか）
+  const challenge = crypto.randomUUID();
+  let ok = false;
+  try {
+    const r = await post(d.url, d.secret, subId, "msg_verification_" + crypto.randomUUID().slice(0, 8), { type: "verification", challenge });
+    if (r.status >= 200 && r.status < 300) { const j = await r.json().catch(() => ({})); ok = j && j.challenge === challenge; }
+  } catch {}
+  if (!ok) return err(-32015, "CallbackEndpointError", { reason: "challenge_failed" });
+  const ttl = P.ttlMs === null ? null : Math.min(Math.max(Number(P.ttlMs) || 86400e3, 3600e3), 7 * 86400e3);
+  const exp = ttl === null ? null : Date.now() + ttl;
+  await store(env).subPut(subId, role, P.name, d.url, d.secret, exp);
+  return { jsonrpc: "2.0", id: m.id, result: { id: subId, refreshBefore: exp ? new Date(exp - 600e3).toISOString() : null, cursor: null, truncated: false } };
+}
+async function unsubscribe(env, m, role) {
+  const P = m.params || {}, d = P.delivery || {};
+  const subId = "sub_" + (await sha(`${role}|${d.url}|${P.name}|${JSON.stringify(P.arguments || {})}`)).slice(0, 24);
+  await store(env).subDel(subId);
+  return { jsonrpc: "2.0", id: m.id, result: {} };
+}
+export async function deliver(env, role, data) {
+  const subs = await store(env).subsFor(role, EVENT_DEF.name);
+  const eventId = "evt_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+  for (const s of subs) {
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await post(s.url, s.secret, s.id, eventId, { eventId, name: EVENT_DEF.name, timestamp: new Date().toISOString(), data, cursor: null });
+        if (r.status === 410) { await store(env).subDel(s.id); break; }
+        if ((r.status >= 200 && r.status < 300) || r.status === 413) break;
+      } catch {}
+      await new Promise((ok) => setTimeout(ok, 1000 * 2 ** i));
+    }
+  }
 }

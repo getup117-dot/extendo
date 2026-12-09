@@ -57,6 +57,30 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
     return this.sql.exec(`SELECT id, worker, text, report, rt, done FROM room2task WHERE boss = ? AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
   }
+  // Dotのニュース候補（GPT宛て・非公開）とMCP Eventsの購読
+  room2Init2() {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS cand(id TEXT PRIMARY KEY, src TEXT, title TEXT, url TEXT, reason TEXT, t INTEGER, acked INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS evsub(id TEXT PRIMARY KEY, role TEXT, name TEXT, url TEXT, secret TEXT, exp INTEGER, t INTEGER)`);
+  }
+  candAdd(id, src, title, url, reason) {
+    this.room2Init2();
+    if (this.sql.exec(`SELECT COUNT(*) AS n FROM cand WHERE id = ?`, id).one().n) return false;
+    this.sql.exec(`INSERT INTO cand(id, src, title, url, reason, t) VALUES(?,?,?,?,?,?)`, id, src, title, url, reason, Date.now());
+    this.sql.exec(`DELETE FROM cand WHERE id IN (SELECT id FROM cand ORDER BY t DESC LIMIT -1 OFFSET 300)`);
+    return true;
+  }
+  candCountSince(src, ms) { this.room2Init2(); return this.sql.exec(`SELECT COUNT(*) AS n FROM cand WHERE src = ? AND t > ?`, src, Date.now() - ms).one().n; }
+  candList() { this.room2Init2(); return this.sql.exec(`SELECT id, src, title, url, reason, t FROM cand WHERE acked = 0 ORDER BY t LIMIT 50`).toArray(); }
+  candAck(ids) { this.room2Init2(); for (const id of ids) this.sql.exec(`UPDATE cand SET acked = 1 WHERE id = ?`, id); }
+  subPut(id, role, name, url, secret, exp) {
+    this.room2Init2();
+    this.sql.exec(`INSERT OR REPLACE INTO evsub(id, role, name, url, secret, exp, t) VALUES(?,?,?,?,?,?,?)`, id, role, name, url, secret, exp, Date.now());
+  }
+  subDel(id) { this.room2Init2(); this.sql.exec(`DELETE FROM evsub WHERE id = ?`, id); }
+  subsFor(role, name) {
+    this.room2Init2();
+    return this.sql.exec(`SELECT id, url, secret FROM evsub WHERE role = ? AND name = ? AND (exp IS NULL OR exp > ?)`, role, name, Date.now()).toArray();
+  }
   room2Ack(ids) { for (const id of ids) this.sql.exec(`UPDATE room2 SET acked = 1 WHERE id = ? AND dir='out'`, id); }
   // メーターは来た項目だけ上書き（Museが睡眠、GPTが運動…と別々に書けるように）
   setMeter(day, m) {

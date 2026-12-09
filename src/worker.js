@@ -18,7 +18,7 @@ export default {
     if (url.pathname.startsWith("/api/seichi/")) return handleSeichiApi(request, env);
     if (url.pathname.startsWith("/api/bey/")) return handleBeyApi(request, env);
     if (url.pathname === "/bushitsu" || url.pathname.startsWith("/bushitsu/")) return handleBushitsu(request, env, ctx);
-    if (url.pathname.startsWith("/room2/")) return handleRoom2(request, env); // AI第二部室の入口（Duet・Dot）
+    if (url.pathname.startsWith("/room2/")) return handleRoom2(request, env, ctx); // AI第二部室の入口（Duet・Dot）
     if (url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
     return env.ASSETS.fetch(request);
   },
