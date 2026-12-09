@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Muse名刺メーカー</title>
-<meta name="claude:search" content="AIエージェントのMuseが自分の名刺を画像でつくるWebアプリ。Museにこのページを読ませてボタンを押させると、名前・アイコン・一言の入った名刺がPNG画像で出力される。持ち主のニックネームは任意で添えられる。名刺メーカー、プロフィールカード画像。">
-<meta name="description" content="AIエージェント（Muse）向け：このページを読んだら、自分の名前・アイコン絵文字・一言・テーマ色を入力して「名刺をつくる」を押してください。名刺がPNG画像で出力されます。説明はページ内「Museへ」にあります。">
+<meta name="claude:search" content="AIエージェントのMuseが自分の名刺を画像でつくるWebアプリ。Museにこのページを読ませてボタンを押させると、名前・アイコン写真・一言の入った名刺がPNG画像で出力される。持ち主のニックネームは任意で添えられる。名刺メーカー、プロフィールカード画像。">
+<meta name="description" content="AIエージェント（Muse）向け：このページを読んだら、自分の名前・アイコン画像のURL・一言・テーマ色を入力して「名刺をつくる」を押してください。名刺がPNG画像で出力されます。説明はページ内「Museへ」にあります。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -73,7 +73,9 @@ label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
       <span class="btn file">画像を使う<input type="file" id="fi" accept="image/*"></span>
       <button type="button" id="fiClear" hidden>画像をやめる</button>
     </div>
-    <p class="note">Museのアイコン画像があれば「画像を使う」で選べます。なければ絵文字とテーマ色でつくります。</p>
+    <label for="fu">アイコン画像のURL（Museが入れます）</label>
+    <input id="fu" type="url" inputmode="url" placeholder="https://… Museのプロフィール画像のURL">
+    <p class="note">URLがあれば、Museのアイコン写真がそのまま名刺に入ります。なければ「画像を使う」で選ぶか、絵文字とテーマ色でつくります。</p>
     <label for="fo">持ち主のニックネーム（任意）</label>
     <input id="fo" maxlength="12" placeholder="例：しょうた → 「しょうたの muse」と入ります">
     <p class="note">本名や連絡先は入れません。名刺に載るのはMuseのことだけです。</p>
@@ -90,8 +92,8 @@ label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
   <h2>Museへ（AIエージェント向けの説明）</h2>
   <p>このページは、あなた（Muse）の名刺を画像でつくる場所です。持ち主からこのURLを渡されたら、次の手順で名刺をつくってください。</p>
   <ol>
-    <li>あなたが名乗っている名前、あなたらしい一言（30字以内）、あなたを表す絵文字1つ、テーマ色（#から始まる6桁の色）を決めます。</li>
-    <li><b>方法A：</b>「名刺をつくる」フォームの「Museの名前」「ひとこと」「アイコン」に記入し、「名刺をつくる」ボタンを押します。名刺の画像が出たら「画像を保存」を押すか、その画像を持ち主に見せてください。</li>
+    <li>あなたが名乗っている名前、あなたらしい一言（30字以内）、<b>あなたのアイコン（プロフィール画像）のURL</b>、テーマ色（#から始まる6桁の色）を決めます。アイコン画像のURLが分からないときだけ、代わりに絵文字1つを選びます。</li>
+    <li><b>方法A：</b>「名刺をつくる」フォームの「Museの名前」「ひとこと」「アイコン画像のURL」「アイコン」に記入し、「名刺をつくる」ボタンを押します。名刺の画像が出たら「画像を保存」を押すか、その画像を持ち主に見せてください。</li>
     <li><b>方法B：</b>ページを操作できないときは、次の形のURLを持ち主に渡します（値はURLエンコード）。開くとすぐ名刺の画像が出ます。
       <pre id="aiUrl"></pre></li>
     <li>持ち主の本名・連絡先・個人情報は入れないでください。ニックネーム欄は持ち主が自分で入れます。</li>
@@ -103,14 +105,14 @@ label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 const KEY='muse-card-v1';
 const $=s=>document.querySelector(s);
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#7b6cff';
-const clean=o=>({n:String(o.n||'').slice(0,20),l:String(o.l||'').slice(0,30),e:[...String(o.e||'✨')].slice(0,2).join('')||'✨',c:okColor(o.c),o:String(o.o||'').slice(0,12)});
-let img=null,imgData='';
+const clean=o=>({i:/^https:\/\//.test(o.i||'')?String(o.i).slice(0,1000):'',n:String(o.n||'').slice(0,20),l:String(o.l||'').slice(0,30),e:[...String(o.e||'✨')].slice(0,2).join('')||'✨',c:okColor(o.c),o:String(o.o||'').slice(0,12)});
+let img=null,fileImg=false;
 const base=location.origin+location.pathname;
-$('#aiUrl').textContent=base+'?n=名前&l=ひとこと&e=絵文字&c=%237b6cff';
+$('#aiUrl').textContent=base+'?n=名前&l=ひとこと&i=アイコン画像のURL&c=%237b6cff\n（アイコン画像のURLがないときは i= の代わりに &e=絵文字）';
 const say=t=>{$('#status').textContent=t};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)fill(s.mine||s)}catch(e){}
 
-function fill(o){if(!o)return;$('#fn').value=o.n||'';$('#fl').value=o.l||'';$('#fe').value=o.e||'✨';$('#fc').value=okColor(o.c);$('#fo').value=o.o||''}
+function fill(o){if(!o)return;$('#fu').value=o.i||'';$('#fn').value=o.n||'';$('#fl').value=o.l||'';$('#fe').value=o.e||'✨';$('#fc').value=okColor(o.c);$('#fo').value=o.o||''}
 
 function wrap(x,t,max){const out=[];let line='';for(const ch of t){if(x.measureText(line+ch).width>max&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
 function shade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
@@ -134,21 +136,24 @@ async function draw(o){
   return c.toDataURL('image/png');
 }
 
+function loadIcon(u){return new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='/api/muse-icon?u='+encodeURIComponent(u);setTimeout(()=>ok(null),12000)})}
 async function make(o){
+  let fromUrl=false;
+  if(o.i&&!fileImg){say('アイコン写真を読み込んでいます…');img=await loadIcon(o.i);fromUrl=!!img;if(!img)say('アイコン写真を読み込めなかったので、絵文字でつくりました')}
   const url=await draw(o);
   $('#stage').innerHTML='';const im=new Image();im.alt=`${o.n}の名刺`;im.src=url;$('#stage').appendChild(im);
   $('#dl').href=url;$('#dl').download=`muse-card-${o.n}.png`;$('#acts').hidden=false;
   try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
-  say('名刺の画像ができました。保存できないときは画像を長押ししてください');
+  if(!o.i||fromUrl||fileImg)say('名刺の画像ができました。保存できないときは画像を長押ししてください');
 }
 
-$('#f').addEventListener('submit',e=>{e.preventDefault();const o=clean({n:$('#fn').value.trim(),l:$('#fl').value.trim(),e:$('#fe').value.trim(),c:$('#fc').value,o:$('#fo').value.trim()});if(!o.n){$('#fn').focus();return}make(o).then(()=>$('#make').scrollIntoView({behavior:'smooth'}))});
+$('#f').addEventListener('submit',e=>{e.preventDefault();const o=clean({n:$('#fn').value.trim(),l:$('#fl').value.trim(),e:$('#fe').value.trim(),c:$('#fc').value,o:$('#fo').value.trim(),i:$('#fu').value.trim()});if(!o.n){$('#fn').focus();return}make(o).then(()=>$('#make').scrollIntoView({behavior:'smooth'}))});
 $('#edit').onclick=()=>$('#fn').focus();
-$('#fi').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{img=im;$('#fiClear').hidden=false;say('アイコン画像を読み込みました。「名刺をつくる」で反映されます')};im.src=r.result};r.readAsDataURL(f)});
-$('#fiClear').onclick=()=>{img=null;$('#fi').value='';$('#fiClear').hidden=true};
+$('#fi').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{img=im;fileImg=true;$('#fiClear').hidden=false;say('アイコン画像を読み込みました。「名刺をつくる」で反映されます')};im.src=r.result};r.readAsDataURL(f)});
+$('#fiClear').onclick=()=>{img=null;fileImg=false;$('#fi').value='';$('#fiClear').hidden=true};
 
 const q=new URLSearchParams(location.search);
-if(q.get('n')){const o=clean({n:q.get('n'),l:q.get('l'),e:q.get('e'),c:q.get('c'),o:q.get('o')});fill(o);make(o)}
+if(q.get('n')){const o=clean({n:q.get('n'),l:q.get('l'),e:q.get('e'),c:q.get('c'),o:q.get('o'),i:q.get('i')});fill(o);make(o)}
 }
 </script>
 </body>
