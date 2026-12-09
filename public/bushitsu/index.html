@@ -142,7 +142,7 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
 <main class="wrap">
 <section class="view on" id="v-home">
   <div class="room" id="room">
-    <canvas id="bg" width="160" height="120" aria-label="ドット絵の部室"></canvas>
+    <canvas id="bg" width="160" height="120" aria-label="ドット絵の部室"></canvas><div class="lamp" id="lamp" hidden></div>
   </div>
   <div class="status" id="status"></div>
   
@@ -228,6 +228,13 @@ a.share{display:block;color:inherit;text-decoration:none}
 .ab.off{opacity:.45;font-weight:400}
 </style>
 <section class="view" id="v-log">
+  <div class="hm" id="hm"></div>
+  <h2 class="sec">瞑想</h2>
+  <div class="zen" id="zen"><button data-z="1">1分</button><button data-z="3">3分</button><button data-z="5">5分</button><button data-z="10">10分</button></div>
+  <h2 class="sec">黒板</h2>
+  <div class="board" id="board"></div>
+  <div id="rcard"></div>
+  <details class="old"><summary>前の練習メニュー（この端末だけ）</summary>
   <div class="pc" id="pc"></div>
   <h2 class="sec">きょうの練習</h2>
   <div class="menu" id="habits"></div>
@@ -235,7 +242,38 @@ a.share{display:block;color:inherit;text-decoration:none}
   <h2 class="sec">特殊能力</h2>
   <div class="abil" id="abil"></div>
   <p class="small">記録はこの端末に残ります。能力の数字は直近30日の練習から毎日変わります。</p>
+  </details>
 </section>
+<div class="zt" id="zt" hidden><div class="zring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="zarc" cx="60" cy="60" r="52"/></svg><div class="zn" id="zn">0:00</div></div><p id="zmsg">目を閉じて、息を数えるだけ</p><button id="zstop">やめる</button></div>
+<style>
+.lamp{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,#ffcf7a 0,#ffcf7a00 60%);mix-blend-mode:soft-light;transition:opacity 1s}
+.lamp.dim{background:#0a1020;mix-blend-mode:multiply}
+.hm{background:var(--card);border-radius:14px;padding:12px 14px}
+.hm .row{display:grid;grid-template-columns:34px minmax(0,1fr) 40px;align-items:center;gap:8px;margin:4px 0}
+.hm .row b{font-weight:800}.hm .row .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.hm .bar{margin:0;height:10px}
+.hm .parts{font-size:12px;color:var(--sub);margin:0 0 8px 42px}
+.hm .ikc{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--ink);margin-bottom:6px}
+.hm .wk{display:flex;gap:4px;margin:8px 0 0 42px;align-items:flex-end;height:28px}.hm .wk i{flex:1;background:var(--acc);opacity:.7;border-radius:3px 3px 0 0;min-height:2px}.hm .wk i.n{background:var(--line);opacity:.35}
+.zen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.zen button{min-height:56px;border:0;border-radius:14px;background:#2b8bd9;color:#fff;font-weight:800;font-size:16px}
+.zen+.small{margin-top:6px}
+.board{background:#21352b;color:#eef5e9;border:6px solid #8a5a33;border-radius:10px;padding:10px 12px;font-family:"Zen Maru Gothic",system-ui,sans-serif;min-height:60px}
+.board li{list-style:none;display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px dashed #ffffff22;font-size:14px}.board li:last-child{border:0}
+.board ul{margin:0;padding:0}.board .tg{flex:none;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#ffd66b;color:#2a2118}.board .tg.r{background:#9fd3ff}
+.board .w{flex:none;font-size:11px;opacity:.7;margin-left:auto}.board .em{opacity:.7;font-size:13px;margin:4px 0}
+.rc{margin-top:16px;background:var(--card);border-radius:14px;padding:14px;border-left:5px solid var(--acc)}
+.rc .k{font-size:12px;color:var(--sub);font-weight:700}.rc h3{margin:2px 0 10px;font-size:17px}
+.rc .go{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:16px}
+.rc .sub2{display:flex;gap:8px;margin-top:8px}.rc .sub2 button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);font-size:14px}
+.rc dl{margin:10px 0 0;font-size:14px}.rc dt{font-size:12px;color:var(--sub);font-weight:700;margin-top:8px}.rc dd{margin:2px 0 0}
+.rc .tm{font-size:28px;font-weight:800;text-align:center;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.old{margin-top:24px}.old summary{color:var(--sub);font-size:13px;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.zt{position:fixed;inset:0;z-index:90;background:#0b1622f2;color:#e7eef6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}.zt[hidden]{display:none}
+.zring{position:relative;width:220px;height:220px}.zring svg{width:100%;height:100%;transform:rotate(-90deg)}.zring circle{fill:none;stroke:#ffffff1a;stroke-width:6}.zring #zarc{stroke:#7fc4ff;stroke-linecap:round;stroke-dasharray:326.7;transition:stroke-dashoffset 1s linear}
+.zn{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:300;font-variant-numeric:tabular-nums}
+.zt p{margin:0;opacity:.8}.zt button{min-height:48px;min-width:140px;border:1px solid #ffffff44;border-radius:99px;background:none;color:inherit;font-size:15px}
+</style>
 </main>
 
 <style>
@@ -340,14 +378,14 @@ ids.forEach((id,i)=>setTimeout(function loop(){if(Math.random()<.6)wander(id);se
 
 let lastP='';
 /* いまの状態（Mac miniのHammerspoonがSupabaseに書く） */
-const SB='https://ulnuwlvayctgvifnacwt.supabase.co/rest/v1/bushitsu_status?select=who,state,note,updated_at,today_count,count_at',SBK='sb_publishable_PXoCtb7nHew3_bnfU1kNMA_k9DrpmVS';
+const SB='/bushitsu/__status';
 let live={};
 const ago=m=>m<1?'いま':m<60?Math.floor(m)+'分前':Math.floor(m/60)+'時間前';
 function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.parse(x.updated_at))/60000;
  if(x.state==='thinking')return{k:'thinking',label:'考え中・'+ago(m)+'から'};
  if(x.state==='done'&&m<15)return{k:'done',label:'ひと段落・'+ago(m)};
  return{k:'idle',label:'ひま'}}
-async function poll(){try{const r=await fetch(SB,{headers:{apikey:SBK},cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
+async function poll(){try{const r=await fetch(SB,{cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
  ids.forEach(id=>{const L=liveOf(id);els[id].classList.toggle('thinking',!!L&&L.k==='thinking')});status()}
 /* のこり元気：今日Mac miniのlog.mdに出てきた回数から（60回で空）。正確な使用量ではなく目安 */
 const FULL=60;
@@ -418,6 +456,54 @@ $('#habits').addEventListener('click',e=>{const b=e.target.closest('[data-h]');i
  renderLog()});
 $('#habits').addEventListener('change',e=>{if(e.target.id!=='memo')return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k].journal=log[k].journal||{};r.memo=e.target.value;save('bs.log',log)});
 renderLog();
+
+/* わたし育成：HP/MP・瞑想・黒板・再開カード（記録は部室の中＝入室チェックの内側） */
+let ik=null;const restKey='bs.rest';
+const NM={claude:'Claude',gpt:'GPT',muse:'Muse',me:'しょうた'};
+const fmtV=v=>v==null?'—':v;
+function bar(v,c){return '<div class="bar"><i style="width:'+(v||0)+'%;background:'+c+'"></i></div>'}
+function renderIk(){if(!ik)return;const m=ik.meter;
+ const parts=(a)=>a.map(([l,v])=>l+' '+fmtV(v)).join('・');
+ $('#hm').innerHTML='<span class="ikc">きょうの調子：'+(ik.cond==='中'?'ふつうに動ける日':'軽めの日')+'</span>'+
+  '<div class="row"><b>HP</b>'+bar(ik.hp,'#e94f37')+'<span class="v">'+fmtV(ik.hp)+'</span></div><div class="parts">'+parts([['睡眠',m.sleep],['食事',m.food],['運動',m.move]])+'</div>'+
+  '<div class="row"><b>MP</b>'+bar(ik.mp,'#2b59ff')+'<span class="v">'+fmtV(ik.mp)+'</span></div><div class="parts">'+parts([['瞑想',m.med],['リフレッシュ',m.refresh]])+'・ストレス '+(m.stress||'—')+'</div>'+
+  '<div class="wk" title="この1週間のHPとMP">'+ik.week.map(w=>{const v=w.hp==null&&w.mp==null?null:Math.round(((w.hp??w.mp)+(w.mp??w.hp))/2);return '<i class="'+(v==null?'n':'')+'" style="height:'+(v==null?2:Math.max(8,v))+'%"></i>'}).join('')+'</div>';
+ $('#zen').nextElementSibling?.classList.contains('small')||$('#zen').insertAdjacentHTML('afterend','<p class="small" id="zsum"></p>');
+ $('#zsum').textContent=m.medMin?'きょうは '+m.medMin+'分。もう一度やると、そのぶんMPが上がります':'1分でもMPに入ります';
+ const b=ik.board.filter(x=>x.day===ik.today);const olds=ik.board.filter(x=>x.day!==ik.today).slice(0,3);
+ const li=x=>'<li><span class="tg'+(x.tag==='休んだ'?' r':'')+'">'+esc(x.tag)+'</span><span>'+esc(x.text)+'</span><span class="w">'+(NM[x.who]||'')+'</span></li>';
+ $('#board').innerHTML=(b.length?'<ul>'+b.map(li).join('')+'</ul>':'<p class="em">きょうはまだ白紙。進んだことも、休めたことも、3人がここに貼ります</p>')+(olds.length?'<p class="em" style="margin-top:10px">きのうまで</p><ul>'+olds.map(li).join('')+'</ul>':'');
+ renderCard();lampOn()}
+let cardOpen=false,ctm=null;
+function renderCard(){const c=ik&&ik.card;const el=$('#rcard');if(!c||load(restKey,'')===ik.today){el.innerHTML='';return}
+ const light=ik.cond!=='中';
+ el.innerHTML='<div class="rc"><div class="k">きょうの1枚・続きから</div><h3>'+esc(c.title)+'</h3>'+
+  (cardOpen?'<dl>'+(c.last?'<dt>前回</dt><dd>'+esc(c.last)+'</dd>':'')+'<dt>次の一手</dt><dd>'+esc(c.next)+'</dd></dl>'+(light?'':'<div class="tm" id="ctm">2:00</div>'):
+   '<button class="go" data-c="open">'+(light?'見るだけ':'2分だけ続き')+'</button>')+
+  '<div class="sub2">'+(ik.more?'<button data-c="next">別のお題</button>':'')+'<button data-c="rest">今日は休む</button></div></div>';
+ if(cardOpen&&!light)startCt()}
+function startCt(){clearInterval(ctm);let s=120;ctm=setInterval(()=>{s--;const e=$('#ctm');if(!e){clearInterval(ctm);return}e.textContent=Math.floor(s/60)+':'+pad(s%60);if(s<=0){clearInterval(ctm);e.textContent='2分おつかれさま';say('claude','2分、ちゃんと進みましたね')}},1000)}
+$('#rcard').addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b||!ik?.card)return;const a=b.dataset.c;
+ if(a==='open'){cardOpen=true;renderCard();return}
+ cardOpen=false;clearInterval(ctm);
+ if(a==='rest'){save(restKey,ik.today);pop('今日は休む。それも前進です')}
+ await fetch('/bushitsu/__card',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:a,id:ik.card.id})}).catch(()=>{});loadIk()});
+function lampOn(){const l=$('#lamp');if(!l||!ik)return;const v=ik.hp==null&&ik.mp==null?null:((ik.hp??ik.mp)+(ik.mp??ik.hp))/2;
+ if(v==null){l.hidden=true;return}l.hidden=false;l.classList.toggle('dim',v<40);l.style.opacity=v<40?((40-v)/40*.35).toFixed(2):((v-40)/60*.9).toFixed(2)}
+async function loadIk(){try{const r=await fetch('/bushitsu/__ikusei',{cache:'no-store'});if(r.ok){ik=await r.json();renderIk()}}catch(e){}}
+/* 瞑想タイマー */
+let zt=null,zlock=null;
+function zEnd(min){clearInterval(zt);zt=null;$('#zt').hidden=true;try{zlock&&zlock.release()}catch(e){}zlock=null;
+ if(min<1)return;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ const k=dkey(new Date());log[k]=log[k]||{};(log[k].zen=log[k].zen||{}).done=true;save('bs.log',log);renderLog();
+ pop('瞑想 '+min+'分 MPアップ');say('claude','おかえりなさい。'+min+'分、静かでしたね');
+ fetch('/bushitsu/__med',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({min})}).then(loadIk).catch(()=>{})}
+$('#zen').addEventListener('click',async e=>{const b=e.target.closest('[data-z]');if(!b||zt)return;const total=+b.dataset.z*60;const t0=Date.now();
+ $('#zt').hidden=false;$('#zmsg').textContent='目を閉じて、息を数えるだけ';try{zlock=await navigator.wakeLock?.request('screen')}catch(e){}
+ const arc=$('#zarc'),C2=326.7;const tick=()=>{const el=Math.floor((Date.now()-t0)/1000);const left=Math.max(0,total-el);$('#zn').textContent=Math.floor(left/60)+':'+pad(left%60);arc.style.strokeDashoffset=(C2*el/total).toFixed(1);if(left<=0)zEnd(total/60)};
+ tick();zt=setInterval(tick,1000);
+ $('#zstop').onclick=()=>{zEnd(Math.floor((Date.now()-t0)/60000))}});
+loadIk();setInterval(()=>{if(!document.hidden)loadIk()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIk()});
 
 /* 絵柄の切りかえ */
 function applyArt(){$('#room').classList.toggle('g',artSel!=='claude');$('#room').classList.toggle('il',artSel==='il');document.querySelectorAll('#artsw .chip').forEach(b=>b.classList.toggle('on',b.dataset.a===artSel));ids.forEach(id=>{els[id].querySelector('img').src=cur(id)[0]});lastP='';status();renderTL()}

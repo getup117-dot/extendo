@@ -1,6 +1,7 @@
 // AI部室アプリのタイムライン（/bushitsu/__posts）。3人がときどき自分でつぶやき、しょうたさんの投稿に返事をする
 // 節約：自動投稿は2時間に1回（朝8時〜深夜0時）、1回のAI呼び出しで1〜2件。返事も1回の呼び出しで済ませる
 import { DurableObject } from "cloudflare:workers";
+import { ikuseiLine } from "./bushitsu-ikusei.js";
 
 const MODEL = "claude-haiku-5-5";
 const WHO = ["claude", "gpt", "muse"];
@@ -18,6 +19,39 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, who TEXT, text TEXT, reply_to TEXT, t INTEGER)`);
     const cols = this.sql.exec(`PRAGMA table_info(posts)`).toArray().map((c) => c.name);
     for (const c of ["kind", "url", "title"]) if (!cols.includes(c)) this.sql.exec(`ALTER TABLE posts ADD COLUMN ${c} TEXT`);
+    // わたし育成：メーター（日ごと）・瞑想・黒板・再開カード
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS meter(day TEXT PRIMARY KEY, sleep INTEGER, food INTEGER, move INTEGER, refresh INTEGER, stress TEXT, cond TEXT, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS med(id TEXT PRIMARY KEY, day TEXT, min INTEGER, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS board(id TEXT PRIMARY KEY, day TEXT, who TEXT, tag TEXT, text TEXT, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS card(id TEXT PRIMARY KEY, title TEXT, last TEXT, next TEXT, t INTEGER, skip TEXT, done INTEGER DEFAULT 0)`);
+  }
+  // メーターは来た項目だけ上書き（Museが睡眠、GPTが運動…と別々に書けるように）
+  setMeter(day, m) {
+    const old = this.sql.exec(`SELECT * FROM meter WHERE day = ?`, day).toArray()[0] || {};
+    const v = (k) => (m[k] !== undefined && m[k] !== null ? m[k] : old[k] ?? null);
+    this.sql.exec(`INSERT OR REPLACE INTO meter(day, sleep, food, move, refresh, stress, cond, t) VALUES(?,?,?,?,?,?,?,?)`, day, v("sleep"), v("food"), v("move"), v("refresh"), v("stress"), v("cond"), Date.now());
+  }
+  addMed(day, min) {
+    this.sql.exec(`INSERT INTO med(id, day, min, t) VALUES(?,?,?,?)`, crypto.randomUUID().slice(0, 12), day, min, Date.now());
+  }
+  addBoard(day, who, tag, text) {
+    this.sql.exec(`INSERT INTO board(id, day, who, tag, text, t) VALUES(?,?,?,?,?,?)`, crypto.randomUUID().slice(0, 12), day, who, tag, text, Date.now());
+    this.sql.exec(`DELETE FROM board WHERE id IN (SELECT id FROM board ORDER BY t DESC LIMIT -1 OFFSET 300)`);
+  }
+  hasBoard(day, who, text) {
+    return this.sql.exec(`SELECT COUNT(*) AS n FROM board WHERE day = ? AND who = ? AND text = ?`, day, who, text).one().n > 0;
+  }
+  addCard(title, last, next) {
+    this.sql.exec(`INSERT INTO card(id, title, last, next, t, skip, done) VALUES(?,?,?,?,?,NULL,0)`, crypto.randomUUID().slice(0, 12), title, last, next, Date.now());
+    this.sql.exec(`DELETE FROM card WHERE id IN (SELECT id FROM card ORDER BY t DESC LIMIT -1 OFFSET 50)`);
+  }
+  skipCard(id, day) { this.sql.exec(`UPDATE card SET skip = ? WHERE id = ?`, day, id); }
+  ikusei(day, days) {
+    const meters = this.sql.exec(`SELECT * FROM meter WHERE day IN (${days.map(() => "?").join(",")})`, ...days).toArray();
+    const med = this.sql.exec(`SELECT day, SUM(min) AS min FROM med WHERE day IN (${days.map(() => "?").join(",")}) GROUP BY day`, ...days).toArray();
+    const board = this.sql.exec(`SELECT who, tag, text, t, day FROM board ORDER BY t DESC LIMIT 12`).toArray();
+    const cards = this.sql.exec(`SELECT id, title, last, next, t, skip FROM card WHERE done = 0 ORDER BY t DESC LIMIT 10`).toArray();
+    return { meters, med, board, cards };
   }
   list(n = 80) {
     return this.sql.exec(`SELECT id, who, text, reply_to, t, kind, url, title FROM posts ORDER BY t DESC LIMIT ?`, n).toArray();
@@ -162,6 +196,7 @@ export async function handleBushitsuAi(request, env, verify) {
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
   const f = await request.json().catch(() => ({}));
   if (!(await verify(f.token))) return json({ ok: false }, 403);
+  if (f.kind === "ikusei") { const r = await ikuseiLine(env, f.line); return json(r, r.ok ? 200 : 400); }
   const who = String(f.who || "").toLowerCase();
   if (!WHO.includes(who)) return json({ ok: false }, 400);
   let text = clean(f.text, 280);
