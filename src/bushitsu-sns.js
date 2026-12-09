@@ -36,26 +36,37 @@ export class BushitsuStore extends DurableObject {
   room2List(n) { return this.sql.exec(`SELECT who, text, t FROM room2 ORDER BY t DESC LIMIT ?`, n).toArray(); }
   room2CountOut(who, ms) { return this.sql.exec(`SELECT COUNT(*) AS n FROM room2 WHERE dir='out' AND who = ? AND t > ?`, who, Date.now() - ms).one().n; }
   room2Pending() { return this.sql.exec(`SELECT id, who, text, t FROM room2 WHERE dir='out' AND acked = 0 ORDER BY t LIMIT 20`).toArray(); }
-  room2TaskAdd(boss, to, text) {
-    const id = crypto.randomUUID().slice(0, 8);
+  room2TaskInit() {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
-    this.sql.exec(`INSERT INTO room2task(id, boss, worker, text, t) VALUES(?,?,?,?,?)`, id, boss, to, text, Date.now());
+    const cols = this.sql.exec(`PRAGMA table_info(room2task)`).toArray().map((c) => c.name);
+    if (!cols.includes("priv")) this.sql.exec(`ALTER TABLE room2task ADD COLUMN priv INTEGER DEFAULT 0`);
+  }
+  room2TaskAdd(boss, to, text, priv = 0) {
+    const id = crypto.randomUUID().slice(0, 8);
+    this.room2TaskInit();
+    this.sql.exec(`INSERT INTO room2task(id, boss, worker, text, t, priv) VALUES(?,?,?,?,?,?)`, id, boss, to, text, Date.now(), priv ? 1 : 0);
     return id;
   }
   room2Tasks(worker) {
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
+    this.room2TaskInit();
     return this.sql.exec(`SELECT id, boss, text, t FROM room2task WHERE worker = ? AND done = 0 ORDER BY t LIMIT 10`, worker).toArray();
   }
   room2Report(worker, id, report) {
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
-    const r = this.sql.exec(`SELECT boss FROM room2task WHERE id = ? AND worker = ? AND done = 0`, id, worker).toArray()[0];
+    this.room2TaskInit();
+    const r = this.sql.exec(`SELECT boss, done, report, priv FROM room2task WHERE id = ? AND worker = ?`, id, worker).toArray()[0];
     if (!r) return null;
+    // 同じ報告の再送は成功扱い（二重には残さない）。違う内容での上書きはしない
+    if (r.done) return r.report === report ? { boss: r.boss, priv: !!r.priv, dup: true } : null;
     this.sql.exec(`UPDATE room2task SET done = 1, report = ?, rt = ? WHERE id = ?`, report, Date.now(), id);
-    return r.boss;
+    return { boss: r.boss, priv: !!r.priv, dup: false };
   }
   room2Reports(boss, since) {
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
-    return this.sql.exec(`SELECT id, worker, text, report, rt, done FROM room2task WHERE boss = ? AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
+    this.room2TaskInit();
+    return this.sql.exec(`SELECT id, worker, text, CASE WHEN priv = 1 THEN NULL ELSE report END AS report, rt, done, priv FROM room2task WHERE boss = ? AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
+  }
+  room2PrivReports(since) {
+    this.room2TaskInit();
+    return this.sql.exec(`SELECT id, worker, text, report, t, rt, done FROM room2task WHERE boss = 'GPT' AND worker = 'Dot' AND priv = 1 AND t > ? ORDER BY t DESC LIMIT 30`, since).toArray();
   }
   // Dotのニュース候補（GPT宛て・非公開）とMCP Eventsの購読
   room2Init2() {

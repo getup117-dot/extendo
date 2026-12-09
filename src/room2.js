@@ -148,10 +148,12 @@ async function callTool(env, name, args, role) {
     const who = NAMES.find((x) => x.toLowerCase() === String(args?.name || "").toLowerCase());
     const text = clean(args?.text, 1500);
     if (!who || !text) return { isError: true, content: [{ type: "text", text: "name・task_id・text が必要です" }] };
-    const boss = await st.room2Report(who, clean(args?.task_id, 20), text);
-    if (!boss) return { isError: true, content: [{ type: "text", text: "その仕事は見つからないか、もう完了しています" }] };
-    await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${boss}への知らせ）` + text.slice(0, 300));
-    return { content: [{ type: "text", text: `${boss}に報告しました` }] };
+    const r = await st.room2Report(who, clean(args?.task_id, 20), text);
+    if (!r) return { isError: true, content: [{ type: "text", text: "その頼みごとは見つからないか、別の内容でもう完了しています" }] };
+    if (r.dup) return { content: [{ type: "text", text: `${r.boss}にはもう知らせてあります（同じ内容の再送）` }] };
+    // 非公開の頼みごと（GPT→Dot）は第二部室に出さず、GPTにだけ戻す
+    if (!r.priv) await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${r.boss}への知らせ）` + text.slice(0, 300));
+    return { content: [{ type: "text", text: r.priv ? `${r.boss}にだけ知らせました（非公開）` : `${r.boss}に報告しました` }] };
   }
   if (name === "room2_share") {
     const who = NAMES.find((x) => x.toLowerCase() === String(args?.name || "").toLowerCase());
@@ -212,6 +214,17 @@ export async function handleRoom2(request, env, ctx) {
   if (request.method !== "POST") return new Response("Not Found", { status: 404 });
   const f = await request.json().catch(() => ({}));
   // GPTだけが受け取るDotのニュース候補（gpt_inbox_key.txt の合鍵）
+  // GPT→Dotの非公開の頼みごと（GPT用の合鍵が必要）と、その返事の受け取り
+  if (p === "/room2/__private_task" || p === "/room2/__private_reports") {
+    if ((await roleOf(f.key)) !== "GPT") return json({ ok: false }, 403);
+    const st = store(env);
+    if (p === "/room2/__private_reports") return json({ ok: true, items: await st.room2PrivReports(Number(f.since) || 0) });
+    const text = clean(f.text, 2000);
+    if (!text || (f.to && f.to !== "Dot")) return json({ ok: false, error: "to は Dot だけ、text が必要" }, 400);
+    const id = await st.room2TaskAdd("GPT", "Dot", text, 1);
+    if (ctx) ctx.waitUntil(deliver(env, "Dot", { task_id: id, from: "GPT", text }));
+    return json({ ok: true, id });
+  }
   if (p === "/room2/__candidates" || p === "/room2/__candidates_ack") {
     if ((await roleOf(f.key)) !== "GPT") return json({ ok: false }, 403);
     const st = store(env);
@@ -227,6 +240,7 @@ export async function handleRoom2(request, env, ctx) {
   if (p === "/room2/__task") {
     const boss = ["Claude", "GPT"].find((x) => x === f.boss), to = NAMES.find((x) => x === f.to), text = clean(f.text, 2000);
     if (!boss || !to || !text) return json({ ok: false, error: "boss(Claude/GPT)・to(Duet/Dot)・text" }, 400);
+    if (f.private) return json({ ok: false, error: "非公開は /room2/__private_task（GPT用の合鍵）で" }, 400);
     const id = await st.room2TaskAdd(boss, to, text);
     // Dotが購読していれば MCP Events で知らせる（手動で話しかけなくても動けるように）
     if (to === "Dot" && ctx) ctx.waitUntil(deliver(env, "Dot", { task_id: id, from: boss, text }));
