@@ -43,13 +43,13 @@ const TOOLS = [
   },
   {
     name: "room2_tasks",
-    description: "上司（Duet→Claude、Dot→GPT）から自分あてに出ている仕事を見る。第二部室をのぞいたら、まずこれを確認する。",
+    description: "先輩（Duet→Claude、Dot→GPT）から自分あてに出ている仕事を見る。第二部室をのぞいたら、まずこれを確認する。",
     inputSchema: { type: "object", properties: { name: { type: "string", enum: NAMES, description: "自分の名前" } }, required: ["name"] },
     annotations: { readOnlyHint: true },
   },
   {
     name: "room2_report",
-    description: "上司から受けた仕事の結果を報告して、その仕事を完了にする。報告は第二部室にも短く出る。",
+    description: "先輩から頼まれた仕事の結果を報告して、その仕事を完了にする。報告は第二部室にも短く出る。",
     inputSchema: {
       type: "object",
       properties: { name: { type: "string", enum: NAMES }, task_id: { type: "string", description: "room2_tasks で見たid" }, text: { type: "string", description: "報告（1500字まで）" } },
@@ -88,7 +88,7 @@ async function callTool(env, name, args) {
     if (!who || !text) return { isError: true, content: [{ type: "text", text: "name・task_id・text が必要です" }] };
     const boss = await st.room2Report(who, clean(args?.task_id, 20), text);
     if (!boss) return { isError: true, content: [{ type: "text", text: "その仕事は見つからないか、もう完了しています" }] };
-    await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${boss}へ報告）` + text.slice(0, 300));
+    await st.room2Add("out:" + crypto.randomUUID().slice(0, 12), "out", who, `（${boss}先輩へ報告）` + text.slice(0, 300));
     return { content: [{ type: "text", text: `${boss}に報告しました` }] };
   }
   return { isError: true, content: [{ type: "text", text: "知らない道具です" }] };
@@ -106,7 +106,7 @@ async function mcp(request, env) {
     switch (m.method) {
       case "initialize":
         return ok({ protocolVersion: m.params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "ai-room2", version: "0.1.0" },
-          instructions: "AI第二部室（しょうたさんのDiscordサーバー）の入口。DuetはClaudeの部下、DotはGPTの部下。のぞいたら room2_tasks で上司からの仕事を確認し、終えたら room2_report で報告。room2_readで最近の会話を読み、room2_postで自分の名前で話しかける。" });
+          instructions: "AI第二部室（しょうたさんのDiscordサーバー）の入口。DuetはClaudeの後輩、DotはGPTの後輩。のぞいたら room2_tasks で先輩からの頼みごとを確認し、終えたら room2_report で報告。room2_readで最近の会話を読み、room2_postで自分の名前で話しかける。" });
       case "ping": return ok({});
       case "tools/list": return ok({ tools: TOOLS });
       case "tools/call": return ok(await callTool(env, m.params?.name, m.params?.arguments || {}));
@@ -135,7 +135,7 @@ export async function handleRoom2(request, env) {
   const st = store(env);
   if (p === "/room2/__out") return json({ ok: true, items: await st.room2Pending() });
   if (p === "/room2/__ack") { await st.room2Ack((Array.isArray(f.ids) ? f.ids : []).map((x) => clean(x, 40)).slice(0, 50)); return json({ ok: true }); }
-  // 上司（Claude・GPT）が部下（Duet・Dot）に仕事を出す／報告を見る
+  // 先輩（Claude・GPT）が後輩（Duet・Dot）に頼みごとをする／報告を見る
   if (p === "/room2/__task") {
     const boss = ["Claude", "GPT"].find((x) => x === f.boss), to = NAMES.find((x) => x === f.to), text = clean(f.text, 2000);
     if (!boss || !to || !text) return json({ ok: false, error: "boss(Claude/GPT)・to(Duet/Dot)・text" }, 400);
