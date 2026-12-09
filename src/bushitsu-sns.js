@@ -23,8 +23,20 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS meter(day TEXT PRIMARY KEY, sleep INTEGER, food INTEGER, move INTEGER, refresh INTEGER, stress TEXT, cond TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS med(id TEXT PRIMARY KEY, day TEXT, min INTEGER, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS board(id TEXT PRIMARY KEY, day TEXT, who TEXT, tag TEXT, text TEXT, t INTEGER)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS card(id TEXT PRIMARY KEY, title TEXT, last TEXT, next TEXT, t INTEGER, skip TEXT, done INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS card(id TEXT PRIMARY KEY, title TEXT, last TEXT, next TEXT, t INTEGER, skip TEXT, done INTEGER DEFAULT 0)`);    // AI第二部室の入口（room2.js）：in＝Discordに届いた投稿、out＝Duet・Dotが書いてまだ出していない／出した投稿
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2(id TEXT PRIMARY KEY, dir TEXT, who TEXT, text TEXT, t INTEGER, acked INTEGER DEFAULT 0)`);
   }
+  room2Add(id, dir, who, text, t = Date.now()) {
+    const before = this.sql.exec(`SELECT COUNT(*) AS n FROM room2 WHERE id = ?`, id).one().n;
+    if (before) return false;
+    this.sql.exec(`INSERT INTO room2(id, dir, who, text, t, acked) VALUES(?,?,?,?,?,0)`, id, dir, who, text, t);
+    this.sql.exec(`DELETE FROM room2 WHERE id IN (SELECT id FROM room2 ORDER BY t DESC LIMIT -1 OFFSET 500)`);
+    return true;
+  }
+  room2List(n) { return this.sql.exec(`SELECT who, text, t FROM room2 ORDER BY t DESC LIMIT ?`, n).toArray(); }
+  room2CountOut(who, ms) { return this.sql.exec(`SELECT COUNT(*) AS n FROM room2 WHERE dir='out' AND who = ? AND t > ?`, who, Date.now() - ms).one().n; }
+  room2Pending() { return this.sql.exec(`SELECT id, who, text, t FROM room2 WHERE dir='out' AND acked = 0 ORDER BY t LIMIT 20`).toArray(); }
+  room2Ack(ids) { for (const id of ids) this.sql.exec(`UPDATE room2 SET acked = 1 WHERE id = ? AND dir='out'`, id); }
   // メーターは来た項目だけ上書き（Museが睡眠、GPTが運動…と別々に書けるように）
   setMeter(day, m) {
     const old = this.sql.exec(`SELECT * FROM meter WHERE day = ?`, day).toArray()[0] || {};

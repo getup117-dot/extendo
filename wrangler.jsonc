@@ -7,7 +7,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/bushitsu", "/bushitsu/*"]
+    "run_worker_first": ["/api/*", "/bushitsu", "/bushitsu/*", "/room2/*"]
   },
   // ベイ出没マップ（/bey/）の投稿を保存する場所
   "durable_objects": {
