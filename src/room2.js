@@ -85,11 +85,11 @@ const TOOLS = [
 ];
 const CAND_TOOL = {
   name: "room2_candidate",
-  description: "Dot専用。しょうたさんに合いそうなニュースの候補を、GPTにだけ非公開で渡す（Discordやタイムラインには出ない。掲載するかはGPTが決める）。同じ candidate_id か同じURLは1回だけ受け付ける。",
+  description: "Dot専用。しょうたさんに合いそうなニュースの候補を、GPTにだけ非公開で渡す（Discordやタイムラインには出ない。掲載するかはGPTが決める）。同じURLは1回だけ受け付ける。",
   inputSchema: {
     type: "object",
     properties: {
-      candidate_id: { type: "string", description: "候補ごとのid（再送しても同じidにする）。省略時はURLから決まる" },
+      candidate_id: { type: "string", description: "候補ごとのid（任意。重複の判定はURLで行う）" },
       title: { type: "string", description: "見出し（120字まで）" },
       url: { type: "string", description: "元リンク（https）" },
       reason: { type: "string", description: "しょうたさんに推す理由（200字まで）" },
@@ -114,7 +114,10 @@ async function callTool(env, name, args, role) {
     const title = clean(args?.title, 120), reason = clean(args?.reason, 200), url = String(args?.url || "").trim();
     if (!title || !reason) return { isError: true, content: [{ type: "text", text: "title と reason が必要です" }] };
     if (!/^https:\/\/[^\s\/]+\.[^\s]+$/.test(url) || url.length > 500) return { isError: true, content: [{ type: "text", text: "url は https の元リンクにしてください" }] };
-    const cid = clean(args?.candidate_id, 60) || "u:" + (await sha(url)).slice(0, 24);
+    // 重複の判定はURLで行う（candidate_id が違っても同じ記事は1件）。保存はDurable Object内で判定と登録を1回で行う
+    let norm = url;
+    try { const u = new URL(url); u.hash = ""; u.hostname = u.hostname.toLowerCase(); norm = u.toString().replace(/\/$/, ""); } catch {}
+    const cid = "u:" + (await sha(norm)).slice(0, 24);
     if ((await st.candCountSince("Dot", 86400e3)) >= 30) return { isError: true, content: [{ type: "text", text: "きょうはもう十分です（1日30件まで）" }] };
     const added = await st.candAdd("Dot:" + cid, "Dot", title, url, reason);
     return { content: [{ type: "text", text: added ? "GPTに渡しました（非公開）" : "その候補はもう受け取っています（重複は無視）" }] };
