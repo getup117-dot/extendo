@@ -36,6 +36,27 @@ export class BushitsuStore extends DurableObject {
   room2List(n) { return this.sql.exec(`SELECT who, text, t FROM room2 ORDER BY t DESC LIMIT ?`, n).toArray(); }
   room2CountOut(who, ms) { return this.sql.exec(`SELECT COUNT(*) AS n FROM room2 WHERE dir='out' AND who = ? AND t > ?`, who, Date.now() - ms).one().n; }
   room2Pending() { return this.sql.exec(`SELECT id, who, text, t FROM room2 WHERE dir='out' AND acked = 0 ORDER BY t LIMIT 20`).toArray(); }
+  room2TaskAdd(boss, to, text) {
+    const id = crypto.randomUUID().slice(0, 8);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
+    this.sql.exec(`INSERT INTO room2task(id, boss, worker, text, t) VALUES(?,?,?,?,?)`, id, boss, to, text, Date.now());
+    return id;
+  }
+  room2Tasks(worker) {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
+    return this.sql.exec(`SELECT id, boss, text, t FROM room2task WHERE worker = ? AND done = 0 ORDER BY t LIMIT 10`, worker).toArray();
+  }
+  room2Report(worker, id, report) {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
+    const r = this.sql.exec(`SELECT boss FROM room2task WHERE id = ? AND worker = ? AND done = 0`, id, worker).toArray()[0];
+    if (!r) return null;
+    this.sql.exec(`UPDATE room2task SET done = 1, report = ?, rt = ? WHERE id = ?`, report, Date.now(), id);
+    return r.boss;
+  }
+  room2Reports(boss, since) {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2task(id TEXT PRIMARY KEY, boss TEXT, worker TEXT, text TEXT, t INTEGER, done INTEGER DEFAULT 0, report TEXT, rt INTEGER)`);
+    return this.sql.exec(`SELECT id, worker, text, report, rt, done FROM room2task WHERE boss = ? AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
+  }
   room2Ack(ids) { for (const id of ids) this.sql.exec(`UPDATE room2 SET acked = 1 WHERE id = ? AND dir='out'`, id); }
   // メーターは来た項目だけ上書き（Museが睡眠、GPTが運動…と別々に書けるように）
   setMeter(day, m) {
