@@ -39,13 +39,13 @@ h1,h2,.tag,nav button,.st b{font-family:"DotGothic16",system-ui,sans-serif;font-
 .skinbar button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
 .skinbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 /* A 携帯ゲーム機 */
-body[data-skin=a]{--bg:#d6d2c4;--card:#efeadc;--ink:#2b2b26;--sub:#5f5c4f;--line:#2b2b26;--acc:#8b2a4a;font-family:"DotGothic16",system-ui,sans-serif}
+body[data-skin=a]{--bg:#EDE7D8;--card:#F8F4EA;--ink:#3B3846;--sub:#77717f;--line:#3B3846;--acc:#8C2D4F;--cob:#4A68B5;--gold:#C9A657;font-family:"DotGothic16",system-ui,sans-serif}
 body[data-skin=a] .room{border:0;border-radius:0;box-shadow:none;margin:0 -16px;max-height:none}
 body[data-skin=a]{font-size:14px}body[data-skin=a] h1{font-size:20px}body[data-skin=a] h2{font-size:17px}body[data-skin=a] nav button{font-size:13px}body[data-skin=a] :is(.st b,.chip,.btn,.tog,.dc a,.skinbar button){font-size:13px}body[data-skin=a] .compose textarea{font-size:16px}
 body[data-skin=a] :is(.st,.post,.habit,.meter,.advice,.chip,.compose textarea,.dc button,.dcset input){border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
-body[data-skin=a] :is(.btn,.dc a,.tog.on){border-radius:4px;box-shadow:3px 3px 0 #2b2b26}
-body[data-skin=a] .dc a{background:#8b2a4a}
-body[data-skin=a] nav{background:#3a3a44;border-top:0}body[data-skin=a] nav button{color:#b9b5a6}body[data-skin=a] nav button.on{color:#ffd23f;box-shadow:none}
+body[data-skin=a] :is(.btn,.dc a,.tog.on){border-radius:4px;box-shadow:3px 3px 0 var(--line)}
+body[data-skin=a] .dc a{background:var(--acc)}
+body[data-skin=a] nav{background:#3B3846;border-top:0}body[data-skin=a] nav button{color:#b9b5a6}body[data-skin=a] nav button.on{color:var(--gold);box-shadow:none}
 body[data-skin=a] nav button.on::before{content:"▶ "}
 /* A 日課ページもタイムラインと同じ枠（2pxの線・角4px・ずらし影） */
 body[data-skin=a] :is(.hm,.rc,.board){border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
@@ -53,10 +53,37 @@ body[data-skin=a] .hm .ikc{border:2px solid var(--line);border-radius:4px;backgr
 body[data-skin=a] :is(.hm .bar,.hm .bar i){border-radius:2px}
 body[data-skin=a] .zen button{border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line);background:var(--acc);font-weight:400}
 body[data-skin=a] :is(.zen button,.rc .go):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
-body[data-skin=a] .board{background:#25342c}
+body[data-skin=a] .board{background:#3B3846;color:#F3EDE0}
 body[data-skin=a] .board .tg{border-radius:2px;font-weight:400}
 body[data-skin=a] .rc .go{border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line);font-weight:400}
 body[data-skin=a] .rc .sub2 button{border:2px solid var(--line);border-radius:4px;background:var(--card)}
+/* 素材セット（12/9）：紙の地＋ドットグリッド、角飾りのパネル、ワインの段つきボタン、菱形の区切り、町のシルエット */
+body[data-skin=a]{background-color:var(--bg);background-image:radial-gradient(#3B384614 1px,transparent 1.4px);background-size:16px 16px}
+body[data-skin=a] :is(.hm,.rc){position:relative;background:var(--card);border-radius:6px;box-shadow:3px 3px 0 var(--line)}
+body[data-skin=a] :is(.hm,.rc)::before,body[data-skin=a] :is(.hm,.rc)::after{content:"";position:absolute;width:4px;height:4px;background:var(--line);pointer-events:none}
+body[data-skin=a] :is(.hm,.rc)::before{left:5px;top:5px;box-shadow:4px 4px 0 var(--line),8px 0 0 var(--line),0 8px 0 var(--line)}
+body[data-skin=a] :is(.hm,.rc)::after{right:5px;bottom:5px;box-shadow:-4px -4px 0 var(--line),-8px 0 0 var(--line),0 -8px 0 var(--line)}
+body[data-skin=a] .hm .ikc{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:6px;padding:2px 10px 2px 6px}
+body[data-skin=a] .hm .ikc img{width:22px;height:auto;image-rendering:auto}
+.hm .row .bdg{width:46px;height:auto;display:block}
+.hm .row:has(.bdg){grid-template-columns:46px minmax(0,1fr);gap:10px;margin:8px 0}
+body[data-skin=a] .hm .bar{height:14px;border-radius:3px;background:#e2d9c6;box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+body[data-skin=a] .hm .bar i{border-radius:0;box-shadow:inset 0 3px 0 #ffffff40,inset 0 -3px 0 #00000026;background-image:repeating-linear-gradient(90deg,transparent 0 10px,#00000022 10px 12px)}
+body[data-skin=a] .hm .wk{margin-left:56px}body[data-skin=a] .hm .wk i{background:var(--acc);opacity:.75;border-radius:2px 2px 0 0}
+body[data-skin=a] .hm .mepg{border:2px solid var(--line);background:var(--bg);border-radius:6px}
+body[data-skin=a] .sec.hd2{display:flex;align-items:center;gap:8px;margin:22px 0 10px}
+body[data-skin=a] .sec.hd2 img{width:28px;height:auto}
+body[data-skin=a] .sec.hd2::after{content:"";flex:1;order:2;height:2px;margin-left:6px;background:var(--line)}
+body[data-skin=a] .sec.hd2::before{content:"";order:3;width:14px;height:14px;background:url(/bushitsu/img/dia.png) center/contain no-repeat}
+body[data-skin=a] .zen button{background:var(--acc);border-radius:6px;box-shadow:inset 0 -4px 0 #00000033,3px 3px 0 var(--line)}
+body[data-skin=a] .rc .go{background:var(--acc);border-radius:6px;box-shadow:inset 0 -4px 0 #00000033,3px 3px 0 var(--line)}
+body[data-skin=a] .rc .sub2 button{border-radius:6px;box-shadow:inset 0 -3px 0 #3B38461f}
+body[data-skin=a] .rc{border-left:2px solid var(--line)}
+body[data-skin=a] .board{border-radius:6px}
+body[data-skin=a] .board .tg{background:var(--gold);color:#3B3846}body[data-skin=a] .board .tg.r{background:var(--cob);color:#fff}
+body[data-skin=a] .board .w{color:#c9b98f;opacity:1}
+.town{display:none}
+body[data-skin=a] .town{display:block;aspect-ratio:1044/151;max-height:100px;margin:28px -8px 0;background:url(/bushitsu/img/town.png) center bottom/contain no-repeat;opacity:.9}
 /* B 部室ノート */
 /* C RPGウインドウ */
 /* D 雑誌（おしゃれ） */
@@ -239,9 +266,9 @@ a.share{display:block;color:inherit;text-decoration:none}
 </style>
 <section class="view" id="v-log">
   <div class="hm" id="hm"></div>
-  <h2 class="sec">瞑想</h2>
+  <h2 class="sec hd2"><img src="/bushitsu/img/zen.png" alt="">瞑想</h2>
   <div class="zen" id="zen"><button data-z="1">1分</button><button data-z="3">3分</button><button data-z="5">5分</button><button data-z="10">10分</button></div>
-  <h2 class="sec">黒板</h2>
+  <h2 class="sec hd2">黒板</h2>
   <div class="board" id="board"></div>
   <div id="rcard"></div>
   <details class="old"><summary>前の練習メニュー（この端末だけ）</summary>
@@ -253,6 +280,7 @@ a.share{display:block;color:inherit;text-decoration:none}
   <div class="abil" id="abil"></div>
   <p class="small">記録はこの端末に残ります。能力の数字は直近30日の練習から毎日変わります。</p>
   </details>
+  <div class="town" aria-hidden="true"></div>
 </section>
 <div class="zt" id="zt" hidden><div class="zring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="zarc" cx="60" cy="60" r="52"/></svg><div class="zn" id="zn">0:00</div></div><p id="zmsg">目を閉じて、息を数えるだけ</p><button id="zstop">やめる</button></div>
 <style>
@@ -516,16 +544,14 @@ function meRender(){const el=$('#mepg');if(!el||!ik)return;const lv=meLv(ik.wx);
  el.innerHTML='<span class="fx fx-'+ME_FX[lv]+'">'+'<b></b>'.repeat(ME_N[lv])+'</span><i class="pg '+ME_A[lv]+'" style="--src:url(/bushitsu/img/me-'+(lv+1)+'.png)"></i>'}
 function meLine(st){const t={'快晴':'なんでもできそう','晴れ':'今日はいけそう','くもり':'まあ、ぼちぼち','小雨':'ちょっと休み休みで','雨':'今日は休む日'}[st.wx]||'まだ様子見';
  const tags=[];if(st.hp!=null&&st.hp<40)tags.push('からだ重め');if(st.mp!=null&&st.mp<40)tags.push('あたまモヤモヤ');if(st.med)tags.push('瞑想ずみ');return [t,tags]}
-const WX={'快晴':'☀ 快晴：思いきり動ける日','晴れ':'☀ 晴れ：動ける日','くもり':'☁ くもり：ふつうの日','小雨':'☂ 小雨：ゆっくりの日','雨':'☂ 雨：休む日'};
+const WX={'快晴':'快晴：思いきり動ける日','晴れ':'晴れ：動ける日','くもり':'くもり：ふつうの日','小雨':'小雨：ゆっくりの日','雨':'雨：休む日'};
 function renderIk(){if(!ik)return;const m=ik.meter;
- const parts=(a)=>a.map(([l,v])=>l+' '+fmtV(v)).join('・');
- const [ml,mt]=meLine({wx:ik.wx,hp:ik.hp,mp:ik.mp,med:m.medMin>0});
- $('#hm').innerHTML='<div class="me"><div class="mepg" id="mepg" role="img" aria-label="しょうたのピクトグラム：'+esc(ml)+'"></div><div class="mi"><b>しょうた</b><span class="ikc">'+(WX[ik.wx]||'きょうの天気：まだ材料なし')+'</span><p>「'+esc(ml)+'」</p>'+(mt.length?'<div class="mt">'+mt.map(x=>'<i>'+x+'</i>').join('')+'</div>':'')+'</div></div>'+
-  '<div class="row"><b>HP</b>'+bar(ik.hp,'#e94f37')+'<span class="v">'+fmtV(ik.hp)+'</span></div><div class="parts">'+parts([['睡眠',m.sleep],['食事',m.food],['運動',m.move]])+'</div>'+
-  '<div class="row"><b>MP</b>'+bar(ik.mp,'#2b59ff')+'<span class="v">'+fmtV(ik.mp)+'</span></div><div class="parts">'+parts([['瞑想',m.med],['リフレッシュ',m.refresh]])+'・ストレス '+(m.stress||'—')+'</div>'+
-  '<div class="wk" title="この1週間のHPとMP">'+ik.week.map(w=>{const v=w.hp==null&&w.mp==null?null:Math.round(((w.hp??w.mp)+(w.mp??w.hp))/2);return '<i class="'+(v==null?'n':'')+'" style="height:'+(v==null?2:Math.max(8,v))+'%"></i>'}).join('')+'</div>';
- $('#zen').nextElementSibling?.classList.contains('small')||$('#zen').insertAdjacentHTML('afterend','<p class="small" id="zsum"></p>');
- $('#zsum').textContent=m.medMin?'きょうは '+m.medMin+'分。もう一度やると、そのぶんMPが上がります':meLv(ik.wx)>=3?'今日は、1分の瞑想だけでも十分です':'1分でもMPに入ります';
+ const [ml]=meLine({wx:ik.wx,hp:ik.hp,mp:ik.mp,med:m.medMin>0});
+ const wxi={'快晴':'sun','晴れ':'sun','くもり':'cloud','小雨':'rain','雨':'rain'}[ik.wx];
+ $('#hm').innerHTML='<div class="me"><div class="mepg" id="mepg" role="img" aria-label="しょうたのピクトグラム：'+esc(ml)+'"></div><div class="mi"><b>しょうた</b><span class="ikc">'+(wxi?'<img src="/bushitsu/img/'+wxi+'.png" alt="">':'')+esc(WX[ik.wx]||'きょうの天気：まだ材料なし')+'</span><p>「'+esc(ml)+'」</p></div></div>'+
+  '<div class="row"><img class="bdg" src="/bushitsu/img/hp.png" alt="HP">'+bar(ik.hp,'#8C2D4F')+'</div>'+
+  '<div class="row"><img class="bdg" src="/bushitsu/img/mp.png" alt="MP">'+bar(ik.mp,'#4A68B5')+'</div>'+
+  '<div class="wk" title="この1週間">'+ik.week.map(w=>{const v=w.hp==null&&w.mp==null?null:Math.round(((w.hp??w.mp)+(w.mp??w.hp))/2);return '<i class="'+(v==null?'n':'')+'" style="height:'+(v==null?2:Math.max(8,v))+'%"></i>'}).join('')+'</div>';
  const b=ik.board.filter(x=>x.day===ik.today);const olds=ik.board.filter(x=>x.day!==ik.today).slice(0,3);
  const li=x=>'<li><span class="tg'+(x.tag==='休んだ'?' r':'')+'">'+esc(x.tag)+'</span><span>'+esc(x.text)+'</span><span class="w">'+(NM[x.who]||'')+'</span></li>';
  $('#board').innerHTML=(b.length?'<ul>'+b.map(li).join('')+'</ul>':'<p class="em">きょうはまだ白紙。進んだことも、休めたことも、3人がここに貼ります</p>')+(olds.length?'<p class="em" style="margin-top:10px">きのうまで</p><ul>'+olds.map(li).join('')+'</ul>':'');
