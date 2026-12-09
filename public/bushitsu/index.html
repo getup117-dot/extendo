@@ -479,12 +479,12 @@ const NM={claude:'Claude',gpt:'GPT',muse:'Muse',me:'しょうた'};
 const fmtV=v=>v==null?'—':v;
 function bar(v,c){return '<div class="bar"><i style="width:'+(v||0)+'%;background:'+c+'"></i></div>'}
 /* しょうた（ドット絵）：天気とHP・MPで姿が変わる */
-const ME_PAL={K:'#2b2b26',H:'#ecc86a',h:'#b8913c',B:'#8b2a4a',S:'#f2c29b',G:'#2b2b26',g:'#7fa0ff',M:'#8b2a4a',R:'#d8433a',r:'#9e2a26',W:'#f4efe2',P:'#3a3a44',F:'#2b2b26',C:'#9aa3ad',c:'#6c7580',D:'#62b0ff',Y:'#ffd23f',O:'#f28c28',w:'#ffffff',m:'#8c8a99'};
-const ME_HEAD=['........KKKKKKKK........','.......KHHHHHHHHK.......','.......KHHHHHHHHK.......','.......KBBBBBBBBK.......','...KKKKKHHHHHHHHKKKKK...','..KHHHHHHHHHHHHHHHHHHK..','...KhhhhhhhhhhhhhhhhK...','....KKKKKKKKKKKKKKKK....',
- '......KSSSSSSSSSSK......','......KGgGGKKGgGGK......','......KSGGSSSSGGSK......','......KSSSSSSSSSSK......'];
-const ME_MOUTH={open:['......KSSSMMMMSSSK......','.......KSSSMMSSSK.......'],smile:['......KSSMSSSSMSSK......','.......KSSMMMMSSK.......'],flat:['......KSSSSSSSSSSK......','.......KSSMMMMSSK.......'],frown:['......KSSSMMMMSSSK......','.......KSMSSSSMSK.......']};
-const ME_BODY=['.........KSSSSK.........','......KRRRRWWRRRRK......','....KWRKRRRWWRRRKRWK....','....KWRKRRRWWRRRKRWK....','....KWRKRRRWWRRRKRWK....','....KWrKRRRWWRRRKrWK....','....KSSKrrrWWrrrKSSK....','....KKKKrrrrrrrrKKKK....','.......KPPPPPPPPK.......','.......KPPPKKPPPK.......','.......KPPPKKPPPK.......','......KKKKK..KKKKK......'];
-const ME_ARM=['KKK','KSK','KSK','KWK','KRK','KRK','KRK','KRK','KRK'];
+const ME_PAL={K:'#2b2b26',A:'#3b3a42',T:'#6f8fb0',t:'#4f6d8c',H:'#ecc86a',h:'#b8913c',B:'#8b2a4a',S:'#f2c29b',G:'#2b2b26',g:'#7fa0ff',M:'#8b2a4a',R:'#d8433a',r:'#9e2a26',W:'#f4efe2',P:'#3a3a44',F:'#2b2b26',C:'#9aa3ad',c:'#6c7580',D:'#62b0ff',Y:'#ffd23f',O:'#f28c28',w:'#ffffff',m:'#8c8a99'};
+const ME_HEAD=["........KKKKKKKK........", "......KKAAAAAAAAKK......", ".....KAAAAAAAAAAAAK.....", ".....KAAAAAAAAAAAAK.....", ".....KAAAAAAAAAAAAK.....", ".....KAAASSAAASSAAK.....", ".....KSSSSSSSSSSSSK.....", ".....KSSKSSSSSSKSSK.....", ".....KSSKSSSSSSKSSK.....", ".....KSSSSSSSSSSSSK.....", ".....KSSSSSSSSSSSSK.....", ".....KSSSSSSSSSSSSK....."];
+const ME_MOUTH={"open": [".....KSSSSMMMMSSSSK.....", "......KSSSSMMSSSSK......"], "smile": [".....KSSSMSSSSMSSSK.....", "......KSSSMMMMSSSK......"], "flat": [".....KSSSSSSSSSSSSK.....", "......KSSSMMMMSSSK......"], "frown": [".....KSSSSSMMSSSSSK.....", "......KSSSMSSMSSSK......"]};
+const ME_EYES={sun:[".....KSSSKSSSSKSSSK.....",".....KSSKSKSSKSKSSK....."],rain:[".....KSSSSSSSSSSSSK.....",".....KSKKSSSSSSKKSK....."]};
+const ME_BODY=[".........KSSSSK.........", "......KTTTTSSTTTTK......", "....KTTKTTTTTTTTKTTK....", "....KTTKTTTTTTTTKTTK....", "....KTTKTTTTTTTTKTTK....", "....KTtKTTTTTTTTKtTK....", "....KSSKttttttttKSSK....", "....KKKKttttttttKKKK....", ".......KPPPPPPPPK.......", ".......KPPPKKPPPK.......", ".......KPPPKKPPPK.......", "......KKKKK..KKKKK......"];
+const ME_ARM=['KKK','KSK','KSK','KTK','KTK','KTK','KTK','KTK','KTK'];
 function meDraw(cv,st,f){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
  const px=(x,y,ch)=>{const c=ME_PAL[ch];if(!c)return;g.fillStyle=c;g.fillRect(x,y,1,1)};
  const put=(rows,x,y)=>rows.forEach((r,j)=>[...r].forEach((ch,i)=>px(x+i,y+j,ch)));
@@ -492,8 +492,8 @@ function meDraw(cv,st,f){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv
  const bob=sun?(f%2?-2:0):rain?0:(f%4<2?0:1),drop=rain?1:0;
  let body=ME_BODY.slice();if(sun)body=body.map((r,j)=>j>=2&&j<=7?r.slice(0,17)+'...'+r.slice(20):r);
  put(body,X,6+14+(sun?bob:0));
- put(ME_HEAD.concat(ME_MOUTH[sun?'open':rain?'frown':st.wx?'flat':'smile']),X,6+bob+drop);
- if(sun)put(ME_ARM,X+17,6+8+bob);
+ const hd=ME_HEAD.slice();const ey=ME_EYES[sun?'sun':rain?'rain':''];if(ey){hd[7]=ey[0];hd[8]=ey[1]}put(hd.concat(ME_MOUTH[sun?'open':rain?'frown':st.wx?'flat':'smile']),X,6+bob+drop);
+ if(sun)put(ME_ARM,X+18,6+8+bob);
  if(sun){put(['..Y..','.YYY.','YYOYY','.YYY.','..Y..'],26,1);if(f%2){px(25,0,'Y');px(31,0,'Y');px(25,6,'Y');px(31,6,'Y')}if(f%2===0){px(2,10,'w');px(1,11,'w');px(3,11,'w');px(2,12,'w')}}
  if(rain){put(['..CCC...','.CCCCCC.','CCCCCCCC','.cccccc.'],0,0);const d=f%3;[[1,4+d],[4,6+d],[6,4+(d+1)%3]].forEach(([x,y])=>{px(x,y,'D');px(x,y+1,'D')})}
  if(st.hp!=null&&st.hp<40){const y=15+bob+drop+(f%2);px(25,y,'D');px(24,y+1,'D');px(25,y+1,'D');px(25,y+2,'D')}
