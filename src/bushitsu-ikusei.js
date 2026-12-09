@@ -32,10 +32,14 @@ export async function handleIkusei(request, env) {
     const week = days.map((d) => ({ day: d, ...hpmp(M[d], D[d]), med: D[d] || 0 }));
     const m = M[today] || {};
     const card = cards.find((c) => c.skip !== today) || null;
+    const now = hpmp(m, D[today]);
+    // きょうの天気：HPとMPの平均で決める（70以上 晴れ／40〜69 くもり／40未満 雨）。材料がない日は3人の「調子」を参考に、それもなければ null
+    const v = avg([now.hp, now.mp]);
+    const wx = v == null ? (m.cond === "中" ? "くもり" : m.cond === "軽" ? "雨" : null) : v >= 70 ? "晴れ" : v >= 40 ? "くもり" : "雨";
     return json({
-      today, cond: m.cond === "中" ? "中" : "軽", // 材料なしは「軽」
+      today, wx, cond: wx === "晴れ" || wx === "くもり" ? "中" : "軽", // cond は古い画面向けに残す
       meter: { sleep: m.sleep ?? null, food: m.food ?? null, move: m.move ?? null, refresh: m.refresh ?? null, stress: m.stress ?? null, med: medScore(D[today] || 0), medMin: D[today] || 0 },
-      ...hpmp(m, D[today]), week, board, card, more: cards.filter((c) => c.skip !== today).length > 1,
+      ...now, week, board, card, more: cards.filter((c) => c.skip !== today).length > 1,
     });
   }
   if (url.pathname === "/bushitsu/__med" && request.method === "POST") {
