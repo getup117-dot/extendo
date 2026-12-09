@@ -260,16 +260,11 @@ a.share{display:block;color:inherit;text-decoration:none}
 .lamp.dim{background:#0a1020;mix-blend-mode:multiply}
 .hm{background:var(--card);border-radius:14px;padding:12px 14px}
 .hm .me{display:flex;gap:14px;align-items:center;margin-bottom:10px}
-.hm .mepg{width:96px;height:100px;flex:none;background:var(--bg);border-radius:4px;padding:4px}.hm .mepg svg{width:100%;height:100%;overflow:visible}
-.pg .fig{transform-box:fill-box;transform-origin:50% 100%}
-.pg.jump .fig{animation:pgjump .9s ease-in-out infinite}@keyframes pgjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
-.pg.run .fig{animation:pgrun .45s ease-in-out infinite}@keyframes pgrun{50%{transform:translateY(-2px)}}
-.pg.walk .fig{animation:pgwalk 1.2s ease-in-out infinite}@keyframes pgwalk{50%{transform:translateY(-1px)}}
-.pg .mx-puff{animation:pgpuff 2.4s ease-out infinite}@keyframes pgpuff{0%{opacity:0;transform:translate(-4px,0)}30%{opacity:1}100%{opacity:0;transform:translate(4px,-3px)}}
-.pg .mx-swirl{transform-box:fill-box;transform-origin:center;animation:pgspin 2.5s linear infinite}
-.pg .mx-rain{animation:pgrain .8s linear infinite}@keyframes pgrain{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(5px);opacity:0}}
-.pg .mx-sun{transform-origin:90px 12px;animation:pgspin 8s linear infinite}@keyframes pgspin{to{transform:rotate(360deg)}}
-.pg .mx-sweat{animation:pgsweat 1.4s ease-in infinite}@keyframes pgsweat{0%{transform:translateY(0);opacity:1}100%{transform:translateY(6px);opacity:0}}
+.hm .mepg{width:96px;height:100px;flex:none;background:var(--bg);border-radius:4px;padding:4px}
+.pg{display:block;width:100%;height:100%;background:var(--ink);-webkit-mask:var(--src) center/contain no-repeat;mask:var(--src) center/contain no-repeat}
+.pg.jump{animation:pgjump .9s ease-in-out infinite}@keyframes pgjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+.pg.run{animation:pgrun .45s ease-in-out infinite}@keyframes pgrun{50%{transform:translateY(-2px)}}
+.pg.walk{animation:pgwalk 1.2s ease-in-out infinite}@keyframes pgwalk{50%{transform:translateY(-1px)}}
 .hm .mi{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.hm .mi b{font-family:"DotGothic16",system-ui,sans-serif;font-weight:400;font-size:17px;line-height:1.2}
 .hm .mi .ikc{margin:0}.hm .mi p{margin:0;font-size:14px}
 .hm .mt{display:flex;flex-wrap:wrap;gap:4px}.hm .mt i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--line);color:var(--card)}
@@ -487,26 +482,10 @@ let ik=null;const restKey='bs.rest';
 const NM={claude:'Claude',gpt:'GPT',muse:'Muse',me:'しょうた'};
 const fmtV=v=>v==null?'—':v;
 function bar(v,c){return '<div class="bar"><i style="width:'+(v||0)+'%;background:'+c+'"></i></div>'}
-/* しょうた（ピクトグラム）：天気（HP・MPの平均）で5つのポーズ */
-const ME_L=(x1,y1,x2,y2,w)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke-width="'+w+'"/>';
-const ME_P=(pts,w)=>'<polyline fill="none" points="'+pts+'" stroke-width="'+w+'"/>';
-const ME_H=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||10)+'" stroke="none"/>';
-const WXS=['快晴','晴れ','くもり','小雨','雨'];
-const ME_POSE=[
- {h:[50,24],a:'jump',g:ME_H(50,24)+ME_L(50,42,50,64,16)+ME_P('43,42 27,20',8)+ME_P('57,42 73,20',8)+ME_P('46,68 33,98',10)+ME_P('54,68 67,98',10)+ME_L(50,3,50,8,3.5)+ME_L(37,6,40,11,3.5)+ME_L(63,6,60,11,3.5)},
- {h:[66,22],a:'run',g:ME_H(66,22)+ME_L(58,38,48,62,16)+ME_P('59,41 70,53 82,46',8)+ME_P('54,41 41,50 33,43',8)+ME_P('50,66 64,75 63,95',10)+ME_P('46,67 37,85 22,95',10)+ME_L(4,52,18,52,3.5)+ME_L(2,61,16,61,3.5)+ME_L(6,70,18,70,3.5)},
- {h:[52,20],a:'walk',g:ME_H(52,20)+ME_L(51,38,49,64,16)+ME_P('56,42 68,60',8)+ME_P('44,42 33,58',8)+ME_P('51,68 59,98',10)+ME_P('47,68 38,98',10)},
- {h:[80,54],a:'sigh',g:ME_H(80,54)+ME_L(44,64,60,44,16)+ME_P('61,48 60,80',8)+ME_P('43,68 40,98',10)+ME_P('47,68 54,84 54,98',10)+'<g class="mx-puff" fill="#9aa3ad" stroke="none"><circle cx="94" cy="72" r="5"/><circle cx="100" cy="78" r="4"/><circle cx="93" cy="81" r="4"/></g>'},
- {h:[84,88],a:'lie',g:ME_H(84,88,9)+ME_L(36,92,70,92,16)+ME_L(8,94,34,94,10)+ME_P('64,98 52,102',7)+'<path class="mx-swirl" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" d="M84 70c-10 0-14-6-6-9c9-3 18 2 10 6c-7 3-12-2-6-4"/>'}];
+/* しょうた（ピクトグラム、しょうたさん支給の5枚）：天気（HP・MPの平均）で切りかえ */
+const WXS=['快晴','晴れ','くもり','小雨','雨'];const ME_A=['jump','run','walk','sigh','lie'];
 function meLv(wx){const i=WXS.indexOf(wx);return i<0?2:i}
-function meSVG(st){const lv=meLv(st.wx),P=ME_POSE[lv];let fx='';const [hx,hy]=P.h;
- if(lv<=1)fx+='<g class="mx-sun" fill="#ffd23f" stroke="#ffd23f" stroke-width="3.5"><circle cx="90" cy="12" r="6" stroke="none"/>'+ME_L(90,0,90,2,3.5)+ME_L(102,12,100,12,3.5)+ME_L(81,3,83,5,3.5)+ME_L(99,3,97,5,3.5)+ME_L(99,21,97,19,3.5)+'</g>';
- if(lv>=3){fx+='<g fill="#9aa3ad"><circle cx="14" cy="12" r="7"/><circle cx="24" cy="9" r="9"/><circle cx="34" cy="13" r="6"/><rect x="8" y="12" width="28" height="7" rx="3.5"/></g><g class="mx-rain" stroke="#62b0ff" stroke-width="3" stroke-linecap="round">'+ME_L(14,25,12,30,3)+ME_L(30,25,28,30,3)+(lv===4?ME_L(22,27,20,32,3)+ME_L(37,24,35,29,3):'')+'</g>'}
- if(st.hp!=null&&st.hp<40&&lv<4)fx+='<path class="mx-sweat" fill="#62b0ff" d="M'+(hx-17)+' '+(hy-6)+'q5 7 0 10q-5-3 0-10z"/>';
- if(st.mp!=null&&st.mp<40&&lv<4)fx+='<path class="mx-moya" fill="none" stroke="#8c8a99" stroke-width="2.5" stroke-linecap="round" d="M'+Math.min(hx+18,96)+' '+(lv===1?hy+14:hy-10)+'c-6-4 2-10 6-5c4 5-5 9-8 3c-3-6 7-11 12-4"/>';
- if(st.med)fx+='<path fill="#62b0ff" d="M8 104l2.5-6 6-2.5-6-2.5-2.5-6-2.5 6-6 2.5 6 2.5z"/>';
- return '<svg viewBox="0 0 104 108" class="pg '+P.a+'" aria-hidden="true">'+fx+'<g class="fig" fill="var(--ink)" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round">'+P.g+'</g></svg>'}
-function meRender(){const el=$('#mepg');if(!el||!ik)return;el.innerHTML=meSVG({wx:ik.wx,hp:ik.hp,mp:ik.mp,med:ik.meter.medMin>0})}
+function meRender(){const el=$('#mepg');if(!el||!ik)return;const lv=meLv(ik.wx);el.innerHTML='<i class="pg '+ME_A[lv]+'" style="--src:url(/bushitsu/img/me-'+(lv+1)+'.png)"></i>'}
 function meLine(st){const t={'快晴':'なんでもできそう','晴れ':'今日はいけそう','くもり':'まあ、ぼちぼち','小雨':'ちょっと休み休みで','雨':'今日は休む日'}[st.wx]||'まだ様子見';
  const tags=[];if(st.hp!=null&&st.hp<40)tags.push('からだ重め');if(st.mp!=null&&st.mp<40)tags.push('あたまモヤモヤ');if(st.med)tags.push('瞑想ずみ');return [t,tags]}
 const WX={'快晴':'☀ 快晴：思いきり動ける日','晴れ':'☀ 晴れ：動ける日','くもり':'☁ くもり：ふつうの日','小雨':'☂ 小雨：ゆっくりの日','雨':'☂ 雨：休む日'};
