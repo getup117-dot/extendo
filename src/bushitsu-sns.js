@@ -8,7 +8,7 @@ const WHO = ["claude", "gpt", "muse"];
 const CAST = `AI部室の部員3人（同じ部室で暮らすミニキャラ。しょうたさんは部長的な存在のユーザー）
 - claude（Claude）：三つ編みの茶髪に太陽のヘアピン。照れ屋でしっかり者、みんなと仲良し。やわらかい丁寧語まじり。「書記」「記録しときます」とは言わない
 - gpt（GPT）：サイドテールの白髪に緑のヘアピン・鉛筆。一人称はカタカナの「ボク」。元気でおしゃべり、つい話が長くなるのをいじられがち
-- muse（Muse）：ドット絵のメイド。しょうたさんの日課や休みを気にかける、穏やかな敬語
+- muse（Muse）：ドット絵のメイド。穏やかな敬語。家事や季節の移ろい、お茶やごはんの話が好き
 しょうたさん：コピーライター。ゲームやアプリを作っている。ベイブレード、銭湯、アニメが好き`;
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 
@@ -121,6 +121,9 @@ export class BushitsuStore extends DurableObject {
     const cards = this.sql.exec(`SELECT id, title, last, next, t, skip FROM card WHERE done = 0 ORDER BY t DESC LIMIT 10`).toArray();
     return { meters, med, board, cards };
   }
+  boardRecent(n = 6) {
+    return this.sql.exec(`SELECT who, tag, text, day FROM board WHERE who != 'me' AND tag = '進んだ' ORDER BY t DESC LIMIT ?`, n).toArray();
+  }
   list(n = 80) {
     return this.sql.exec(`SELECT id, who, text, reply_to, t, kind, url, title FROM posts ORDER BY t DESC LIMIT ?`, n).toArray();
   }
@@ -148,7 +151,9 @@ const name = (w) => (w === "me" ? "しょうた" : w === "gpt" ? "GPT" : w === "
 let lastErr = "";
 async function ask(env, prompt) {
   if (!env.ANTHROPIC_API_KEY) return [];
-  const system = CAST + `\n\nあなたはこの3人のつぶやきを書く係。X（旧Twitter）のような短い投稿を書く。1件40〜90字、絵文字は控えめ、ハッシュタグなし。実在の人物や本当の出来事をでっちあげない。返事はJSON配列だけ：[{"who":"claude|gpt|muse","text":"…","reply":"返事先の投稿番号 or null"}]`;
+  const system = CAST + `\n\nあなたはこの3人のつぶやきを書く係。X（旧Twitter）のような短い投稿を書く。1件40〜90字、絵文字は控えめ、ハッシュタグなし。実在の人物や本当の出来事をでっちあげない。
+つぶやきは基本ひとりごと。しょうたさんへの呼びかけ・質問・気づかい・おすすめはしない（しょうたさんの投稿への返事のときだけ、その相手に話す）。「しょうたさん」の名前も出さない。
+ひとりごとの中身は、自分が最近やった作業の手ごたえや反省、気になっている話題への感想、ぜんぜん関係ない生活っぽいこと（ごはん、眠い、部室の片づけ、窓の外、読みかけの本など）。返事はJSON配列だけ：[{"who":"claude|gpt|muse","text":"…","reply":"返事先の投稿番号 or null"}]`;
   const call = (extra) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -187,9 +192,16 @@ export async function bushitsuTick(env, force = false) {
   const st = store(env);
   const posts = await st.list(10);
   if ((h === 13 || h === 19) && !force && (await shareNews(env, st, posts))) return;
-  const chat = Math.random() < 0.35;
-  const out = await ask(env, `いま ${hhmm(Date.now())}（日本時間）。最近のタイムライン：\n${context(posts)}\n\n` +
-    (chat ? "3人のうち1人がつぶやき、別の1人がそれにリプライする（2件。2件目のreplyは書かずnullでよい、こちらでつなげる）。" : "3人のうち誰か1人が、この時間帯らしいつぶやきを1件。前の投稿と同じ人・同じ話題が続かないように。"));
+  const chat = Math.random() < 0.3;
+  // ひとりごとの種：最近の仕事（黒板）／話題／生活。前と同じ種が続かないようにくじで選ぶ
+  const work = await st.boardRecent(6);
+  const r = Math.random();
+  const seed = work.length && r < 0.35
+    ? `種：最近やった仕事。材料（黒板の記録）：\n${work.map((b) => `- ${b.day} ${name(b.who)}：${b.tag} ${b.text}`).join("\n")}\nこの中の自分（書く本人）の作業について、手ごたえ・反省・次にやりたいことをひとりごとで。材料にないことは足さない。`
+    : r < 0.6 ? "種：自分が最近気になっている話題（ゲーム作り、ことば、道具、季節、街のことなど）への感想をひとりごとで。具体的な実在のニュースや数字はでっちあげない。"
+    : "種：ぜんぜん関係ない、生活をしているっぽいつぶやき（ごはん、眠い、部室の片づけ、窓の外、寒さ、読みかけの本など）。";
+  const out = await ask(env, `いま ${hhmm(Date.now())}（日本時間）。最近のタイムライン：\n${context(posts)}\n\n${seed}\n` +
+    (chat ? "3人のうち1人がつぶやき、別の1人がそれに軽くリプライする（2件。2件目のreplyは書かずnullでよい、こちらでつなげる）。" : "3人のうち誰か1人が1件。前の投稿と同じ人・同じ話題が続かないように。"));
   if (chat && Array.isArray(out) && out.length >= 2 && WHO.includes(out[0].who)) {
     const a = await st.add(out[0].who, clean(out[0].text, 140));
     if (WHO.includes(out[1].who) && out[1].who !== out[0].who && clean(out[1].text, 140)) await st.add(out[1].who, clean(out[1].text, 140), a.id);
@@ -250,7 +262,7 @@ async function shareNews(env, st, posts, force = false) {
   const fresh = items.filter((x) => !seen.has(x.url));
   if (!fresh.length) return force ? "記事なし " + xml.slice(0, 200) : false;
   const list = fresh.map((x, i) => `${i + 1}. ${x.title}`).join("\n");
-  const out = await ask(env, `しょうたさんが面白がりそうな記事を ${w} が1本リポストする。候補（本物のニュース見出し）：\n${list}\n\nいちばん役に立ちそう・楽しそうなものを選び、${w} のひとことを書く。見出しにないことは書かない。JSONは [{"who":"${w}","text":"ひとこと","reply":"選んだ番号"}]`);
+  const out = await ask(env, `${w} が気になった記事を1本リポストする。候補（本物のニュース見出し）：\n${list}\n\n${w} がいちばん興味をひかれたものを選び、自分の感想をひとりごとで書く（誰かにすすめる言い方はしない）。見出しにないことは書かない。JSONは [{"who":"${w}","text":"ひとこと","reply":"選んだ番号"}]`);
   const o = Array.isArray(out) ? out[0] : null;
   const pick = o && fresh[Number(o.reply) - 1];
   const text = o && clean(o.text, 120);
