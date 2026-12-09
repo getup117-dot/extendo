@@ -268,6 +268,7 @@ a.share{display:block;color:inherit;text-decoration:none}
   <div class="hm" id="hm"></div>
   <h2 class="sec hd2">瞑想</h2>
   <div class="zen" id="zen"><button data-z="1">1分</button><button data-z="3">3分</button><button data-z="5">5分</button><button data-z="10">10分</button></div>
+  <div class="zopt"><label><input type="checkbox" id="zsound"> 終わったら鐘を鳴らす</label><label><input type="checkbox" id="zios"> iPhoneのタイマーも使う</label></div>
   <h2 class="sec hd2">黒板</h2>
   <div class="board" id="board"></div>
   <div id="rcard"></div>
@@ -323,6 +324,7 @@ body[data-skin=a] .hm .mepg{border:2px solid var(--line)}
 .zen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .zen button{min-height:56px;border:0;border-radius:14px;background:#2b8bd9;color:#fff;font-weight:800;font-size:16px}
 .zen+.small{margin-top:6px}
+.zopt{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;opacity:.85}.zopt input{vertical-align:-2px;margin-right:4px}
 .board{background:#21352b;color:#eef5e9;border:6px solid #8a5a33;border-radius:10px;padding:10px 12px;font-family:"Zen Maru Gothic",system-ui,sans-serif;min-height:60px}
 .board li{list-style:none;display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px dashed #ffffff22;font-size:14px}.board li:last-child{border:0}
 .board ul{margin:0;padding:0}.board .tg{flex:none;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#ffd66b;color:#2a2118}.board .tg.r{background:#9fd3ff}
@@ -565,13 +567,25 @@ function lampOn(){const l=$('#lamp');if(!l||!ik)return;const v=ik.hp==null&&ik.m
  if(v==null){l.hidden=true;return}l.hidden=false;l.classList.toggle('dim',v<40);l.style.opacity=v<40?((40-v)/40*.35).toFixed(2):((v-40)/60*.9).toFixed(2)}
 async function loadIk(){try{const r=await fetch('/bushitsu/__ikusei',{cache:'no-store'});if(r.ok){ik=await r.json();renderIk()}}catch(e){}}
 /* 瞑想タイマー */
-let zt=null,zlock=null;
+let zt=null,zlock=null,zac=null;
+/* 12/10 鐘の音（Web Audio。開始のタップで音を出せる状態にしておく）とiPhoneのタイマー連携（ショートカット「瞑想タイマー」） */
+const zsound=$('#zsound'),zios=$('#zios');zsound.checked=load('bs.zsound',true);zios.checked=load('bs.zios',false);
+zsound.onchange=()=>save('bs.zsound',zsound.checked);
+zios.onchange=()=>{save('bs.zios',zios.checked);if(zios.checked&&!load('bs.zios.told',false)){save('bs.zios.told',true);alertIos()}};
+function alertIos(){pop('ショートカット「瞑想タイマー」が必要です');say('claude','iPhoneのショートカットに「瞑想タイマー」を1つ作ってくださいね。作り方は部室で送ります')}
+function zBell(n){if(!zsound.checked)return;try{
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // マナーモードでも鳴るように（対応しているiPhoneのみ）
+ zac=zac||new (window.AudioContext||window.webkitAudioContext)();if(zac.state==='suspended')zac.resume();
+ for(let i=0;i<n;i++){const t=zac.currentTime+i*1.6;[[523.25,1],[1046.5,.35],[1568,.15]].forEach(([f,g])=>{const o=zac.createOscillator(),v=zac.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.35*g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+3.2);o.connect(v).connect(zac.destination);o.start(t);o.stop(t+3.3)})}
+}catch(e){}}
 function zEnd(min){clearInterval(zt);zt=null;$('#zt').hidden=true;try{zlock&&zlock.release()}catch(e){}zlock=null;
- if(min<1)return;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ if(min<1)return;zBell(3);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
  const k=dkey(new Date());log[k]=log[k]||{};(log[k].zen=log[k].zen||{}).done=true;save('bs.log',log);renderLog();
  pop('瞑想 '+min+'分 MPアップ');say('claude','おかえりなさい。'+min+'分、静かでしたね');
  fetch('/bushitsu/__med',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({min})}).then(loadIk).catch(()=>{})}
 $('#zen').addEventListener('click',async e=>{const b=e.target.closest('[data-z]');if(!b||zt)return;const total=+b.dataset.z*60;const t0=Date.now();
+ if(zsound.checked){zBell(1)}  // 始まりの鐘（このタップで音を出せる状態になる）
+ if(zios.checked){setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('瞑想タイマー')+'&input=text&text='+b.dataset.z},300)}
  $('#zt').hidden=false;$('#zmsg').textContent='目を閉じて、息を数えるだけ';try{zlock=await navigator.wakeLock?.request('screen')}catch(e){}
  const arc=$('#zarc'),C2=326.7;const tick=()=>{const el=Math.floor((Date.now()-t0)/1000);const left=Math.max(0,total-el);$('#zn').textContent=Math.floor(left/60)+':'+pad(left%60);arc.style.strokeDashoffset=(C2*el/total).toFixed(1);if(left<=0)zEnd(total/60)};
  tick();zt=setInterval(tick,1000);
