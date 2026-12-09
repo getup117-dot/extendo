@@ -271,15 +271,6 @@ a.share{display:block;color:inherit;text-decoration:none}
   <h2 class="sec hd2">黒板</h2>
   <div class="board" id="board"></div>
   <div id="rcard"></div>
-  <details class="old"><summary>前の練習メニュー（この端末だけ）</summary>
-  <div class="pc" id="pc"></div>
-  <h2 class="sec">きょうの練習</h2>
-  <div class="menu" id="habits"></div>
-  <div class="coach" id="advice"></div>
-  <h2 class="sec">特殊能力</h2>
-  <div class="abil" id="abil"></div>
-  <p class="small">記録はこの端末に残ります。能力の数字は直近30日の練習から毎日変わります。</p>
-  </details>
   <div class="town" aria-hidden="true"></div>
 </section>
 <div class="zt" id="zt" hidden><div class="zring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="zarc" cx="60" cy="60" r="52"/></svg><div class="zn" id="zn">0:00</div></div><p id="zmsg">目を閉じて、息を数えるだけ</p><button id="zstop">やめる</button></div>
@@ -509,7 +500,7 @@ function total(){let n=0;for(const k in log)for(const h in log[k])if(log[k][h]?.
 function cond(){const ds=days(3);let s=0;ds.forEach(k=>H.forEach(h=>{if(did(k,h[0]))s++}));const r=s/15;
  return r>=.85?['絶好調','↑','c5']:r>=.6?['好調','↗','c4']:r>=.35?['ふつう','→','c3']:r>=.15?['不調','↘','c2']:['絶不調','↓','c1']}
 const ABIL=[['sleep',5,'早寝の達人'],['food',5,'腹八分目'],['move',5,'散歩マニア'],['zen',5,'平常心'],['journal',5,'言葉の筋トレ'],['sleep',14,'眠りの王'],['move',14,'鉄の脚']];
-function renderLog(){const today=dkey(new Date());const t=log[today]||{};
+function renderLog(){if(!$('#pc'))return;const today=dkey(new Date());const t=log[today]||{};
  const tot=total();const lv=Math.floor(Math.sqrt(tot*2))+1;const cur=((lv-1)**2)/2,nxt=(lv**2)/2;const pct=Math.round((tot-cur)/(nxt-cur)*100);
  const [cn,ca,cc]=cond();
  $('#pc').innerHTML='<div class="top"><div class="face">しょうた<br>Lv'+lv+'</div><div><div class="nm">しょうた</div><div class="lv">コピーライター／部長　つぎのLvまで '+Math.ceil(nxt-tot)+'</div></div><div class="cond '+cc+'"><i>'+ca+'</i>'+cn+'</div></div><div class="xp"><i style="width:'+pct+'%"></i></div><div class="st5">'+
@@ -524,11 +515,11 @@ function renderLog(){const today=dkey(new Date());const t=log[today]||{};
  const got=ABIL.filter(([h,n])=>streak(h)>=n).map(a=>a[2]);if(allStreak()>=3)got.push('皆勤賞');
  $('#abil').innerHTML=[...ABIL.map(a=>a[2]),'皆勤賞'].map(n=>'<span class="ab '+(got.includes(n)?'on':'off')+'">'+n+'</span>').join('')}
 function pop(txt){const d=document.createElement('div');d.className='pop';d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}
-$('#habits').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=dkey(new Date());log[k]=log[k]||{};const h=b.dataset.h;const r=log[k][h]=log[k][h]||{};
+$('#habits')?.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=dkey(new Date());log[k]=log[k]||{};const h=b.dataset.h;const r=log[k][h]=log[k][h]||{};
  const before=H.map(x=>RANK(statOf(x[0]))).join();r.done=!r.done;save('bs.log',log);
  if(r.done){const hh=H.find(x=>x[0]===h);const after=H.map(x=>RANK(statOf(x[0]))).join();pop(after!==before?hh[2]+' ランクアップ！':hh[2]+' アップ！');say(hh[5],'えらいえらい！')}
  renderLog()});
-$('#habits').addEventListener('change',e=>{if(e.target.id!=='memo')return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k].journal=log[k].journal||{};r.memo=e.target.value;save('bs.log',log)});
+$('#habits')?.addEventListener('change',e=>{if(e.target.id!=='memo')return;const k=dkey(new Date());log[k]=log[k]||{};const r=log[k].journal=log[k].journal||{};r.memo=e.target.value;save('bs.log',log)});
 renderLog();
 
 /* わたし育成：HP/MP・瞑想・黒板・再開カード（記録は部室の中＝入室チェックの内側） */
