@@ -52,7 +52,7 @@ a{color:#7cc4ff}
 </div>
 
 <div class="card">
-  <div class="st">近い順（最大8件・5km以内）</div>
+  <div class="st">近い順（最大24件・関東くらいまで）</div>
   <ul id="list"><li><b>まだありません</b><span></span></li></ul>
   <div class="log" id="log"></div>
 </div>
@@ -63,7 +63,7 @@ a{color:#7cc4ff}
 <script>
 {
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-const MAX_KM=5,MAX_N=8,FRESH=5*60e3;
+const MAX_KM=200,MAX_N=24,FRESH=5*60e3;
 const $=id=>document.getElementById(id);
 const st={dev:null,rx:null,me:null,people:[],areas:[],sent:new Map(),busy:false};
 const log=s=>{const d=new Date();$('log').textContent=`${d.toTimeString().slice(0,8)} ${s}\n`+$('log').textContent.slice(0,1500)};
