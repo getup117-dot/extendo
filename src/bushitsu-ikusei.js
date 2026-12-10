@@ -10,14 +10,19 @@ const dayOf = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0
 const lastDays = (n) => Array.from({ length: n }, (_, i) => dayOf(Date.now() - (n - 1 - i) * 86400e3));
 const WHO = { claude: "claude", gpt: "gpt", muse: "muse", しょうた: "me" };
 
-// 瞑想の分数 → 0〜100（1分32・3分55・5分71・10分で100）
-const medScore = (min) => Math.min(100, Math.round(Math.sqrt(Math.max(0, min) / 10) * 100));
+// 12/10 しょうたさん「瞑想だけで、そんなにMPは上がらない」→ 瞑想はMPの中身ではなく、上乗せの小さなボーナスにする
+// 瞑想の分数 → ボーナス（最大+15。1分+3・7分+7・15分+11・30分+15）
+const medBonus = (min) => (min > 0 ? Math.min(15, Math.round(15 * Math.sqrt(Math.min(min, 30) / 30))) : 0);
 const STRESS = { 低: 100, 中: 60, 高: 25 };
 const avg = (a) => { const v = a.filter((x) => typeof x === "number"); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
 
+// MP＝リフレッシュとストレスの平均（材料がなければ瞑想した日だけ50を土台にする）＋瞑想ボーナス
 function hpmp(m, min) {
   m = m || {};
-  return { hp: avg([m.sleep, m.food, m.move]), mp: avg([medScore(min || 0), m.refresh, STRESS[m.stress]]) };
+  let mp = avg([m.refresh, STRESS[m.stress]]);
+  const b = medBonus(min || 0);
+  if (b) mp = Math.min(100, (mp ?? 50) + b);
+  return { hp: avg([m.sleep, m.food, m.move]), mp };
 }
 
 export async function handleIkusei(request, env) {
@@ -38,7 +43,7 @@ export async function handleIkusei(request, env) {
     const wx = v == null ? (m.cond === "中" ? "くもり" : m.cond === "軽" ? "小雨" : null) : v >= 85 ? "快晴" : v >= 70 ? "晴れ" : v >= 40 ? "くもり" : v >= 25 ? "小雨" : "雨";
     return json({
       today, wx, cond: ["快晴", "晴れ", "くもり"].includes(wx) ? "中" : "軽", // cond は古い画面向けに残す
-      meter: { sleep: m.sleep ?? null, food: m.food ?? null, move: m.move ?? null, refresh: m.refresh ?? null, stress: m.stress ?? null, med: medScore(D[today] || 0), medMin: D[today] || 0 },
+      meter: { sleep: m.sleep ?? null, food: m.food ?? null, move: m.move ?? null, refresh: m.refresh ?? null, stress: m.stress ?? null, med: medBonus(D[today] || 0), medMin: D[today] || 0 },
       ...now, week, board, card, more: cards.filter((c) => c.skip !== today).length > 1,
     });
   }
