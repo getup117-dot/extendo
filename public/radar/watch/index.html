@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beybe Radar × EXTEND WATCH</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#0b0f16;--panel:#141a24;--line:#263041;--ink:#e8eef6;--dim:#8a96a8;--g:#36d399;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:18px 16px 40px}
+h1{font-size:20px;margin:4px 0 2px;line-height:1.3}.sub{color:var(--dim);font-size:13px;margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.st{display:flex;align-items:center;gap:10px;font-weight:700}
+.dot{width:12px;height:12px;border-radius:50%;background:#465063;flex:none}.dot.on{background:var(--g);box-shadow:0 0 10px var(--g)}
+.btn{display:block;width:100%;min-height:52px;border-radius:14px;border:0;background:var(--g);color:#05281a;font:700 17px system-ui;margin-top:12px;cursor:pointer}
+.btn.sec{background:#222b3a;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+.warn{color:var(--warn)}
+label.t{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}label.t input{width:22px;height:22px}
+input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#0b0f16;color:var(--ink);padding:8px 12px}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+li:first-child{border-top:0}
+li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li span{color:var(--g);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kind{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px}
+.log{font:12px/1.5 ui-monospace,monospace;color:var(--dim);white-space:pre-wrap;max-height:120px;overflow:auto;margin-top:8px}
+a{color:#7cc4ff}
+</style></head><body><main>
+<h1>Beybe Radar × EXTEND WATCH</h1>
+<p class="sub">近くのブレーダーを、時計のレーダーに送ります（試作）</p>
+
+<div class="card" id="noBle" hidden>
+  <p class="st warn">このブラウザは時計とつなげません</p>
+  <p class="note">iPhoneは App Store の「Bluefy」というブラウザでこのページを開いてください（Safari・Chromeは非対応）。パソコンやAndroidは Chrome で開けます。</p>
+</div>
+
+<div class="card">
+  <div class="st"><span class="dot" id="bleDot"></span><span id="bleTxt">時計：未接続</span></div>
+  <button class="btn" id="connect">時計とつなぐ</button>
+  <p class="note">候補に出る「EXTEND WATCH」を選びます。時計は BEY &gt; RADAR を開いておくと見やすいです。</p>
+</div>
+
+<div class="card">
+  <div class="st"><span class="dot" id="gpsDot"></span><span id="gpsTxt">現在地：まだ</span></div>
+  <p class="note">あなたの現在地はこのページの中だけで使い、どこにも送りません（時計に送るのは相手との距離と方角だけ）。Beybe Radar の位置共有とは別です。</p>
+  <label class="t"><input type="checkbox" id="useLive" checked>いまいる人（位置共有中）</label>
+  <label class="t"><input type="checkbox" id="useArea" checked>出没エリア</label>
+  <label class="note" for="me">自分の#番号（自分を出さないため・任意）</label>
+  <input type="text" id="me" inputmode="numeric" placeholder="例 9501" autocomplete="off">
+</div>
+
+<div class="card">
+  <div class="st">近い順（最大8件・5km以内）</div>
+  <ul id="list"><li><b>まだありません</b><span></span></li></ul>
+  <div class="log" id="log"></div>
+</div>
+<p class="note">送るのはこの画面を開いている間だけです。画面を消すと止まります。</p>
+</main>
+<script src="../vendor/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script>
+{
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const MAX_KM=5,MAX_N=8,FRESH=5*60e3;
+const $=id=>document.getElementById(id);
+const st={dev:null,rx:null,me:null,people:[],areas:[],sent:new Map(),busy:false};
+const log=s=>{const d=new Date();$('log').textContent=`${d.toTimeString().slice(0,8)} ${s}\n`+$('log').textContent.slice(0,1500)};
+try{$('me').value=localStorage.getItem('watch_me')||''}catch(e){}
+$('me').addEventListener('change',()=>{try{localStorage.setItem('watch_me',$('me').value.trim())}catch(e){}tick(true)});
+['useLive','useArea'].forEach(id=>$(id).addEventListener('change',()=>tick(true)));
+if(!navigator.bluetooth){$('noBle').hidden=false;$('connect').disabled=true}
+
+// ---- Beybe Radar のデータ（見るだけモードと同じく、ログインなしで読める範囲） ----
+const cfg=window.BEYSPOT_CONFIG||{};
+let sb=null;try{sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublicKey,{auth:{persistSession:true}})}catch(e){log('データに接続できません')}
+async function load(){
+  if(!sb)return;
+  try{
+    const now=new Date().toISOString();
+    const [pr,po,ar,se]=await Promise.all([
+      sb.from('profiles').select('id,display_name,tag').limit(2000),
+      sb.from('positions').select('user_id,lat,lng,kind,updated_at,expires_at').gt('expires_at',now).limit(1000),
+      sb.from('areas').select('user_id,name,lat,lng').limit(3000),
+      sb.auth.getSession()
+    ]);
+    const names=new Map((pr.data||[]).map(p=>[p.id,p]));
+    const myTag=$('me').value.replace(/\D/g,'');
+    const selfId=se.data?.session?.user?.id||[...names.values()].find(p=>myTag&&String(p.tag)===myTag)?.id||null;
+    const t=Date.now();
+    st.people=(po.data||[]).filter(p=>p.user_id!==selfId&&(p.kind==='checkin'||t-Date.parse(p.updated_at)<FRESH))
+      .map(p=>({key:p.user_id,name:names.get(p.user_id)?.display_name||'ブレーダー',lat:p.lat,lng:p.lng,kind:'いま'}));
+    const g=new Map();
+    for(const a of ar.data||[]){if(a.user_id===selfId)continue;const k=a.name.trim();const x=g.get(k)||{key:'a:'+k,name:k,lat:a.lat,lng:a.lng,n:0,kind:'エリア'};x.n++;g.set(k,x)}
+    st.areas=[...g.values()].map(a=>({...a,name:a.n>1?`${a.name}(${a.n})`:a.name}));
+  }catch(e){log('読み込みに失敗：'+e.message)}
+}
+
+// ---- 現在地 ----
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(p=>{st.me={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};$('gpsDot').classList.add('on');$('gpsTxt').textContent=`現在地：取得中（誤差 約${Math.round(p.coords.accuracy)}m）`;tick()},
+    e=>{$('gpsDot').classList.remove('on');$('gpsTxt').textContent='現在地：使えません（位置情報を許可してください）'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}else $('gpsTxt').textContent='現在地：このブラウザでは使えません';
+
+const R=6371000,rad=d=>d*Math.PI/180;
+function distBrg(a,b){
+  const p1=rad(a.lat),p2=rad(b.lat),dp=p2-p1,dl=rad(b.lng-a.lng);
+  const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  const d=2*R*Math.asin(Math.sqrt(h));
+  const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return[d,(Math.atan2(y,x)*180/Math.PI+360)%360];
+}
+const dir8=b=>['北','北東','東','南東','南','南西','西','北西'][Math.floor((b+22.5)/45)%8];
+const fmt=m=>m>=1000?(m/1000).toFixed(1)+'km':Math.round(m)+'m';
+// 時計の名前欄に入る長さに（UTF-8で36バイトまで）
+function short(s){s=s.replace(/[,;\n]/g,' ').trim();const enc=new TextEncoder();while(enc.encode(s).length>36)s=s.slice(0,-1);return s||'?'}
+
+function nearest(){
+  if(!st.me)return[];
+  const src=[...($('useLive').checked?st.people:[]),...($('useArea').checked?st.areas:[])];
+  const seen=new Set();
+  return src.map(x=>{const[d,b]=distBrg(st.me,x);return{...x,d,b}}).filter(x=>x.d<=MAX_KM*1000)
+    .sort((a,b)=>(a.kind==='いま'?-1e9:0)+a.d-((b.kind==='いま'?-1e9:0)+b.d))
+    .filter(x=>{const n=short(x.name);if(seen.has(n))return false;seen.add(n);return true}).slice(0,MAX_N);
+}
+function render(list){
+  $('list').innerHTML=list.length?'':'<li><b>近くにいません</b><span></span></li>';
+  for(const x of list){
+    const li=document.createElement('li'),b=document.createElement('b'),k=document.createElement('span'),s=document.createElement('span');
+    k.className='kind';k.textContent=x.kind;b.prepend(k);b.append(x.name);s.textContent=`${fmt(x.d)} ${dir8(x.b)}`;li.append(b,s);$('list').append(li);
+  }
+}
+
+// ---- 時計へ送る（変わったところだけ。いなくなった人がいたら CLEAR から送り直す） ----
+async function write(s){await st.rx.writeValueWithoutResponse(new TextEncoder().encode(s))}
+async function tick(force){
+  const list=nearest();render(list);
+  if(!st.rx||st.busy)return;
+  st.busy=true;
+  try{
+    const lines=new Map(list.map(x=>{const n=short(x.name);return[n,`${n},${Math.round(x.d)},${Math.round(x.b)}`]}));
+    const gone=[...st.sent.keys()].some(n=>!lines.has(n));
+    if(gone||force){await write('CLEAR');st.sent.clear()}
+    let n=0;
+    for(const[name,line]of lines){if(st.sent.get(name)!==line){await write(line);st.sent.set(name,line);n++}}
+    if(n||gone)log(`送信 ${n}件${gone?'（入れかえ）':''}`);
+  }catch(e){log('送信できませんでした：'+e.message)}
+  st.busy=false;
+}
+
+$('connect').addEventListener('click',async()=>{
+  try{
+    st.dev=await navigator.bluetooth.requestDevice({filters:[{name:'EXTEND WATCH'}],optionalServices:[NUS]});
+    st.dev.addEventListener('gattserverdisconnected',()=>{st.rx=null;st.sent.clear();$('bleDot').classList.remove('on');$('bleTxt').textContent='時計：切れました';$('connect').textContent='もう一度つなぐ'});
+    const gatt=await st.dev.gatt.connect();
+    st.rx=await (await gatt.getPrimaryService(NUS)).getCharacteristic(RX);
+    $('bleDot').classList.add('on');$('bleTxt').textContent='時計：接続中';$('connect').textContent='つなぎ直す';
+    log('時計とつながりました');st.sent.clear();tick(true);
+  }catch(e){if(e.name!=='NotFoundError')log('つなげませんでした：'+e.message)}
+});
+
+load().then(()=>tick());
+setInterval(()=>load().then(()=>tick()),20000);
+setInterval(()=>tick(),3000);
+}
+</script>
+</body></html>
