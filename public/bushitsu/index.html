@@ -267,7 +267,7 @@ a.share{display:block;color:inherit;text-decoration:none}
 <section class="view" id="v-log">
   <div class="hm" id="hm"></div>
   <h2 class="sec hd2">瞑想</h2>
-  <div class="zen" id="zen"><button data-z="1">1分</button><button data-z="3">3分</button><button data-z="5">5分</button><button data-z="10">10分</button></div>
+  <div class="zen" id="zen"><button data-z="1">1分</button><button data-z="7">7分</button><button data-z="15">15分</button><button data-z="30">30分</button></div>
   <div class="zopt"><label><input type="checkbox" id="zsound"> 終わったら鐘を鳴らす</label><label><input type="checkbox" id="zios"> iPhoneのタイマーも使う</label></div>
   <h2 class="sec hd2">黒板</h2>
   <div class="board" id="board"></div>
@@ -568,11 +568,11 @@ function lampOn(){const l=$('#lamp');if(!l||!ik)return;const v=ik.hp==null&&ik.m
 async function loadIk(){try{const r=await fetch('/bushitsu/__ikusei',{cache:'no-store'});if(r.ok){ik=await r.json();renderIk()}}catch(e){}}
 /* 瞑想タイマー */
 let zt=null,zlock=null,zac=null;
-/* 12/10 鐘の音（Web Audio。開始のタップで音を出せる状態にしておく）とiPhoneのタイマー連携（ショートカット「瞑想1分」「瞑想3分」「瞑想5分」「瞑想10分」） */
+/* 12/10 鐘の音（Web Audio。開始のタップで音を出せる状態にしておく）とiPhoneのタイマー連携（ショートカット「瞑想1分」「瞑想7分」「瞑想15分」「瞑想30分」） */
 const zsound=$('#zsound'),zios=$('#zios');zsound.checked=load('bs.zsound',true);zios.checked=load('bs.zios',false);
 zsound.onchange=()=>save('bs.zsound',zsound.checked);
 zios.onchange=()=>{save('bs.zios',zios.checked);if(zios.checked&&!load('bs.zios.told',false)){save('bs.zios.told',true);alertIos()}};
-function alertIos(){pop('ショートカット「瞑想1分」〜「瞑想10分」が必要です');say('claude','iPhoneのショートカットに「瞑想3分」などを作ってくださいね')}
+function alertIos(){pop('ショートカット「瞑想1分」〜「瞑想30分」が必要です');say('claude','iPhoneのショートカットに「瞑想7分」などを作ってくださいね')}
 function zBell(n){if(!zsound.checked)return;try{
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // マナーモードでも鳴るように（対応しているiPhoneのみ）
  zac=zac||new (window.AudioContext||window.webkitAudioContext)();if(zac.state==='suspended')zac.resume();
