@@ -578,18 +578,27 @@ function zBell(n){if(!zsound.checked)return;try{
  zac=zac||new (window.AudioContext||window.webkitAudioContext)();if(zac.state==='suspended')zac.resume();
  for(let i=0;i<n;i++){const t=zac.currentTime+i*1.6;[[523.25,1],[1046.5,.35],[1568,.15]].forEach(([f,g])=>{const o=zac.createOscillator(),v=zac.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.35*g,t+.02);v.gain.exponentialRampToValueAtTime(.0001,t+3.2);o.connect(v).connect(zac.destination);o.start(t);o.stop(t+3.3)})}
 }catch(e){}}
-function zEnd(min){clearInterval(zt);zt=null;$('#zt').hidden=true;try{zlock&&zlock.release()}catch(e){}zlock=null;
+function zEnd(min){clearInterval(zt);zt=null;$('#zt').hidden=true;try{zlock&&zlock.release()}catch(e){}zlock=null;save('bs.zrun',null);
  if(min<1)return;zBell(3);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
  const k=dkey(new Date());log[k]=log[k]||{};(log[k].zen=log[k].zen||{}).done=true;save('bs.log',log);renderLog();
  pop('瞑想 '+min+'分 MPアップ');say('claude','おかえりなさい。'+min+'分、静かでしたね');
  fetch('/bushitsu/__med',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({min})}).then(loadIk).catch(()=>{})}
-$('#zen').addEventListener('click',async e=>{const b=e.target.closest('[data-z]');if(!b||zt)return;const total=+b.dataset.z*60;const t0=Date.now();
- if(zsound.checked){zBell(1)}  // 始まりの鐘（このタップで音を出せる状態になる）
- if(zios.checked){setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('瞑想'+b.dataset.z+'分')},300)}
+/* 12/10 タイマーの状態を端末に保存（ショートカットから戻ってページが読み直されても続きから） */
+async function zRun(total,t0){
  $('#zt').hidden=false;$('#zmsg').textContent='目を閉じて、息を数えるだけ';try{zlock=await navigator.wakeLock?.request('screen')}catch(e){}
- const arc=$('#zarc'),C2=326.7;const tick=()=>{const el=Math.floor((Date.now()-t0)/1000);const left=Math.max(0,total-el);$('#zn').textContent=Math.floor(left/60)+':'+pad(left%60);arc.style.strokeDashoffset=(C2*el/total).toFixed(1);if(left<=0)zEnd(total/60)};
- tick();zt=setInterval(tick,1000);
- $('#zstop').onclick=()=>{zEnd(Math.floor((Date.now()-t0)/60000))}});
+ const arc=$('#zarc'),C2=326.7;const tick=()=>{const el=Math.floor((Date.now()-t0)/1000);const left=Math.max(0,total-el);$('#zn').textContent=Math.floor(left/60)+':'+pad(left%60);arc.style.strokeDashoffset=(C2*Math.min(el,total)/total).toFixed(1);if(left<=0)zEnd(total/60)};
+ clearInterval(zt);tick();if($('#zt').hidden)return;zt=setInterval(tick,1000);
+ $('#zstop').onclick=()=>{zEnd(Math.floor((Date.now()-t0)/60000))}}
+function zStart(min){const total=min*60,t0=Date.now();save('bs.zrun',{total,t0});zRun(total,t0)}
+$('#zen').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||zt)return;const min=+b.dataset.z;
+ if(zsound.checked){zBell(1)}  // 始まりの鐘（このタップで音を出せる状態になる）
+ zStart(min);
+ // iPhoneのタイマー：ショートカットを動かしたら自動でこのページに戻る（x-callback）
+ if(zios.checked){const back=location.origin+'/bushitsu/';setTimeout(()=>{location.href='shortcuts://x-callback-url/run-shortcut?name='+encodeURIComponent('瞑想'+min+'分')+'&x-success='+encodeURIComponent(back)+'&x-cancel='+encodeURIComponent(back)+'&x-error='+encodeURIComponent(back)},300)}});
+/* ホーム画面のショートカットから「/bushitsu/?zen=7」で開かれたら、そのまま7分のタイマーを始める（iPhoneのタイマーはショートカット側で開始済み） */
+(()=>{const q=new URLSearchParams(location.search);const z=+q.get('zen');
+ if(z>=1&&z<=60){history.replaceState(null,'',location.pathname);show('log');zStart(z);return}
+ const r=load('bs.zrun',null);if(r&&r.total&&r.t0){if(Date.now()-r.t0<r.total*1000+6*3600e3){show('log');zRun(r.total,r.t0)}else save('bs.zrun',null)}})();
 loadIk();setInterval(()=>{if(!document.hidden)loadIk()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadIk()});
 
 /* 絵柄の切りかえ */
