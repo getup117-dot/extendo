@@ -107,7 +107,7 @@ body.chatting .wrap{height:100dvh;min-height:0}
   <div class="log" id="log" aria-live="polite"></div>
   <form class="send" id="form">
     <input id="txt" maxlength="120" placeholder="ふつうに書いてOK" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="メッセージ">
-    <button class="btn go" id="bSend" disabled>送る</button>
+    <button class="btn go" id="bSend">送る</button>
   </form>
 </section>
 
@@ -129,6 +129,7 @@ const A=[
 ];
 const isK=k=>A.some(a=>a.k===k),byK=k=>A.find(a=>a.k===k)||A[0];
 const $=id=>document.getElementById(id);
+const nm=p=>(p.bot?'ロボ':'')+byK(p.a).n;
 
 /* ---- 顔 ---- */
 function face(k){
@@ -190,9 +191,8 @@ function render(){
  let h=log.map(m=>m.sys?`<div class="sys">${esc(m.sys)}</div>`:m.me?`<div class="msg me">${face(me)}<div class="bb">${esc(m.s)}</div></div>`:`<div class="msg">${face(m.a)}<div class="bb">${esc(m.s)}</div></div>`).join('');
  if(partner&&partner.ty)h+=`<div class="msg">${face(partner.a)}<div class="bb">・・・</div></div>`;
  el.innerHTML=h;el.scrollTop=el.scrollHeight;
- if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=byK(partner.a).n;$('pState').textContent='おしゃべり中'}
+ if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=nm(partner);$('pState').textContent=partner.bot?'自動でへんじするロボです':'おしゃべり中'}
  else{$('pFace').innerHTML='<div class="face"></div>';$('pName').textContent='さがしています…';$('pState').textContent=searching?'同じ時間に開いている人をさがしています':''}
- $('bSend').disabled=!partner;
 }
 function add(m){log.push(m);if(log.length>80)log.shift();render()}
 const sys=t=>add({sys:t});
@@ -202,7 +202,7 @@ function botArrive(){
  if(partner||!searching)return;
  const pool=A.filter(a=>a.k!==me);
  partner={bot:1,a:pool[Math.floor(Math.random()*pool.length)].k,ty:0};
- sys(byK(partner.a).n+'が来ました');
+ sys(nm(partner)+'が来ました');
  botT=setTimeout(()=>botSay(),1500+Math.random()*2000);
 }
 function botSay(){
@@ -262,7 +262,7 @@ function joinPair(name,mate){
 }
 function connect(ch,a){
  clearTimeout(botT);clearTimeout(findT);
- if(partner&&partner.bot)sys(byK(partner.a).n+'が帰りました');
+ if(partner&&partner.bot)sys(nm(partner)+'が帰りました');
  pair=ch;searching=false;partner={a,ty:0};
  if(lobby)lobby.untrack().catch(()=>{});
  sys(byK(a).n+'が来ました');
@@ -289,8 +289,8 @@ $('bGo').addEventListener('click',()=>{
  startSearch();$('txt').focus();
 });
 $('bNext').addEventListener('click',()=>{
- const a=partner&&partner.a;clearTimeout(botT);dropPair();partner=null;
- if(a)sys(byK(a).n+'とバイバイしました');
+ const p=partner;clearTimeout(botT);dropPair();partner=null;
+ if(p)sys(nm(p)+'とバイバイしました');
  startSearch();
 });
 $('bEnd').addEventListener('click',()=>{stopAll();document.body.classList.remove('chatting');$('vChat').classList.remove('on');$('vStart').classList.add('on')});
@@ -300,11 +300,11 @@ $('txt').addEventListener('input',e=>{
  if(pair&&!!v!==tyOn){tyOn=!!v;pair.send({type:'broadcast',event:'ty',payload:{v:tyOn}}).catch(()=>{})}
 });
 $('form').addEventListener('submit',e=>{
- e.preventDefault();const o=$('txt').value.trim();if(!o||!partner)return;
+ e.preventDefault();const o=$('txt').value.trim();if(!o)return;
  const s=bark(o,me);$('txt').value='';
  add({me:1,s});
  if(pair){tyOn=false;pair.send({type:'broadcast',event:'m',payload:{s}}).catch(()=>{})}
- else if(partner.bot&&Math.random()<.85){clearTimeout(botT);botT=setTimeout(botSay,500+Math.random()*900)}
+ else if(partner&&partner.bot&&Math.random()<.85){clearTimeout(botT);botT=setTimeout(botSay,500+Math.random()*900)}
 });
 addEventListener('pagehide',stopAll);
 }
