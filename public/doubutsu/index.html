@@ -204,6 +204,7 @@ function botArrive(){
  const pool=A.filter(a=>a.k!==me);
  partner={bot:1,a:pool[Math.floor(Math.random()*pool.length)].k,ty:0};
  sys(nm(partner)+'が来ました');
+ sys('誰か来るまで、自動返信botがお相手します');
  botT=setTimeout(()=>botSay(),1500+Math.random()*2000);
 }
 function botSay(){
