@@ -108,7 +108,6 @@ body.chatting .wrap{height:100dvh;min-height:0}
     <input id="txt" maxlength="120" placeholder="ふつうに書いてOK" autocomplete="off" enterkeyhint="send" aria-label="メッセージ">
     <button class="btn go" id="bSend" disabled>送る</button>
   </form>
-  <div class="peek" id="peek"></div>
 </section>
 
 </div>
@@ -187,10 +186,10 @@ drawZoo();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function render(){
  const el=$('log');
- let h=log.map(m=>m.sys?`<div class="sys">${esc(m.sys)}</div>`:m.me?`<div class="msg me">${face(me)}<div class="bb">${esc(m.s)}<span class="o">ほんとは：${esc(m.o)}（あなたにだけ見えています）</span></div></div>`:`<div class="msg">${face(m.a)}<div class="bb">${esc(m.s)}</div></div>`).join('');
+ let h=log.map(m=>m.sys?`<div class="sys">${esc(m.sys)}</div>`:m.me?`<div class="msg me">${face(me)}<div class="bb">${esc(m.s)}</div></div>`:`<div class="msg">${face(m.a)}<div class="bb">${esc(m.s)}</div></div>`).join('');
  if(partner&&partner.ty)h+=`<div class="msg">${face(partner.a)}<div class="bb">・・・</div></div>`;
  el.innerHTML=h;el.scrollTop=el.scrollHeight;
- if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=byK(partner.a).n;$('pState').textContent='知らないどうぶつとおしゃべり中'}
+ if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=byK(partner.a).n;$('pState').textContent='おしゃべり中'}
  else{$('pFace').innerHTML='<div class="face"></div>';$('pName').textContent='さがしています…';$('pState').textContent=searching?'同じ時間に開いている人をさがしています':''}
  $('bSend').disabled=!partner;
 }
@@ -296,13 +295,13 @@ $('bNext').addEventListener('click',()=>{
 $('bEnd').addEventListener('click',()=>{stopAll();document.body.classList.remove('chatting');$('vChat').classList.remove('on');$('vStart').classList.add('on')});
 let tyOn=false;
 $('txt').addEventListener('input',e=>{
- const v=e.target.value.trim();$('peek').textContent=v?'こう届く → '+bark(v,me):'';
+ const v=e.target.value.trim();
  if(pair&&!!v!==tyOn){tyOn=!!v;pair.send({type:'broadcast',event:'ty',payload:{v:tyOn}}).catch(()=>{})}
 });
 $('form').addEventListener('submit',e=>{
  e.preventDefault();const o=$('txt').value.trim();if(!o||!partner)return;
- const s=bark(o,me);$('txt').value='';$('peek').textContent='';
- add({me:1,s,o});
+ const s=bark(o,me);$('txt').value='';
+ add({me:1,s});
  if(pair){tyOn=false;pair.send({type:'broadcast',event:'m',payload:{s}}).catch(()=>{})}
  else if(partner.bot&&Math.random()<.85){clearTimeout(botT);botT=setTimeout(botSay,500+Math.random()*900)}
 });
