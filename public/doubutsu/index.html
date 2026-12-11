@@ -74,13 +74,14 @@ body.chatting .wrap{height:100dvh;min-height:0}
 </section>
 
 <style>
-.top{display:flex;align-items:center;gap:10px;padding:4px 0 12px;border-bottom:2.5px solid var(--line)}
-.top svg{width:46px;height:46px;flex:none}
+.top{display:flex;align-items:center;gap:8px;padding:2px 0 10px;border-bottom:2.5px solid var(--line)}
+.top svg{width:36px;height:36px;flex:none}
 .top .who{flex:1;line-height:1.25}
-.top .who b{display:block;font-size:18px;font-family:"Mochiy Pop One",sans-serif;font-weight:400}
-.top .who span{font-size:13px;color:var(--sub);font-weight:800}
-.top .btn{min-height:40px;padding:0 14px;font-size:14px}
-.top .face{width:46px;height:46px;flex:none;border-radius:50%;border:2.5px dashed var(--line);animation:spin 3s linear infinite}
+.top .who{white-space:nowrap;overflow:hidden}
+.top .who b{display:block;font-size:15px;font-family:"Mochiy Pop One",sans-serif;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.top .who span{display:block;font-size:12px;color:var(--sub);font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.top .btn{min-height:34px;padding:0 11px;font-size:13px;box-shadow:0 3px 0 var(--line)}
+.top .face{width:36px;height:36px;flex:none;border-radius:50%;border:2.5px dashed var(--line);animation:spin 3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:16px 2px;min-height:0}
 .msg{display:flex;gap:8px;align-items:flex-end;max-width:86%;animation:pop .25s ease-out}
@@ -191,7 +192,7 @@ function render(){
  let h=log.map(m=>m.sys?`<div class="sys">${esc(m.sys)}</div>`:m.me?`<div class="msg me">${face(me)}<div class="bb">${esc(m.s)}</div></div>`:`<div class="msg">${face(m.a)}<div class="bb">${esc(m.s)}</div></div>`).join('');
  if(partner&&partner.ty)h+=`<div class="msg">${face(partner.a)}<div class="bb">・・・</div></div>`;
  el.innerHTML=h;el.scrollTop=el.scrollHeight;
- if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=nm(partner);$('pState').textContent=partner.bot?'自動でへんじするロボです':'おしゃべり中'}
+ if(partner){$('pFace').innerHTML=face(partner.a);$('pName').textContent=nm(partner);$('pState').textContent=partner.bot?'自動返信bot':'おしゃべり中'}
  else{$('pFace').innerHTML='<div class="face"></div>';$('pName').textContent='さがしています…';$('pState').textContent=searching?'同じ時間に開いている人をさがしています':''}
 }
 function add(m){log.push(m);if(log.length>80)log.shift();render()}
