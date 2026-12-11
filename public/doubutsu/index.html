@@ -222,8 +222,10 @@ function ensure(){
  return true;
 }
 function lobbyTrack(w){if(lobby)lobby.track({a:me,w:w?1:0,t:Date.now()}).catch(()=>{})}
+let tick=0;
 function startSearch(){
  searching=true;render();
+ clearInterval(tick);tick=setInterval(()=>{if(searching)tryMatch()},2500);
  clearTimeout(findT);findT=setTimeout(botArrive,4500+Math.random()*2500);
  if(!ensure())return;
  if(!lobby){
@@ -240,12 +242,11 @@ function tryMatch(){
  joinPair('doubutsu-p-'+[myId,mate].sort().join('-'),mate);
 }
 function joinPair(name,mate){
- lobbyTrack(false);
  const ch=sb.channel(name,{config:{presence:{key:myId},broadcast:{self:false}}});pairTry=ch;
- const giveUp=setTimeout(()=>{if(pairTry===ch){pairTry=null;sb.removeChannel(ch);if(searching)lobbyTrack(true)}},7000);
+ const giveUp=setTimeout(()=>{if(pairTry===ch){pairTry=null;sb.removeChannel(ch)}},7000);
  ch.on('presence',{event:'sync'},()=>{
   const st=ch.presenceState(),keys=Object.keys(st);
-  if(keys.length>2&&pairTry===ch){clearTimeout(giveUp);pairTry=null;sb.removeChannel(ch);lobbyTrack(true);return}
+  if(keys.length>2&&pairTry===ch){clearTimeout(giveUp);pairTry=null;sb.removeChannel(ch);return}
   const o=st[mate]&&st[mate][0];
   if(o&&isK(o.a)&&pairTry===ch){clearTimeout(giveUp);pairTry=null;connect(ch,o.a)}
  }).on('presence',{event:'leave'},({key})=>{
@@ -276,7 +277,7 @@ function dropPair(){
  if(pairTry){const c=pairTry;pairTry=null;sb.removeChannel(c)}
 }
 function stopAll(){
- clearTimeout(botT);clearTimeout(findT);dropPair();partner=null;searching=false;
+ clearInterval(tick);clearTimeout(botT);clearTimeout(findT);dropPair();partner=null;searching=false;
  if(lobby){const c=lobby;lobby=null;c.untrack().catch(()=>{});setTimeout(()=>sb.removeChannel(c),300)}
 }
 
