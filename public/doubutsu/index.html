@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>どうぶつチャット</title>
 <meta name="claude:search" content="知らない人と1対1で話せるランダムチャット。打った文章はぜんぶ、自分が選んだ動物の鳴き声（わんわん、にゃー、ぶーなど）に変換されて相手に届く。8種類の動物から選んでボタンを押すだけ。相手が見つからないあいだは自動でへんじするどうぶつロボが相手をする。">
 <meta name="description" content="なにを書いても、ぜんぶ鳴き声になる。知らない人と1対1で話せる、どうぶつだけのランダムチャット。">
@@ -92,8 +92,9 @@ body.chatting .wrap{height:100dvh;min-height:0}
 .msg .o{display:block;font-size:13px;font-weight:500;opacity:.65;margin-top:2px}
 .sys{align-self:center;font-size:13px;color:var(--sub);font-weight:800;background:var(--card);border-radius:999px;padding:4px 12px;text-align:center}
 .send{display:flex;gap:8px;padding-top:10px;border-top:2.5px solid var(--line)}
-.send input{flex:1;height:50px;border:2.5px solid var(--line);border-radius:999px;background:var(--card);padding:0 18px;font-size:16px;font-weight:800}
-.send .btn{min-height:50px;padding:0 18px}
+.send input{flex:1;height:46px;border:2.5px solid var(--line);border-radius:999px;background:var(--card);padding:0 16px;font-size:14px;font-weight:500}
+.send input::placeholder{color:var(--sub);opacity:.8}
+.send .btn{min-height:46px;padding:0 18px}
 .peek{font-size:13px;color:var(--sub);font-weight:800;min-height:20px;padding:4px 18px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 </style>
 <section class="view" id="vChat">
@@ -105,7 +106,7 @@ body.chatting .wrap{height:100dvh;min-height:0}
   </div>
   <div class="log" id="log" aria-live="polite"></div>
   <form class="send" id="form">
-    <input id="txt" maxlength="120" placeholder="ふつうに書いてOK" autocomplete="off" enterkeyhint="send" aria-label="メッセージ">
+    <input id="txt" maxlength="120" placeholder="ふつうに書いてOK" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="メッセージ">
     <button class="btn go" id="bSend" disabled>送る</button>
   </form>
 </section>
