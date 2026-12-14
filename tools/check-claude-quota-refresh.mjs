@@ -82,8 +82,48 @@ try {
   assert.equal(state.quotaRefresh('status','muse').pending,false);
   assert.equal(state.quotaRefresh('status').pending,true);
   assert.equal((await (await requestMuse()).json()).state,'recent');
+  // Exercise the authenticated failure route with the actual SQLite logic.
+  const handlerStart=source.indexOf('export async function handleBushitsuAi(');
+  const handlerEnd=source.indexOf('  if (f.kind === "ikusei")',handlerStart);
+  assert(handlerStart>=0 && handlerEnd>handlerStart);
+  const handleBushitsuAi=new Function('store','return ('+
+    source.slice(handlerStart,handlerEnd).replace(/^export /,'')+'return json({ok:false},404);})')(()=>state);
+  const report=(request,token='fixture-token',kind='claude-quota-failed')=>handleBushitsuAi(
+    new Request('https://example.test/bushitsu/__ai',{
+      method:'POST',body:JSON.stringify({kind,token,request}),
+    }),env,value=>value==='fixture-token',
+  );
+  const failedRequest=state.quotaRefresh('claim').request;
+  assert.equal(typeof failedRequest,'number');
+  assert.equal((await report(failedRequest,'denied')).status,403);
+  assert.equal((await report(String(failedRequest))).status,400);
+  assert.equal((await report(failedRequest-1)).status,409);
+  assert.equal((await report(failedRequest,'fixture-token','muse-quota-failed')).status,409);
+  assert.equal(state.quotaRefresh('status').pending,true);
+  assert.equal((await report(failedRequest)).status,200);
+  assert.equal((await report(failedRequest)).status,409);
+  assert.equal(state.quotaRefresh('status').pending,false);
+  assert.equal(state.quotaRefresh('status').failed,true);
+  assert.equal(state.quotaRead().find(row=>row.provider==='claude').observed_at,20001);
+  assert.equal((await send('auto')).state,'recent');
+  now=failedRequest+240;
+  state.quotaRefresh('claim');
+  assert.equal((await send('auto')).state,'pending');
+  assert.equal(state.quotaRefresh('status').failed,false);
+  assert.equal((await report(failedRequest)).status,409);
 } finally {
   Date.now=initTime;
   database.close();
 }
-console.log('Refresh authentication, single claim, expiry and fifteen-minute limit passed');
+const html=readFileSync(new URL('../public/bushitsu/index.html',import.meta.url),'utf8');
+const renderSource=html.slice(html.indexOf('function showClaudeRefresh()'),html.indexOf('async function refreshQuota(provider)'));
+const controls={}, status={};
+const render=new Function('claudeRefreshControls','claudeRefreshStatus','quotaRefreshStates',renderSource+';showClaudeRefresh()');
+render(controls,status,{claude:{pending:true,failed:false},muse:null});
+assert.equal(status.textContent,'Claudeの残量を取得中');
+render(controls,status,{claude:{pending:false,failed:true},muse:{pending:true,failed:false}});
+assert.equal(status.textContent,'Claudeの残量を更新できませんでした。Museの残量を取得中');
+assert.equal(controls.hidden,false);
+render(controls,status,{claude:{pending:false,failed:false},muse:null});
+assert.equal(controls.hidden,true);
+console.log('Refresh authentication, single claim, failure acknowledgment, expiry, cooldown and UI status passed');

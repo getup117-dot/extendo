@@ -527,9 +527,14 @@ let quotaRefreshStates={claude:null,muse:null};
 const requestingQuota=new Set();
 const quotaPending=()=>Object.values(quotaRefreshStates).some(state=>state?.pending);
 function showClaudeRefresh(){
-  const names=['Claude','Muse'].filter(name=>quotaRefreshStates[name.toLowerCase()]?.pending);
-  claudeRefreshControls.hidden=!names.length;
-  claudeRefreshStatus.textContent=names.length?names.join('・')+'の残量を取得中':'';
+  const labels=['Claude','Muse'].flatMap(name=>{
+    const state=quotaRefreshStates[name.toLowerCase()];
+    if(state?.pending)return [name+'の残量を取得中'];
+    if(state?.failed)return [name+'の残量を更新できませんでした'];
+    return [];
+  });
+  claudeRefreshControls.hidden=!labels.length;
+  claudeRefreshStatus.textContent=labels.join('。');
 }
 async function refreshQuota(provider){
   const current=quotaRefreshStates[provider];
@@ -542,7 +547,10 @@ async function refreshQuota(provider){
     });
     if(!response.ok)throw Error();
     const result=await response.json();
-    if(result.state==='pending'&&quotaRefreshStates[provider])quotaRefreshStates[provider].pending=true;
+    if(result.state==='pending'&&quotaRefreshStates[provider]){
+      quotaRefreshStates[provider].pending=true;
+      quotaRefreshStates[provider].failed=false;
+    }
   }catch{
     // Keep the last reading when the automatic request fails.
   }finally{

@@ -46,7 +46,7 @@ export class BushitsuStore extends DurableObject {
       sample.provider, sample.observed_at, now, JSON.stringify(sample)).toArray();
     return rows.length === 1;
   }
-  quotaRefresh(kind, provider = "claude") {
+  quotaRefresh(kind, provider = "claude", requested = null) {
     const jobTable = provider === "muse" ? "muse_quota_refresh" : "claude_quota_refresh";
     this.quotaInit();
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ${jobTable} (
@@ -59,7 +59,14 @@ export class BushitsuStore extends DurableObject {
     const now = Math.floor(Date.now()/1000);
     const job = this.sql.exec(`SELECT requested, claimed, heartbeat FROM ${jobTable}`).one();
     const observed = this.sql.exec("SELECT observed FROM ai_quota WHERE provider = ?", provider).toArray()[0]?.observed || 0;
-    const pending = job.requested > observed && job.requested + 240 > now;
+    // A negative claim records a reported failure without a schema migration.
+    const failed = job.requested > observed && job.claimed < 0;
+    const pending = !failed && job.requested > observed && job.requested + 240 > now;
+    if (kind === "failed") {
+      if (!pending || requested !== job.requested || job.claimed <= 0) return {ok:false};
+      this.sql.exec(`UPDATE ${jobTable} SET claimed = -claimed WHERE singleton = 1`);
+      return {ok:true};
+    }
     if (kind === "claim") {
       this.sql.exec(`UPDATE ${jobTable} SET heartbeat = ? WHERE singleton = 1`, now);
       if (!pending || job.claimed) return {ok:true, request:null};
@@ -70,7 +77,7 @@ export class BushitsuStore extends DurableObject {
     // Successful observations set the refresh interval. An expired attempt
     // can be retried on the next page open without waiting another 15 minutes.
     const autoAt = Math.max(observed + 900, job.requested + 240);
-    if (kind === "status") return {available, pending, autoAt};
+    if (kind === "status") return {available, pending, autoAt, failed};
     if (!available) return {state:"offline"};
     if (pending) return {state:"pending"};
     if (kind === "auto" ? autoAt > now : Math.max(observed, job.requested) + 60 > now) {
@@ -357,6 +364,14 @@ export async function handleBushitsuAi(request, env, verify) {
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
   const f = await request.json().catch(() => ({}));
   if (!(await verify(f.token))) return json({ ok: false }, 403);
+  if (f.kind === "claude-quota-failed" || f.kind === "muse-quota-failed") {
+    const provider = f.kind === "muse-quota-failed" ? "muse" : "claude";
+    const enabled = provider === "muse" ? env.BUSHITSU_MUSE_REFRESH_ENABLED : env.BUSHITSU_CLAUDE_REFRESH_ENABLED;
+    if (enabled !== "1" || env.BUSHITSU_QUOTA_ENABLED === "0") return json({ok:false},404);
+    if (!Number.isSafeInteger(f.request) || f.request <= 0) return json({ok:false},400);
+    const result = await store(env).quotaRefresh("failed",provider,f.request);
+    return Response.json(result,{status:result.ok ? 200 : 409,headers:{"Cache-Control":"private, no-store"}});
+  }
   if (f.kind === "claude-quota-claim") {
     if (env.BUSHITSU_CLAUDE_REFRESH_ENABLED !== "1" || env.BUSHITSU_QUOTA_ENABLED === "0") return json({ok:false},404);
     return Response.json(await store(env).quotaRefresh("claim"),{headers:{"Cache-Control":"private, no-store"}});
