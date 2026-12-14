@@ -55,9 +55,9 @@ export async function questAi(env, f) {
     const ask = clean(q.ask, 160);
     if (!kind || !who || !ask) return null;
     const period = kind === "daily" ? dayOf() : kind === "weekly" ? weekOf() : monthOf();
-    return { id: clean(q.id, 40) || `${kind}-${period}-${who}-${i}`, kind, period, stars: Math.max(1, Math.min(3, Number(q.stars) || 1)), who, ask, why: clean(q.why, 120) };
+    return { id: clean(q.id, 40) || `${kind}-${period}-${who}-${Number(q.stars) || 1}`, kind, period, stars: Math.max(1, Math.min(3, Number(q.stars) || 1)), who, ask, why: clean(q.why, 120) };
   }).filter(Boolean);
   if (!items.length) return { ok: false, error: "items" };
-  await st.questsPut(items);
+  if (f.kind === "quests-add") { for (const q of items) await st.questAdd(q); } else await st.questsPut(items);
   return { ok: true, n: items.length };
 }

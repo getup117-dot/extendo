@@ -1,8 +1,10 @@
+import { questAi } from "./bushitsu-quest.js";
 // わたし育成（日課ページ）：HP/MP・瞑想・黒板・再開カード。入室チェックの内側だけで読み書きする
 // 3人（Mac miniのClaude・GPT・Muse）は discord/ikusei.md に1行書く → Hammerspoon が /bushitsu/__ai に送る（kind: "ikusei"）
 //   黒板 Claude 進んだ: 見出しを3案出した        （進んだ／休んだ）
 //   メーター 睡眠72 食事80 運動40 リフレッシュ50 ストレス中 調子軽   （書いた項目だけ上書き。0〜100、ストレスは低中高、調子は軽中）
 //   カード タイトル｜前回やったこと｜次の一手
+//   おつかい デイリー ★★★ claude｜おねがい｜なぜ   （ウィークリー・マンスリーも。おねがい掲示板＝ルール13章）
 const store = (env) => env.BUSHITSU_STORE.get(env.BUSHITSU_STORE.idFromName("main"));
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
@@ -95,6 +97,12 @@ export async function ikuseiLine(env, line) {
     if (!title || !next) return { ok: false, error: "タイトル｜前回｜次の一手" };
     await st.addCard(title, last || "", next);
     return { ok: true };
+  }
+  if ((m = line.match(/^おつかい\s+(デイリー|ウィークリー|マンスリー)\s+(★{1,3})\s+(claude|gpt|muse)\s*[｜|](.+)$/i))) {
+    const [ask, why] = m[4].split(/[｜|]/).map((x) => clean(x, 160));
+    const kind = { デイリー: "daily", ウィークリー: "weekly", マンスリー: "monthly" }[m[1]];
+    const r = await questAi(env, { kind: "quests-add", items: [{ kind, stars: m[2].length, who: m[3].toLowerCase(), ask, why }] });
+    return r;
   }
   return { ok: false, error: "形がちがう" };
 }

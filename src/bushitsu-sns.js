@@ -39,6 +39,10 @@ export class BushitsuStore extends DurableObject {
     for (const q of items) this.sql.exec(`INSERT OR REPLACE INTO quest(id, kind, period, stars, who, ask, why, status, t, dt) VALUES(?,?,?,?,?,?,?,COALESCE((SELECT status FROM quest WHERE id = ?),'wait'),?,NULL)`, q.id, q.kind, q.period, q.stars, q.who, q.ask, q.why, q.id, t);
     this.sql.exec(`DELETE FROM quest WHERE id IN (SELECT id FROM quest ORDER BY t DESC LIMIT -1 OFFSET 600)`);
   }
+  questAdd(q) {
+    // 1件ずつ（Hammerspoon経由）。同じidは中身だけ差し替え、押した状態は残す
+    this.sql.exec(`INSERT INTO quest(id, kind, period, stars, who, ask, why, status, t, dt) VALUES(?,?,?,?,?,?,?,'wait',?,NULL) ON CONFLICT(id) DO UPDATE SET ask = excluded.ask, why = excluded.why, stars = excluded.stars`, q.id, q.kind, q.period, q.stars, q.who, q.ask, q.why, Date.now());
+  }
   questsFor(day, week, month) {
     return this.sql.exec(`SELECT id, kind, period, stars, who, ask, why, status FROM quest WHERE (kind='daily' AND period=?) OR (kind='weekly' AND period=?) OR (kind='monthly' AND period=?) ORDER BY CASE kind WHEN 'daily' THEN 0 WHEN 'weekly' THEN 1 ELSE 2 END, stars DESC, t`, day, week, month).toArray();
   }
