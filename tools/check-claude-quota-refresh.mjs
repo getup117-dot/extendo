@@ -59,7 +59,7 @@ try {
   now+=240;
   assert.equal(state.quotaRefresh('status').pending,false);
   assert.equal(state.quotaRefresh('claim').request,null);
-  assert.equal((await send('auto')).state,'recent');
+  assert.equal((await send('auto')).state,'pending');
   assert.equal((await send('manual')).state,'pending');
   const requestMuse=(authorized=true,kind='auto')=>requestClaudeRefresh(new Request(url,{
     method:'POST',headers:{Origin:'https://example.test','X-Quota-Provider':'muse','X-Quota-Refresh':kind}

@@ -67,7 +67,9 @@ export class BushitsuStore extends DurableObject {
       return {ok:true, request:job.requested};
     }
     const available = job.heartbeat > now - 120;
-    const autoAt = Math.max(job.requested, observed) + 900;
+    // Successful observations set the refresh interval. An expired attempt
+    // can be retried on the next page open without waiting another 15 minutes.
+    const autoAt = Math.max(observed + 900, job.requested + 240);
     if (kind === "status") return {available, pending, autoAt};
     if (!available) return {state:"offline"};
     if (pending) return {state:"pending"};
