@@ -182,6 +182,103 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
     <canvas id="bg" width="160" height="120" aria-label="ドット絵の部室"></canvas><div class="lamp" id="lamp" hidden></div>
   </div>
   <div class="status" id="status"></div>
+<details id="ai-quota" hidden>
+  <summary>AIの残量 <span id="quota-glance">取得待ち</span></summary>
+  <div id="quota-list"></div>
+</details>
+<style>
+#ai-quota{background:var(--card,#fff);border:1px solid var(--line,#d1dfde);margin:12px auto;border-radius:16px;text-align:left;padding:0 14px;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
+#ai-quota summary{cursor:pointer;padding:12px 0;font-weight:700}
+#ai-quota summary span{margin-left:8px;font-size:12px;color:var(--sub,#51616b)}
+#quota-list section{border-top:1px solid var(--line,#d1dfde);padding:10px 0}
+#quota-list header,#quota-list .quota-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
+#quota-list time,#quota-list small{font-size:12px;color:var(--sub,#51616b)}
+#quota-list .quota-value{margin-top:6px}
+#quota-list .quota-track{height:6px;background:var(--line,#d1dfde);border-radius:5px;overflow:hidden;margin:5px 0}
+#quota-list .quota-track div{background:var(--acc,#187f75);height:100%}
+#quota-list .quota-stale .quota-track div{background:var(--sub,#51616b)}
+</style>
+<script>
+(() => {
+  const panel = document.getElementById('ai-quota');
+  const glance = document.getElementById('quota-glance');
+  const list = document.getElementById('quota-list');
+  const labels = {codex:'Codex', claude_code:'Claude Code', chatgpt:'ChatGPT・Work', claude:'Claude・Duet', muse:'Muse', dot:'Dot'};
+  const format = new Intl.DateTimeFormat('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Tokyo'});
+  const when = seconds => format.format(seconds * 1000);
+  const duration = n => n == null ? '期間不明' : n%1440===0 ? n/1440+'日' : n%60===0 ? n/60+'時間' : n+'分';
+  function add(parent, name, text, css) {
+    const node = document.createElement(name);
+    if (css) node.className = css;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  let samples = [];
+  let offline = false;
+  function render() {
+    list.replaceChildren();
+    const summary = [];
+    for (const [id, label] of Object.entries(labels)) {
+      const item = samples.find(row => row.provider === id);
+      const section = add(list,'section','');
+      const head = add(section,'header','');
+      add(head,'strong',label);
+      if (!item) {
+        add(head,'small',id === 'codex' ? '未取得' : '未対応');
+        continue;
+      }
+      add(head,'time',when(item.observed_at)+' 取得');
+      for (const w of item.windows) {
+        const now = Date.now()/1000;
+        const old = offline || now-item.observed_at >= 600 || (w.reset_at != null && w.reset_at <= now);
+        const row = add(section,'div','',old ? 'quota-stale' : '');
+        const val = add(row,'div','','quota-value');
+        const name = duration(w.minutes);
+        add(val,'span',name+'枠');
+        add(val,'b',(old ? '前回 ' : '残り ')+w.remaining_pct+'%');
+        const bar = add(row,'div','','quota-track');
+        add(bar,'div','').style.width = w.remaining_pct+'%';
+        add(row,'small',(old ? '更新待ち · ' : '')+(w.reset_at ? 'リセット '+when(w.reset_at)+' JST' : 'リセット時刻不明'));
+        if (!old && !summary.length) summary.push(label);
+        if (!old && summary[0] === label) summary.push(name+' '+w.remaining_pct+'%');
+      }
+    }
+    glance.textContent = summary.length ? summary[0]+'  '+summary.slice(1).join(' ／ ') : samples.length ? '前回値あり' : '未取得';
+  }
+  let loading = false;
+  let disabled = false;
+  async function update() {
+    if (loading || disabled) return;
+    loading = true;
+    try {
+      const response = await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error'});
+      if ([401,403,404].includes(response.status)) {
+        disabled = true;
+        samples = [];
+        panel.hidden = true;
+        list.replaceChildren();
+        glance.textContent = '';
+        return;
+      }
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (!Array.isArray(data.samples)) throw Error();
+      samples = data.samples;
+      panel.hidden = false;
+      offline = false;
+    } catch { offline = true; } finally { loading = false; }
+    render();
+  }
+  update().then(() => {
+    if (disabled) return;
+    setInterval(() => { if (!panel.hidden && !document.hidden) render(); }, 30000);
+    setInterval(() => { if (!document.hidden) update(); }, 300000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+  });
+})();
+</script>
   
   <div class="dc"><a id="dcgo" href="https://discord.com/app">部室（Discord）を開く</a></div>
   

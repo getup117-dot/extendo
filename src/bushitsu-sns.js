@@ -28,6 +28,24 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS room2(id TEXT PRIMARY KEY, dir TEXT, who TEXT, text TEXT, t INTEGER, acked INTEGER DEFAULT 0)`);    // おねがい掲示板（AI→しょうた）：Mac miniのClaudeが毎朝入れる。status＝wait／done／pass／later
     this.sql.exec(`CREATE TABLE IF NOT EXISTS quest(id TEXT PRIMARY KEY, kind TEXT, period TEXT, stars INTEGER, who TEXT, ask TEXT, why TEXT, status TEXT DEFAULT 'wait', t INTEGER, dt INTEGER)`);
   }
+  quotaInit() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS ai_quota (provider TEXT PRIMARY KEY, observed INTEGER, received INTEGER, sample TEXT)");
+  }
+  quotaRead() {
+    this.quotaInit();
+    return this.sql.exec("SELECT sample FROM ai_quota").toArray().map(row => JSON.parse(row.sample));
+  }
+  quotaPut(sample) {
+    this.quotaInit();
+    const now = Math.floor(Date.now()/1000);
+    const rows = this.sql.exec(
+      `INSERT INTO ai_quota(provider, observed, received, sample) VALUES (?, ?, ?, ?)
+       ON CONFLICT(provider) DO UPDATE SET observed=excluded.observed, received=excluded.received, sample=excluded.sample
+       WHERE excluded.observed > ai_quota.observed AND excluded.received >= ai_quota.received + 60
+       RETURNING provider`,
+      sample.provider, sample.observed_at, now, JSON.stringify(sample)).toArray();
+    return rows.length === 1;
+  }
   questsPut(items) {
     const keys = new Set(items.map((q) => q.kind + "|" + q.period));
     for (const k of keys) {
@@ -77,14 +95,14 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`INSERT INTO room2task(id, boss, worker, text, t, priv) VALUES(?,?,?,?,?,?)`, id, boss, to, text, Date.now(), priv ? 1 : 0);
     return id;
   }
-  room2Tasks(worker) {
+  room2Tasks(worker, allowPrivate = false) {
     this.room2TaskInit();
-    return this.sql.exec(`SELECT id, boss, text, t FROM room2task WHERE worker = ? AND done = 0 ORDER BY t LIMIT 10`, worker).toArray();
+    return this.sql.exec(`SELECT id, boss, text, t FROM room2task WHERE worker = ? AND done = 0 AND (priv = 0 OR ? = 1) ORDER BY t LIMIT 10`, worker, allowPrivate ? 1 : 0).toArray();
   }
-  room2Report(worker, id, report) {
+  room2Report(worker, id, report, allowPrivate = false) {
     this.room2TaskInit();
     const r = this.sql.exec(`SELECT boss, done, report, priv FROM room2task WHERE id = ? AND worker = ?`, id, worker).toArray()[0];
-    if (!r) return null;
+    if (!r || (r.priv && !allowPrivate)) return null;
     // 同じ報告の再送は成功扱い（二重には残さない）。違う内容での上書きはしない
     if (r.done) return r.report === report ? { boss: r.boss, priv: !!r.priv, dup: true } : null;
     this.sql.exec(`UPDATE room2task SET done = 1, report = ?, rt = ? WHERE id = ?`, report, Date.now(), id);
@@ -92,7 +110,7 @@ export class BushitsuStore extends DurableObject {
   }
   room2Reports(boss, since) {
     this.room2TaskInit();
-    return this.sql.exec(`SELECT id, worker, text, CASE WHEN priv = 1 THEN NULL ELSE report END AS report, rt, done, priv FROM room2task WHERE boss = ? AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
+    return this.sql.exec(`SELECT id, worker, text, report, rt, done, priv FROM room2task WHERE boss = ? AND priv = 0 AND t > ? ORDER BY t DESC LIMIT 30`, boss, since).toArray();
   }
   room2PrivReports(since) {
     this.room2TaskInit();

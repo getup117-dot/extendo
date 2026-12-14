@@ -140,7 +140,7 @@ async function callTool(env, name, args, role) {
   if (name === "room2_tasks") {
     const who = NAMES.find((x) => x.toLowerCase() === String(args?.name || "").toLowerCase());
     if (!who) return { isError: true, content: [{ type: "text", text: "name（Duet/Dot）が必要です" }] };
-    const rows = await st.room2Tasks(who);
+    const rows = await st.room2Tasks(who, role === "Dot");
     const text = rows.length ? rows.map((r) => `[${r.id}] ${r.boss}より：${r.text}`).join("\n") : "（いま頼まれている仕事はありません）";
     return { content: [{ type: "text", text }] };
   }
@@ -148,7 +148,7 @@ async function callTool(env, name, args, role) {
     const who = NAMES.find((x) => x.toLowerCase() === String(args?.name || "").toLowerCase());
     const text = clean(args?.text, 1500);
     if (!who || !text) return { isError: true, content: [{ type: "text", text: "name・task_id・text が必要です" }] };
-    const r = await st.room2Report(who, clean(args?.task_id, 20), text);
+    const r = await st.room2Report(who, clean(args?.task_id, 20), text, role === "Dot");
     if (!r) return { isError: true, content: [{ type: "text", text: "その頼みごとは見つからないか、別の内容でもう完了しています" }] };
     if (r.dup) return { content: [{ type: "text", text: `${r.boss}にはもう知らせてあります（同じ内容の再送）` }] };
     // 非公開の頼みごと（GPT→Dot）は第二部室に出さず、GPTにだけ戻す
