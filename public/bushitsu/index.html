@@ -190,7 +190,7 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
 #ai-quota{background:var(--card,#fff);border:1px solid var(--line,#d1dfde);margin:12px auto;border-radius:16px;text-align:left;padding:0 14px;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
 body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
 #ai-quota summary{cursor:pointer;padding:12px 0;font-weight:700}
-#ai-quota summary span{margin-left:8px;font-size:12px;color:var(--sub,#51616b)}
+#ai-quota summary span{display:block;margin-left:16px;white-space:pre-line;font-size:12px;color:var(--sub,#51616b)}
 #quota-list section{border-top:1px solid var(--line,#d1dfde);padding:10px 0}
 #quota-list header,#quota-list .quota-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
 #quota-list time,#quota-list small{font-size:12px;color:var(--sub,#51616b)}
@@ -204,7 +204,7 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
   const panel = document.getElementById('ai-quota');
   const glance = document.getElementById('quota-glance');
   const list = document.getElementById('quota-list');
-  const labels = {codex:'Codex', claude_code:'Claude Code', chatgpt:'ChatGPT・Work', claude:'Claude・Duet', muse:'Muse', dot:'Dot'};
+  const labels = {codex:'Codex', claude:'Claude', claude_code:'Claude Code', chatgpt:'ChatGPT・Work', duet:'Duet', muse:'Muse', dot:'Dot'};
   const format = new Intl.DateTimeFormat('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Tokyo'});
   const when = seconds => format.format(seconds * 1000);
   const duration = n => n == null ? '期間不明' : n%1440===0 ? n/1440+'日' : n%60===0 ? n/60+'時間' : n+'分';
@@ -217,11 +217,13 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
   }
   let samples = [];
   let offline = false;
+  let failedSource = null;
   function render() {
     list.replaceChildren();
     const summary = [];
     for (const [id, label] of Object.entries(labels)) {
       const item = samples.find(row => row.provider === id);
+      if (id === 'claude_code' && !item && samples.some(row => row.provider === 'claude')) continue;
       const section = add(list,'section','');
       const head = add(section,'header','');
       add(head,'strong',label);
@@ -229,10 +231,12 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
         add(head,'small',id === 'codex' ? '未取得' : '未対応');
         continue;
       }
-      add(head,'time',when(item.observed_at)+' 取得');
+      add(head,'time',when(item.observed_at)+(id === 'claude' ? ' 画面確認' : ' 取得'));
+      const available = [];
+      const previous = [];
       for (const w of item.windows) {
         const now = Date.now()/1000;
-        const old = offline || now-item.observed_at >= 600 || (w.reset_at != null && w.reset_at <= now);
+        const old = offline || id === failedSource || now-item.observed_at >= 600 || (w.reset_at != null && w.reset_at <= now);
         const row = add(section,'div','',old ? 'quota-stale' : '');
         const val = add(row,'div','','quota-value');
         const name = duration(w.minutes);
@@ -241,11 +245,13 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
         const bar = add(row,'div','','quota-track');
         add(bar,'div','').style.width = w.remaining_pct+'%';
         add(row,'small',(old ? '更新待ち · ' : '')+(w.reset_at ? 'リセット '+when(w.reset_at)+' JST' : 'リセット時刻不明'));
-        if (!old && !summary.length) summary.push(label);
-        if (!old && summary[0] === label) summary.push(name+' '+w.remaining_pct+'%');
+        const group = old ? previous : available;
+        group.push(name+' '+w.remaining_pct+'%');
       }
+      if (available.length) summary.push(label+' '+available.join(' ／ '));
+      if (previous.length) summary.push(label+' 前回 '+previous.join(' ／ '));
     }
-    glance.textContent = summary.length ? summary[0]+'  '+summary.slice(1).join(' ／ ') : samples.length ? '前回値あり' : '未取得';
+    glance.textContent = summary.length ? summary.join('\n') : '未取得';
   }
   let loading = false;
   let disabled = false;
@@ -253,7 +259,7 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
     if (loading || disabled) return;
     loading = true;
     try {
-      const response = await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error'});
+      const response = await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
       if ([401,403,404].includes(response.status)) {
         disabled = true;
         samples = [];

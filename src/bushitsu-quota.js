@@ -5,7 +5,7 @@ const bounded = (value, min, max) => Number.isSafeInteger(value) && value >= min
 
 export function validSample(sample, now) {
   if (!fields(sample, 'observed_at,provider,windows') ||
-      !['codex', 'claude_code'].includes(sample.provider) ||
+      !['codex', 'claude', 'claude_code'].includes(sample.provider) ||
       !bounded(sample.observed_at, now - 300, now + 30) ||
       !Array.isArray(sample.windows) || !sample.windows.length || sample.windows.length > 2) return false;
   const slots = new Set();
@@ -15,6 +15,7 @@ export function validSample(sample, now) {
         !(w.minutes === null || bounded(w.minutes, 1, 525600)) ||
         !bounded(w.remaining_pct, 0, 100) ||
         !(w.reset_at === null || bounded(w.reset_at, sample.observed_at - 30, sample.observed_at + 366*86400))) return false;
+    if (sample.provider === 'claude' && w.minutes !== (w.slot === 'primary' ? 300 : 10080)) return false;
     slots.add(w.slot);
   }
   return true;
@@ -26,28 +27,39 @@ const reply = (status, body = {}) => Response.json(body, {
 
 export async function handleQuota(request, env, canRead) {
   const url = new URL(request.url);
-  if (url.protocol !== 'https:' || url.search || env.BUSHITSU_QUOTA_ENABLED !== '1') return reply(404);
+  if (url.protocol !== 'https:' || url.search || env.BUSHITSU_QUOTA_ENABLED === '0') return reply(404);
   const store = () => env.BUSHITSU_STORE.get(env.BUSHITSU_STORE.idFromName('main'));
   if (request.method === 'GET') {
     if (!await canRead()) return reply(403);
     return reply(200, {samples:await store().quotaRead()});
   }
   if (request.method !== 'POST') return reply(405);
-  const key = env.BUSHITSU_QUOTA_SIGNING_KEY;
+  const keyHex = request.headers.get('X-Quota-Public') || '';
   const signature = request.headers.get('X-Quota-Signature') || '';
-  if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(signature)) return reply(403);
+  if (!/^[a-f0-9]{182}$/.test(keyHex) || !/^[a-f0-9]{128}$/.test(signature)) return reply(403);
   if (request.headers.get('Content-Type') !== 'application/json' ||
       !bounded(Number(request.headers.get('Content-Length')), 1, 1024) ||
       request.headers.has('Content-Encoding')) return reply(400);
+  const keyBytes = unhex(keyHex);
+  const digest = await crypto.subtle.digest('SHA-256', keyBytes);
+  if (hex(digest) !== senderDigest) return reply(403);
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength > 1024) return reply(413);
-  const verifier = await crypto.subtle.importKey('raw', new TextEncoder().encode(key),
-    {name:'HMAC', hash:'SHA-256'}, false, ['verify']);
-  const mac = Uint8Array.from(signature.match(/../g), pair => parseInt(pair, 16));
-  if (!await crypto.subtle.verify('HMAC', verifier, mac, bytes)) return reply(403);
+  const verifier = await crypto.subtle.importKey('spki', keyBytes,
+    {name:'ECDSA', namedCurve:'P-256'}, false, ['verify']);
+  if (!await crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, verifier, unhex(signature), bytes)) return reply(403);
   let sample;
   try { sample = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)); }
   catch { return reply(400); }
   if (!validSample(sample, Math.floor(Date.now()/1000))) return reply(400);
-  return reply(await store().quotaPut(sample) ? 200 : 429);
+  const db = store();
+  if (!await db.quotaPut(sample)) return reply(429);
+  const row = (await db.quotaRead()).find(value => value.provider === sample.provider);
+  if (JSON.stringify(row) !== JSON.stringify(sample)) return reply(503);
+  return reply(200, {ok:true, observed_at:row.observed_at});
 }
+
+// SHA-256 of the sender's SPKI. The signing key stays on the collecting device.
+const senderDigest = '99fdfefdec15fe789940d4020aa704ef33ba77e6d7160050b6b257e511b0c8f9';
+const unhex = value => Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
+const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2,'0')).join('');
