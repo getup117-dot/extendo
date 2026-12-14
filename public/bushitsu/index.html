@@ -218,6 +218,22 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
   let samples = [];
   let offline = false;
   let failedSource = null;
+  function isPrevious(item, window) {
+    const now = Date.now()/1000;
+    return offline || item.provider === failedSource || now-item.observed_at >= 600 ||
+      (window.reset_at != null && window.reset_at <= now);
+  }
+  function publishEnergy() {
+    const energy = {};
+    for (const [character, provider] of [['gpt','codex'], ['claude','claude']]) {
+      const item = samples.find(row => row.provider === provider);
+      const window = item?.windows.find(row => row.minutes === 300);
+      if (window && Number.isInteger(window.remaining_pct) && window.remaining_pct >= 0 && window.remaining_pct <= 100) {
+        energy[character] = {percent:window.remaining_pct, previous:isPrevious(item,window)};
+      }
+    }
+    document.dispatchEvent(new CustomEvent('quota-energy', {detail:energy}));
+  }
   function render() {
     list.replaceChildren();
     const summary = [];
@@ -235,8 +251,7 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
       const available = [];
       const previous = [];
       for (const w of item.windows) {
-        const now = Date.now()/1000;
-        const old = offline || id === failedSource || now-item.observed_at >= 600 || (w.reset_at != null && w.reset_at <= now);
+        const old = isPrevious(item,w);
         const row = add(section,'div','',old ? 'quota-stale' : '');
         const val = add(row,'div','','quota-value');
         const name = duration(w.minutes);
@@ -252,6 +267,7 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
       if (previous.length) summary.push(label+' 前回 '+previous.join(' ／ '));
     }
     glance.textContent = summary.length ? summary.join('\n') : '未取得';
+    publishEnergy();
   }
   let loading = false;
   let disabled = false;
@@ -266,6 +282,7 @@ body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-s
         panel.hidden = true;
         list.replaceChildren();
         glance.textContent = '';
+        publishEnergy();
         return;
       }
       if (!response.ok) throw Error();
@@ -576,9 +593,29 @@ function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.
  return{k:'idle',label:'ひま'}}
 async function poll(){try{const r=await fetch(SB,{cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
  ids.forEach(id=>{const L=liveOf(id);els[id].classList.toggle('thinking',!!L&&L.k==='thinking')});status()}
-/* のこり元気：今日Mac miniのlog.mdに出てきた回数から（60回で空）。正確な使用量ではなく目安 */
+/* ClaudeとGPTは5時間枠。ほかの部員は今日の活動回数を目安にする。 */
 const FULL=60;
-function gauge(id){const x=live[id];if(!x||x.today_count==null)return '';const c=x.count_at&&new Date(x.count_at).toDateString()===new Date().toDateString()?x.today_count:0;const r=Math.max(0,1-c/FULL);const col=r>.5?'#3fb950':r>.2?'#e3b341':'#f85149';return '<div class="gz" title="今日'+c+'回はたらいた"><i style="width:'+Math.round(r*100)+'%;background:'+col+'"></i></div><div class="gn">元気'+Math.round(r*100)+'%・'+c+'回</div>'}
+let quotaEnergy={};
+document.addEventListener('quota-energy', event => {
+  quotaEnergy=event.detail;
+  status();
+});
+function gaugeBar(percent, label, title) {
+  const color=percent>50?'#3fb950':percent>20?'#e3b341':'#f85149';
+  return '<div class="gz" title="'+title+'"><i style="width:'+percent+'%;background:'+color+'"></i></div><div class="gn">'+label+'</div>';
+}
+function gauge(id) {
+  if (id==='claude' || id==='gpt') {
+    const energy=quotaEnergy[id];
+    if (!energy) return '<div class="gn">元気 —</div>';
+    return gaugeBar(energy.percent, '元気'+energy.percent+'%'+(energy.previous?'（前回）':''), '5時間枠の残り');
+  }
+  const x=live[id];
+  if (!x || x.today_count==null) return '';
+  const count=x.count_at && new Date(x.count_at).toDateString()===new Date().toDateString() ? x.today_count : 0;
+  const percent=Math.round(Math.max(0,1-count/FULL)*100);
+  return gaugeBar(percent,'元気'+percent+'%・'+count+'回','今日'+count+'回はたらいた');
+}
 function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+gauge(id)+'</div>'}).join('');
  if(p!==lastP){drawRoom(p);lastP=p}
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
