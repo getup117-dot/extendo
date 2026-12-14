@@ -183,11 +183,10 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
   </div>
   <div class="status" id="status"></div>
   <div id="claude-quota-refresh" hidden>
-    <button type="button" class="chip">Claudeの元気を取り直す</button>
     <span role="status"></span>
   </div>
 <style>
-#claude-quota-refresh{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#claude-quota-refresh{margin-top:8px}
 #claude-quota-refresh[hidden]{display:none}
 #claude-quota-refresh span{font-size:12px;color:var(--sub)}
 .energy{min-width:0;font-variant-numeric:tabular-nums}
@@ -522,36 +521,32 @@ function updateQuotaCards(){
   }
 }
 const claudeRefreshControls=document.getElementById('claude-quota-refresh');
-const claudeRefreshButton=claudeRefreshControls.querySelector('button');
 const claudeRefreshStatus=claudeRefreshControls.querySelector('[role="status"]');
 let claudeRefresh=null;
 let requestingClaude=false;
-function showClaudeRefresh(message=''){
-  claudeRefreshControls.hidden=!claudeRefresh?.available&&!claudeRefresh?.pending;
-  claudeRefreshButton.disabled=requestingClaude||!!claudeRefresh?.pending;
-  claudeRefreshStatus.textContent=message||(claudeRefresh?.pending?'Claudeの残量を取得中':'');
+function showClaudeRefresh(){
+  const pending=!!claudeRefresh?.pending;
+  claudeRefreshControls.hidden=!pending;
+  claudeRefreshStatus.textContent=pending?'Claudeの残量を取得中':'';
 }
-async function refreshClaude(kind){
+async function refreshClaude(){
   if(requestingClaude||!claudeRefresh?.available||claudeRefresh.pending)return;
   requestingClaude=true;
   showClaudeRefresh();
   try{
     const response=await fetch('/bushitsu/__quota-refresh',{
-      method:'POST',headers:{'X-Quota-Refresh':kind},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
+      method:'POST',headers:{'X-Quota-Refresh':'auto'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
     });
     if(!response.ok)throw Error();
     const result=await response.json();
     if(result.state==='pending')claudeRefresh.pending=true;
-    else if(kind==='manual')showClaudeRefresh(result.state==='recent'?'直前に更新済みです':'Mac miniに接続できません');
   }catch{
-    if(kind==='manual')showClaudeRefresh('取り直しを依頼できませんでした');
+    // Keep the last reading when the automatic request fails.
   }finally{
     requestingClaude=false;
-    claudeRefreshButton.disabled=!!claudeRefresh?.pending;
-    if(claudeRefresh?.pending)showClaudeRefresh();
+    showClaudeRefresh();
   }
 }
-claudeRefreshButton.addEventListener('click',()=>refreshClaude('manual'));
 async function readQuota(onOpen=false){
   if(quotaLoading)return;
   quotaLoading=true;
@@ -570,7 +565,7 @@ async function readQuota(onOpen=false){
   finally{quotaLoading=false;}
   status();
   showClaudeRefresh();
-  if(onOpen&&!document.hidden&&claudeRefresh?.available&&claudeRefresh.autoAt<=Date.now()/1000)void refreshClaude('auto');
+  if(onOpen&&!document.hidden&&claudeRefresh?.available&&claudeRefresh.autoAt<=Date.now()/1000)void refreshClaude();
 }
 function gaugeBar(percent, label, title) {
   const color=percent>50?'#3fb950':percent>20?'#e3b341':'#f85149';
