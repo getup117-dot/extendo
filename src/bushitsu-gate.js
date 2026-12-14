@@ -1,4 +1,4 @@
-import { handleQuota } from "./bushitsu-quota.js";
+import { handleQuota, requestClaudeRefresh } from "./bushitsu-quota.js";
 // AI部室アプリ（/bushitsu/）の入室チェック。しょうたさんだけが見られるようにする
 // 合言葉はここには書かない（Supabaseに暗号化して保存し、照合もSupabase側でする）
 const SB = "https://ulnuwlvayctgvifnacwt.supabase.co/rest/v1/rpc/";
@@ -32,8 +32,9 @@ import { handleQuest } from "./bushitsu-quest.js";
 export async function handleBushitsu(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname;
-  if (p === "/bushitsu/__quota") {
-    return handleQuota(request, env, async () => {
+  if (p === "/bushitsu/__quota" || p === "/bushitsu/__quota-refresh") {
+    const handler = p === "/bushitsu/__quota" ? handleQuota : requestClaudeRefresh;
+    return handler(request, env, async () => {
       const token = getCookie(request);
       return !!token && (await rpc("bushitsu_check", { p_token: token })) === true;
     });

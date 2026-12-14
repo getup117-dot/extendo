@@ -182,7 +182,14 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
     <canvas id="bg" width="160" height="120" aria-label="ドット絵の部室"></canvas><div class="lamp" id="lamp" hidden></div>
   </div>
   <div class="status" id="status"></div>
+  <div id="claude-quota-refresh" hidden>
+    <button type="button" class="chip">Claudeの元気を取り直す</button>
+    <span role="status"></span>
+  </div>
 <style>
+#claude-quota-refresh{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#claude-quota-refresh[hidden]{display:none}
+#claude-quota-refresh span{font-size:12px;color:var(--sub)}
 .energy{min-width:0;font-variant-numeric:tabular-nums}
 .energy summary{cursor:pointer;list-style:none}
 .energy summary::-webkit-details-marker{display:none}
@@ -514,22 +521,56 @@ function updateQuotaCards(){
     };
   }
 }
-async function readQuota(){
+const claudeRefreshControls=document.getElementById('claude-quota-refresh');
+const claudeRefreshButton=claudeRefreshControls.querySelector('button');
+const claudeRefreshStatus=claudeRefreshControls.querySelector('[role="status"]');
+let claudeRefresh=null;
+let requestingClaude=false;
+function showClaudeRefresh(message=''){
+  claudeRefreshControls.hidden=!claudeRefresh?.available&&!claudeRefresh?.pending;
+  claudeRefreshButton.disabled=requestingClaude||!!claudeRefresh?.pending;
+  claudeRefreshStatus.textContent=message||(claudeRefresh?.pending?'Claudeの残量を取得中':'');
+}
+async function refreshClaude(kind){
+  if(requestingClaude||!claudeRefresh?.available||claudeRefresh.pending)return;
+  requestingClaude=true;
+  showClaudeRefresh();
+  try{
+    const response=await fetch('/bushitsu/__quota-refresh',{
+      method:'POST',headers:{'X-Quota-Refresh':kind},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
+    });
+    if(!response.ok)throw Error();
+    const result=await response.json();
+    if(result.state==='pending')claudeRefresh.pending=true;
+    else if(kind==='manual')showClaudeRefresh(result.state==='recent'?'直前に更新済みです':'Mac miniに接続できません');
+  }catch{
+    if(kind==='manual')showClaudeRefresh('取り直しを依頼できませんでした');
+  }finally{
+    requestingClaude=false;
+    claudeRefreshButton.disabled=!!claudeRefresh?.pending;
+    if(claudeRefresh?.pending)showClaudeRefresh();
+  }
+}
+claudeRefreshButton.addEventListener('click',()=>refreshClaude('manual'));
+async function readQuota(onOpen=false){
   if(quotaLoading)return;
   quotaLoading=true;
   try{
     const response=await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-    if([401,403,404].includes(response.status))quotaSamples=[];
+    if([401,403,404].includes(response.status)){quotaSamples=[];claudeRefresh=null;}
     else{
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.samples))throw Error();
       quotaSamples=data.samples;
+      claudeRefresh=data.claudeRefresh;
     }
     quotaOffline=false;
-  }catch{quotaOffline=true;}
+  }catch{quotaOffline=true;claudeRefresh=null;}
   finally{quotaLoading=false;}
   status();
+  showClaudeRefresh();
+  if(onOpen&&!document.hidden&&claudeRefresh?.available&&claudeRefresh.autoAt<=Date.now()/1000)void refreshClaude('auto');
 }
 function gaugeBar(percent, label, title) {
   const color=percent>50?'#3fb950':percent>20?'#e3b341':'#f85149';
@@ -577,8 +618,10 @@ function status(){
  }
  if(p!==lastP){drawRoom(p);lastP=p}
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-status();readQuota();setInterval(()=>{if(!document.hidden)readQuota()},300000);
-setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();readQuota()}});
+status();readQuota(true);
+setInterval(()=>{if(!document.hidden)readQuota()},300000);
+setInterval(()=>{if(!document.hidden&&claudeRefresh?.pending)readQuota()},12000);
+setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();readQuota(true)}});
 
 /* タイムライン（サンプル） */
 const sample=[

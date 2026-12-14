@@ -31,7 +31,10 @@ export async function handleQuota(request, env, canRead) {
   const store = () => env.BUSHITSU_STORE.get(env.BUSHITSU_STORE.idFromName('main'));
   if (request.method === 'GET') {
     if (!await canRead()) return reply(403);
-    return reply(200, {samples:await store().quotaRead()});
+    const db = store();
+    const samples = await db.quotaRead();
+    const claudeRefresh = env.BUSHITSU_CLAUDE_REFRESH_ENABLED === '1' ? await db.quotaRefresh('status') : null;
+    return reply(200, {samples,claudeRefresh});
   }
   if (request.method !== 'POST') return reply(405);
   const keyHex = request.headers.get('X-Quota-Public') || '';
@@ -63,3 +66,16 @@ export async function handleQuota(request, env, canRead) {
 const senderDigest = '99fdfefdec15fe789940d4020aa704ef33ba77e6d7160050b6b257e511b0c8f9';
 const unhex = value => Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
 const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2,'0')).join('');
+
+
+export async function requestClaudeRefresh(request, env, canRead) {
+  const url = new URL(request.url);
+  if (url.protocol !== 'https:' || url.search ||
+      env.BUSHITSU_QUOTA_ENABLED === '0' || env.BUSHITSU_CLAUDE_REFRESH_ENABLED !== '1') return reply(404);
+  if (request.method !== 'POST') return reply(405);
+  if (request.headers.get('Origin') !== url.origin || !await canRead()) return reply(403);
+  const kind = request.headers.get('X-Quota-Refresh');
+  if (kind !== 'auto' && kind !== 'manual') return reply(400);
+  const store = env.BUSHITSU_STORE.get(env.BUSHITSU_STORE.idFromName('main'));
+  return reply(200, await store.quotaRefresh(kind));
+}

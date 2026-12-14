@@ -46,6 +46,36 @@ export class BushitsuStore extends DurableObject {
       sample.provider, sample.observed_at, now, JSON.stringify(sample)).toArray();
     return rows.length === 1;
   }
+  quotaRefresh(kind) {
+    this.quotaInit();
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS claude_quota_refresh (
+      singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+      requested INTEGER NOT NULL DEFAULT 0,
+      claimed INTEGER NOT NULL DEFAULT 0,
+      heartbeat INTEGER NOT NULL DEFAULT 0
+    )`);
+    this.sql.exec("INSERT OR IGNORE INTO claude_quota_refresh(singleton) VALUES (1)");
+    const now = Math.floor(Date.now()/1000);
+    const job = this.sql.exec("SELECT requested, claimed, heartbeat FROM claude_quota_refresh").one();
+    const observed = this.sql.exec("SELECT observed FROM ai_quota WHERE provider = 'claude'").toArray()[0]?.observed || 0;
+    const pending = job.requested > observed && job.requested + 240 > now;
+    if (kind === "claim") {
+      this.sql.exec("UPDATE claude_quota_refresh SET heartbeat = ? WHERE singleton = 1", now);
+      if (!pending || job.claimed) return {ok:true, request:null};
+      this.sql.exec("UPDATE claude_quota_refresh SET claimed = ? WHERE singleton = 1", now);
+      return {ok:true, request:job.requested};
+    }
+    const available = job.heartbeat > now - 120;
+    const autoAt = Math.max(job.requested, observed) + 900;
+    if (kind === "status") return {available, pending, autoAt};
+    if (!available) return {state:"offline"};
+    if (pending) return {state:"pending"};
+    if (kind === "auto" ? autoAt > now : Math.max(observed, job.requested) + 60 > now) {
+      return {state:"recent"};
+    }
+    this.sql.exec("UPDATE claude_quota_refresh SET requested = ?, claimed = 0 WHERE singleton = 1", now);
+    return {state:"pending"};
+  }
   questsPut(items) {
     const keys = new Set(items.map((q) => q.kind + "|" + q.period));
     for (const k of keys) {
@@ -324,6 +354,10 @@ export async function handleBushitsuAi(request, env, verify) {
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
   const f = await request.json().catch(() => ({}));
   if (!(await verify(f.token))) return json({ ok: false }, 403);
+  if (f.kind === "claude-quota-claim") {
+    if (env.BUSHITSU_CLAUDE_REFRESH_ENABLED !== "1" || env.BUSHITSU_QUOTA_ENABLED === "0") return json({ok:false},404);
+    return Response.json(await store(env).quotaRefresh("claim"),{headers:{"Cache-Control":"private, no-store"}});
+  }
   if (f.kind === "ikusei") { const r = await ikuseiLine(env, f.line); return json(r, r.ok ? 200 : 400); }
   if (f.kind === "quests-put" || f.kind === "quests-read") { const r = await questAi(env, f); return json(r, r.ok ? 200 : 400); }
   const who = String(f.who || "").toLowerCase();
