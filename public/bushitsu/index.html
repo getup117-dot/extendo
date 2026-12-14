@@ -182,126 +182,19 @@ body[data-skin=i] .acts button.on svg{fill:currentColor}
     <canvas id="bg" width="160" height="120" aria-label="ドット絵の部室"></canvas><div class="lamp" id="lamp" hidden></div>
   </div>
   <div class="status" id="status"></div>
-<details id="ai-quota" hidden>
-  <summary>AIの残量 <span id="quota-glance">取得待ち</span></summary>
-  <div id="quota-list"></div>
-</details>
 <style>
-#ai-quota{background:var(--card,#fff);border:1px solid var(--line,#d1dfde);margin:12px auto;border-radius:16px;text-align:left;padding:0 14px;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
-body[data-skin=a] #ai-quota{border:2px solid var(--line);border-radius:4px;box-shadow:3px 3px 0 var(--line)}
-#ai-quota summary{cursor:pointer;padding:12px 0;font-weight:700}
-#ai-quota summary span{display:block;margin-left:16px;white-space:pre-line;font-size:12px;color:var(--sub,#51616b)}
-#quota-list section{border-top:1px solid var(--line,#d1dfde);padding:10px 0}
-#quota-list header,#quota-list .quota-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
-#quota-list time,#quota-list small{font-size:12px;color:var(--sub,#51616b)}
-#quota-list .quota-value{margin-top:6px}
-#quota-list .quota-track{height:6px;background:var(--line,#d1dfde);border-radius:5px;overflow:hidden;margin:5px 0}
-#quota-list .quota-track div{background:var(--acc,#187f75);height:100%}
-#quota-list .quota-stale .quota-track div{background:var(--sub,#51616b)}
+.energy{min-width:0;font-variant-numeric:tabular-nums}
+.energy summary{cursor:pointer;list-style:none}
+.energy summary::-webkit-details-marker{display:none}
+.energy summary .gn::after{content:" ▾"}
+.energy[open] summary .gn::after{content:" ▴"}
+.energy-old summary .gz i{opacity:.45}
+.energy-old summary .gn,.energy-old summary .energy-reset{opacity:.65}
+.energy-reset,.energy-week,.energy-detail{font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.energy-reset,.energy-detail{color:var(--sub)}
+.energy-week{color:var(--sub);font-weight:700}
+.energy-detail{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}
 </style>
-<script>
-(() => {
-  const panel = document.getElementById('ai-quota');
-  const glance = document.getElementById('quota-glance');
-  const list = document.getElementById('quota-list');
-  const labels = {codex:'Codex', claude:'Claude', claude_code:'Claude Code', chatgpt:'ChatGPT・Work', duet:'Duet', muse:'Muse', dot:'Dot'};
-  const format = new Intl.DateTimeFormat('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Tokyo'});
-  const when = seconds => format.format(seconds * 1000);
-  const duration = n => n == null ? '期間不明' : n%1440===0 ? n/1440+'日' : n%60===0 ? n/60+'時間' : n+'分';
-  function add(parent, name, text, css) {
-    const node = document.createElement(name);
-    if (css) node.className = css;
-    node.textContent = text;
-    parent.append(node);
-    return node;
-  }
-  let samples = [];
-  let offline = false;
-  let failedSource = null;
-  function isPrevious(item, window) {
-    const now = Date.now()/1000;
-    return offline || item.provider === failedSource || now-item.observed_at >= 600 ||
-      (window.reset_at != null && window.reset_at <= now);
-  }
-  function publishEnergy() {
-    const energy = {};
-    for (const [character, provider] of [['gpt','codex'], ['claude','claude']]) {
-      const item = samples.find(row => row.provider === provider);
-      const window = item?.windows.find(row => row.minutes === 300);
-      if (window && Number.isInteger(window.remaining_pct) && window.remaining_pct >= 0 && window.remaining_pct <= 100) {
-        energy[character] = {percent:window.remaining_pct, previous:isPrevious(item,window)};
-      }
-    }
-    document.dispatchEvent(new CustomEvent('quota-energy', {detail:energy}));
-  }
-  function render() {
-    list.replaceChildren();
-    const summary = [];
-    for (const [id, label] of Object.entries(labels)) {
-      const item = samples.find(row => row.provider === id);
-      if (id === 'claude_code' && !item && samples.some(row => row.provider === 'claude')) continue;
-      const section = add(list,'section','');
-      const head = add(section,'header','');
-      add(head,'strong',label);
-      if (!item) {
-        add(head,'small',id === 'codex' ? '未取得' : '未対応');
-        continue;
-      }
-      add(head,'time',when(item.observed_at)+(id === 'claude' ? ' 画面確認' : ' 取得'));
-      const available = [];
-      const previous = [];
-      for (const w of item.windows) {
-        const old = isPrevious(item,w);
-        const row = add(section,'div','',old ? 'quota-stale' : '');
-        const val = add(row,'div','','quota-value');
-        const name = duration(w.minutes);
-        add(val,'span',name+'枠');
-        add(val,'b',(old ? '前回 ' : '残り ')+w.remaining_pct+'%');
-        const bar = add(row,'div','','quota-track');
-        add(bar,'div','').style.width = w.remaining_pct+'%';
-        add(row,'small',(old ? '更新待ち · ' : '')+(w.reset_at ? 'リセット '+when(w.reset_at)+' JST' : 'リセット時刻不明'));
-        const group = old ? previous : available;
-        group.push(name+' '+w.remaining_pct+'%');
-      }
-      if (available.length) summary.push(label+' '+available.join(' ／ '));
-      if (previous.length) summary.push(label+' 前回 '+previous.join(' ／ '));
-    }
-    glance.textContent = summary.length ? summary.join('\n') : '未取得';
-    publishEnergy();
-  }
-  let loading = false;
-  let disabled = false;
-  async function update() {
-    if (loading || disabled) return;
-    loading = true;
-    try {
-      const response = await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-      if ([401,403,404].includes(response.status)) {
-        disabled = true;
-        samples = [];
-        panel.hidden = true;
-        list.replaceChildren();
-        glance.textContent = '';
-        publishEnergy();
-        return;
-      }
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (!Array.isArray(data.samples)) throw Error();
-      samples = data.samples;
-      panel.hidden = false;
-      offline = false;
-    } catch { offline = true; } finally { loading = false; }
-    render();
-  }
-  update().then(() => {
-    if (disabled) return;
-    setInterval(() => { if (!panel.hidden && !document.hidden) render(); }, 30000);
-    setInterval(() => { if (!document.hidden) update(); }, 300000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
-  });
-})();
-</script>
   
   <div class="dc"><a id="dcgo" href="https://discord.com/app">部室（Discord）を開く</a></div>
   
@@ -596,10 +489,48 @@ async function poll(){try{const r=await fetch(SB,{cache:'no-store'});if(r.ok){(a
 /* ClaudeとGPTは5時間枠。ほかの部員は今日の活動回数を目安にする。 */
 const FULL=60;
 let quotaEnergy={};
-document.addEventListener('quota-energy', event => {
-  quotaEnergy=event.detail;
+let quotaSamples=[];
+let quotaOffline=false;
+let quotaLoading=false;
+const quotaClock=new Intl.DateTimeFormat('ja-JP',{hour:'numeric',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Tokyo'});
+const quotaStamp=new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Tokyo'});
+const quotaPercent=w=>Number.isInteger(w?.remaining_pct)&&w.remaining_pct>=0&&w.remaining_pct<=100;
+function updateQuotaCards(){
+  const now=Date.now()/1000;
+  quotaEnergy={};
+  for(const [id,provider] of [['claude','claude'],['gpt','codex']]){
+    const row=quotaSamples.find(item=>item?.provider===provider);
+    if(!Array.isArray(row?.windows)||!Number.isFinite(row.observed_at))continue;
+    const primary=row.windows.find(w=>w?.minutes===300);
+    const weekly=row.windows.find(w=>w?.minutes===10080);
+    if(!quotaPercent(primary))continue;
+    const old=w=>quotaOffline||now-row.observed_at>=600||
+      (Number.isFinite(w.reset_at)&&w.reset_at<=now);
+    quotaEnergy[id]={
+      percent:primary.remaining_pct,previous:old(primary),resetAt:primary.reset_at,
+      observedAt:row.observed_at,weekly:quotaPercent(weekly)?{
+        percent:weekly.remaining_pct,previous:old(weekly),resetAt:weekly.reset_at
+      }:null
+    };
+  }
+}
+async function readQuota(){
+  if(quotaLoading)return;
+  quotaLoading=true;
+  try{
+    const response=await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+    if([401,403,404].includes(response.status))quotaSamples=[];
+    else{
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(!Array.isArray(data.samples))throw Error();
+      quotaSamples=data.samples;
+    }
+    quotaOffline=false;
+  }catch{quotaOffline=true;}
+  finally{quotaLoading=false;}
   status();
-});
+}
 function gaugeBar(percent, label, title) {
   const color=percent>50?'#3fb950':percent>20?'#e3b341':'#f85149';
   return '<div class="gz" title="'+title+'"><i style="width:'+percent+'%;background:'+color+'"></i></div><div class="gn">'+label+'</div>';
@@ -608,7 +539,20 @@ function gauge(id) {
   if (id==='claude' || id==='gpt') {
     const energy=quotaEnergy[id];
     if (!energy) return '<div class="gn">元気 —</div>';
-    return gaugeBar(energy.percent, '元気'+energy.percent+'%'+(energy.previous?'（前回）':''), '5時間枠の残り');
+    const week=energy.weekly;
+    const time=(value, formatter)=>Number.isFinite(value)?esc(formatter.format(value*1000)):'';
+    const reset=time(energy.resetAt,quotaClock);
+    const weekReset=time(week?.resetAt,quotaStamp);
+    const weekBadge=week&&!week.previous&&week.percent<=30?'<div class="energy-week">週あと'+week.percent+'%</div>':'';
+    const details='<div class="energy-detail">5時間枠 残り'+energy.percent+'%'+(energy.previous?'（前回の取得値）':'')+
+      (reset?'<br>リセット '+time(energy.resetAt,quotaStamp):'')+
+      (week?'<br>週間枠 残り'+week.percent+'%'+(week.previous?'（前回の取得値）':'')+
+        (weekReset?'<br>リセット '+weekReset:''):'')+
+      '<br>取得 '+time(energy.observedAt,quotaStamp)+'（日本時間）</div>';
+    return '<details class="energy'+(energy.previous?' energy-old':'')+'" data-energy="'+id+'"><summary>'+
+      gaugeBar(energy.percent,'元気 '+energy.percent+'%','5時間枠の残り')+
+      (reset&&!energy.previous?'<div class="energy-reset">'+reset+'に回復</div>':'')+
+      weekBadge+'</summary>'+details+'</details>';
   }
   const x=live[id];
   if (!x || x.today_count==null) return '';
@@ -616,10 +560,25 @@ function gauge(id) {
   const percent=Math.round(Math.max(0,1-count/FULL)*100);
   return gaugeBar(percent,'元気'+percent+'%・'+count+'回','今日'+count+'回はたらいた');
 }
-function status(){const p=part();$('#status').innerHTML=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+(L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+gauge(id)+'</div>'}).join('');
+function status(){
+ const p=part(), root=$('#status');
+ updateQuotaCards();
+ const opened=Array.from(root.querySelectorAll('details[open][data-energy]'),el=>el.dataset.energy);
+ const focused=root.contains(document.activeElement)?document.activeElement.closest('[data-energy]')?.dataset.energy:null;
+ const cards=ids.map(id=>{const L=liveOf(id);return '<div class="st"><b>'+C[id].name+'</b>'+
+   (L?'<div class="lv '+L.k+'">'+esc(L.label)+'</div>':'')+gauge(id)+'</div>'}).join('');
+ if(root.dataset.rendered!==cards){
+   root.innerHTML=cards;
+   root.dataset.rendered=cards;
+   for(const card of root.querySelectorAll('details[data-energy]')){
+     card.open=opened.includes(card.dataset.energy);
+     if(card.dataset.energy===focused)card.querySelector('summary').focus({preventScroll:true});
+   }
+ }
  if(p!==lastP){drawRoom(p);lastP=p}
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-status();setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+status();readQuota();setInterval(()=>{if(!document.hidden)readQuota()},300000);
+setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();readQuota()}});
 
 /* タイムライン（サンプル） */
 const sample=[
