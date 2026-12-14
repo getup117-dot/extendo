@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {requestClaudeRefresh} from '../src/bushitsu-quota.js';
+import {requestClaudeRefresh,validSample} from '../src/bushitsu-quota.js';
 
 const source = readFileSync(new URL('../src/bushitsu-sns.js', import.meta.url),'utf8');
 const start = source.indexOf('  quotaInit()');
@@ -61,6 +61,27 @@ try {
   assert.equal(state.quotaRefresh('claim').request,null);
   assert.equal((await send('auto')).state,'recent');
   assert.equal((await send('manual')).state,'pending');
+  const requestMuse=(authorized=true,kind='auto')=>requestClaudeRefresh(new Request(url,{
+    method:'POST',headers:{Origin:'https://example.test','X-Quota-Provider':'muse','X-Quota-Refresh':kind}
+  }),env,()=>authorized);
+  assert.equal((await requestMuse()).status,404);
+  env.BUSHITSU_MUSE_REFRESH_ENABLED='1';
+  assert.equal((await requestMuse(false)).status,403);
+  assert.equal((await requestMuse(true,'manual')).status,400);
+  state.quotaRefresh('claim','muse');
+  assert.equal((await (await requestMuse()).json()).state,'pending');
+  assert.equal(state.quotaRefresh('claim','muse').request,now);
+  assert.equal(state.quotaRefresh('claim','muse').request,null);
+  const weekly={slot:'primary',minutes:10080,remaining_pct:82,reset_at:54000};
+  const muse={provider:'muse',observed_at:++now,windows:[weekly]};
+  assert.equal(validSample(muse,now),true);
+  for(const data of [{...weekly,minutes:300},{...weekly,reset_at:54001},{...weekly,extra_tokens:100}]) {
+    assert.equal(validSample({...muse,windows:[data]},now),false);
+  }
+  assert.equal(state.quotaPut(muse),true);
+  assert.equal(state.quotaRefresh('status','muse').pending,false);
+  assert.equal(state.quotaRefresh('status').pending,true);
+  assert.equal((await (await requestMuse()).json()).state,'recent');
 } finally {
   Date.now=initTime;
   database.close();

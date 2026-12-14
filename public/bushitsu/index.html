@@ -492,7 +492,7 @@ function liveOf(id){const x=live[id];if(!x)return null;const m=(Date.now()-Date.
  return{k:'idle',label:'ひま'}}
 async function poll(){try{const r=await fetch(SB,{cache:'no-store'});if(r.ok){(await r.json()).forEach(x=>{if(x&&typeof x.who==='string')live[x.who]=x})}}catch(e){}
  ids.forEach(id=>{const L=liveOf(id);els[id].classList.toggle('thinking',!!L&&L.k==='thinking')});status()}
-/* ClaudeとGPTは5時間枠。ほかの部員は今日の活動回数を目安にする。 */
+/* ClaudeとGPTは5時間枠、Museは週間枠。 */
 const FULL=60;
 let quotaEnergy={};
 let quotaSamples=[];
@@ -500,18 +500,19 @@ let quotaOffline=false;
 let quotaLoading=false;
 const quotaClock=new Intl.DateTimeFormat('ja-JP',{hour:'numeric',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Tokyo'});
 const quotaStamp=new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Tokyo'});
+const quotaDate=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',timeZone:'Asia/Tokyo'});
 const quotaPercent=w=>Number.isInteger(w?.remaining_pct)&&w.remaining_pct>=0&&w.remaining_pct<=100;
 function updateQuotaCards(){
   const now=Date.now()/1000;
   quotaEnergy={};
-  for(const [id,provider] of [['claude','claude'],['gpt','codex']]){
+  for(const [id,provider] of [['claude','claude'],['gpt','codex'],['muse','muse']]){
     const row=quotaSamples.find(item=>item?.provider===provider);
     if(!Array.isArray(row?.windows)||!Number.isFinite(row.observed_at))continue;
-    const primary=row.windows.find(w=>w?.minutes===300);
-    const weekly=row.windows.find(w=>w?.minutes===10080);
+    const primary=row.windows.find(w=>w?.minutes===(id==='muse'?10080:300));
+    const weekly=id==='muse'?null:row.windows.find(w=>w?.minutes===10080);
     if(!quotaPercent(primary))continue;
-    const old=w=>quotaOffline||now-row.observed_at>=600||
-      (Number.isFinite(w.reset_at)&&w.reset_at<=now);
+    const old=w=>quotaOffline||now-row.observed_at>=(id==='muse'?1800:600)||
+      (Number.isFinite(w.reset_at)&&w.reset_at+(id==='muse'?86400:0)<=now);
     quotaEnergy[id]={
       percent:primary.remaining_pct,previous:old(primary),resetAt:primary.reset_at,
       observedAt:row.observed_at,weekly:quotaPercent(weekly)?{
@@ -522,28 +523,30 @@ function updateQuotaCards(){
 }
 const claudeRefreshControls=document.getElementById('claude-quota-refresh');
 const claudeRefreshStatus=claudeRefreshControls.querySelector('[role="status"]');
-let claudeRefresh=null;
-let requestingClaude=false;
+let quotaRefreshStates={claude:null,muse:null};
+const requestingQuota=new Set();
+const quotaPending=()=>Object.values(quotaRefreshStates).some(state=>state?.pending);
 function showClaudeRefresh(){
-  const pending=!!claudeRefresh?.pending;
-  claudeRefreshControls.hidden=!pending;
-  claudeRefreshStatus.textContent=pending?'Claudeの残量を取得中':'';
+  const names=['Claude','Muse'].filter(name=>quotaRefreshStates[name.toLowerCase()]?.pending);
+  claudeRefreshControls.hidden=!names.length;
+  claudeRefreshStatus.textContent=names.length?names.join('・')+'の残量を取得中':'';
 }
-async function refreshClaude(){
-  if(requestingClaude||!claudeRefresh?.available||claudeRefresh.pending)return;
-  requestingClaude=true;
+async function refreshQuota(provider){
+  const current=quotaRefreshStates[provider];
+  if(requestingQuota.has(provider)||!current?.available||current.pending)return;
+  requestingQuota.add(provider);
   showClaudeRefresh();
   try{
     const response=await fetch('/bushitsu/__quota-refresh',{
-      method:'POST',headers:{'X-Quota-Refresh':'auto'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
+      method:'POST',headers:{'X-Quota-Refresh':'auto','X-Quota-Provider':provider},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)
     });
     if(!response.ok)throw Error();
     const result=await response.json();
-    if(result.state==='pending')claudeRefresh.pending=true;
+    if(result.state==='pending'&&quotaRefreshStates[provider])quotaRefreshStates[provider].pending=true;
   }catch{
     // Keep the last reading when the automatic request fails.
   }finally{
-    requestingClaude=false;
+    requestingQuota.delete(provider);
     showClaudeRefresh();
   }
 }
@@ -552,41 +555,47 @@ async function readQuota(onOpen=false){
   quotaLoading=true;
   try{
     const response=await fetch('/bushitsu/__quota',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-    if([401,403,404].includes(response.status)){quotaSamples=[];claudeRefresh=null;}
+    if([401,403,404].includes(response.status)){quotaSamples=[];quotaRefreshStates={claude:null,muse:null};}
     else{
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.samples))throw Error();
       quotaSamples=data.samples;
-      claudeRefresh=data.claudeRefresh;
+      quotaRefreshStates={claude:data.claudeRefresh,muse:data.museRefresh};
     }
     quotaOffline=false;
-  }catch{quotaOffline=true;claudeRefresh=null;}
+  }catch{quotaOffline=true;quotaRefreshStates={claude:null,muse:null};}
   finally{quotaLoading=false;}
   status();
   showClaudeRefresh();
-  if(onOpen&&!document.hidden&&claudeRefresh?.available&&claudeRefresh.autoAt<=Date.now()/1000)void refreshClaude();
+  if(onOpen&&!document.hidden) {
+    for(const [provider,state] of Object.entries(quotaRefreshStates)) {
+      if(state?.available&&state.autoAt<=Date.now()/1000)void refreshQuota(provider);
+    }
+  }
 }
 function gaugeBar(percent, label, title) {
   const color=percent>50?'#3fb950':percent>20?'#e3b341':'#f85149';
   return '<div class="gz" title="'+title+'"><i style="width:'+percent+'%;background:'+color+'"></i></div><div class="gn">'+label+'</div>';
 }
 function gauge(id) {
-  if (id==='claude' || id==='gpt') {
+  if (id==='claude' || id==='gpt' || (id==='muse'&&(quotaEnergy.muse||quotaRefreshStates.muse))) {
     const energy=quotaEnergy[id];
     if (!energy) return '<div class="gn">元気 —</div>';
     const week=energy.weekly;
     const time=(value, formatter)=>Number.isFinite(value)?esc(formatter.format(value*1000)):'';
-    const reset=time(energy.resetAt,quotaClock);
+    const muse=id==='muse';
+    const scope=muse?'週間枠':'5時間枠';
+    const reset=time(energy.resetAt,muse?quotaDate:quotaClock);
     const weekReset=time(week?.resetAt,quotaStamp);
     const weekBadge=week&&!week.previous&&week.percent<=30?'<div class="energy-week">週あと'+week.percent+'%</div>':'';
-    const details='<div class="energy-detail">5時間枠 残り'+energy.percent+'%'+(energy.previous?'（前回の取得値）':'')+
-      (reset?'<br>リセット '+time(energy.resetAt,quotaStamp):'')+
+    const details='<div class="energy-detail">'+scope+' 残り'+energy.percent+'%'+(energy.previous?'（前回の取得値）':'')+
+      (reset?'<br>リセット '+time(energy.resetAt,muse?quotaDate:quotaStamp):'')+
       (week?'<br>週間枠 残り'+week.percent+'%'+(week.previous?'（前回の取得値）':'')+
         (weekReset?'<br>リセット '+weekReset:''):'')+
       '<br>取得 '+time(energy.observedAt,quotaStamp)+'（日本時間）</div>';
     return '<details class="energy'+(energy.previous?' energy-old':'')+'" data-energy="'+id+'"><summary>'+
-      gaugeBar(energy.percent,'元気 '+energy.percent+'%','5時間枠の残り')+
+      gaugeBar(energy.percent,'元気 '+energy.percent+'%',scope+'の残り')+
       (reset&&!energy.previous?'<div class="energy-reset">'+reset+'に回復</div>':'')+
       weekBadge+'</summary>'+details+'</details>';
   }
@@ -615,7 +624,7 @@ function status(){
  const d=new Date();$('#clock').textContent=(d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 status();readQuota(true);
 setInterval(()=>{if(!document.hidden)readQuota()},300000);
-setInterval(()=>{if(!document.hidden&&claudeRefresh?.pending)readQuota()},12000);
+setInterval(()=>{if(!document.hidden&&quotaPending())readQuota()},12000);
 setInterval(status,30000);poll();setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();readQuota(true)}});
 
 /* タイムライン（サンプル） */

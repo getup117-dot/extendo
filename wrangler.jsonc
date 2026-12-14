@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-01",
   "main": "src/worker.js",
   "keep_vars": true,
-  "vars": { "BUSHITSU_CLAUDE_REFRESH_ENABLED": "1" },
+  "vars": { "BUSHITSU_CLAUDE_REFRESH_ENABLED": "1", "BUSHITSU_MUSE_REFRESH_ENABLED": "1" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
