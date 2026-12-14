@@ -2,6 +2,7 @@
 // 節約：自動投稿は2時間に1回（朝8時〜深夜0時）、1回のAI呼び出しで1〜2件。返事も1回の呼び出しで済ませる
 import { DurableObject } from "cloudflare:workers";
 import { ikuseiLine } from "./bushitsu-ikusei.js";
+import { questAi } from "./bushitsu-quest.js";
 
 const MODEL = "claude-haiku-5-5";
 const WHO = ["claude", "gpt", "muse"];
@@ -24,7 +25,32 @@ export class BushitsuStore extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS med(id TEXT PRIMARY KEY, day TEXT, min INTEGER, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS board(id TEXT PRIMARY KEY, day TEXT, who TEXT, tag TEXT, text TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS card(id TEXT PRIMARY KEY, title TEXT, last TEXT, next TEXT, t INTEGER, skip TEXT, done INTEGER DEFAULT 0)`);    // AI第二部室の入口（room2.js）：in＝Discordに届いた投稿、out＝Duet・Dotが書いてまだ出していない／出した投稿
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2(id TEXT PRIMARY KEY, dir TEXT, who TEXT, text TEXT, t INTEGER, acked INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS room2(id TEXT PRIMARY KEY, dir TEXT, who TEXT, text TEXT, t INTEGER, acked INTEGER DEFAULT 0)`);    // おねがい掲示板（AI→しょうた）：Mac miniのClaudeが毎朝入れる。status＝wait／done／pass／later
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS quest(id TEXT PRIMARY KEY, kind TEXT, period TEXT, stars INTEGER, who TEXT, ask TEXT, why TEXT, status TEXT DEFAULT 'wait', t INTEGER, dt INTEGER)`);
+  }
+  questsPut(items) {
+    const keys = new Set(items.map((q) => q.kind + "|" + q.period));
+    for (const k of keys) {
+      const [kind, period] = k.split("|");
+      // 入れ直し：同じ期間の「待ち」だけ消す（もう押したものは残す）
+      this.sql.exec(`DELETE FROM quest WHERE kind = ? AND period = ? AND status = 'wait'`, kind, period);
+    }
+    const t = Date.now();
+    for (const q of items) this.sql.exec(`INSERT OR REPLACE INTO quest(id, kind, period, stars, who, ask, why, status, t, dt) VALUES(?,?,?,?,?,?,?,COALESCE((SELECT status FROM quest WHERE id = ?),'wait'),?,NULL)`, q.id, q.kind, q.period, q.stars, q.who, q.ask, q.why, q.id, t);
+    this.sql.exec(`DELETE FROM quest WHERE id IN (SELECT id FROM quest ORDER BY t DESC LIMIT -1 OFFSET 600)`);
+  }
+  questsFor(day, week, month) {
+    return this.sql.exec(`SELECT id, kind, period, stars, who, ask, why, status FROM quest WHERE (kind='daily' AND period=?) OR (kind='weekly' AND period=?) OR (kind='monthly' AND period=?) ORDER BY CASE kind WHEN 'daily' THEN 0 WHEN 'weekly' THEN 1 ELSE 2 END, stars DESC, t`, day, week, month).toArray();
+  }
+  questDays() {
+    // 日ごと：その日のデイリーがあったか・1つでもできたか
+    return this.sql.exec(`SELECT period AS day, MAX(status = 'done') AS done FROM quest WHERE kind='daily' GROUP BY period`).toArray();
+  }
+  questSet(id, status) {
+    this.sql.exec(`UPDATE quest SET status = ?, dt = ? WHERE id = ?`, status, Date.now(), id);
+  }
+  questsRecent(n = 60) {
+    return this.sql.exec(`SELECT id, kind, period, stars, who, ask, status, dt FROM quest ORDER BY t DESC LIMIT ?`, n).toArray();
   }
   room2Add(id, dir, who, text, t = Date.now()) {
     const before = this.sql.exec(`SELECT COUNT(*) AS n FROM room2 WHERE id = ?`, id).one().n;
@@ -277,6 +303,7 @@ export async function handleBushitsuAi(request, env, verify) {
   const f = await request.json().catch(() => ({}));
   if (!(await verify(f.token))) return json({ ok: false }, 403);
   if (f.kind === "ikusei") { const r = await ikuseiLine(env, f.line); return json(r, r.ok ? 200 : 400); }
+  if (f.kind === "quests-put" || f.kind === "quests-read") { const r = await questAi(env, f); return json(r, r.ok ? 200 : 400); }
   const who = String(f.who || "").toLowerCase();
   if (!WHO.includes(who)) return json({ ok: false }, 400);
   let text = clean(f.text, 280);

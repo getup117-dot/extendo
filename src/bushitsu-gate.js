@@ -26,6 +26,7 @@ const json = (o, h = {}) => new Response(JSON.stringify(o), { headers: { "Conten
 
 import { handleBushitsuSns, handleBushitsuAi } from "./bushitsu-sns.js";
 import { handleIkusei } from "./bushitsu-ikusei.js";
+import { handleQuest } from "./bushitsu-quest.js";
 
 export async function handleBushitsu(request, env, ctx) {
   const url = new URL(request.url);
@@ -53,6 +54,7 @@ export async function handleBushitsu(request, env, ctx) {
     // 3人の状態表示（考え中／ひと段落）。外からは読めないようにSupabase側で合鍵を確かめる
     if (p === "/bushitsu/__status") return json((await rpc("bushitsu_status_read", { p_token: getCookie(request) })) || []);
     if (p === "/bushitsu/__ikusei" || p === "/bushitsu/__med" || p === "/bushitsu/__card") return handleIkusei(request, env);
+    if (p === "/bushitsu/__quests" || p === "/bushitsu/__quest") return handleQuest(request, env);
     if (p === "/bushitsu/__posts" || p === "/bushitsu/__post" || p === "/bushitsu/__news") return handleBushitsuSns(request, env, ctx);
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);

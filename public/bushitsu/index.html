@@ -274,6 +274,25 @@ a.share{display:block;color:inherit;text-decoration:none}
   <div id="rcard"></div>
   <div class="town" aria-hidden="true"></div>
 </section>
+<section class="view" id="v-qst">
+  <div class="qhd"><div><b id="qstreak">0</b>日連続</div><div class="qtk" id="qtk">お休み券 2</div></div>
+  <p class="qnote">AIからのおつかいです。1つでもできたらOK。断っても大丈夫（罰なし）。写真や一言はDiscordにどうぞ</p>
+  <div id="qlist"><p class="qempty">読み込み中…</p></div>
+</section>
+<style>
+.qhd{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:10px 14px;font-weight:800}
+.qhd b{font-size:26px;color:var(--acc);margin-right:2px}.qtk{font-size:13px;color:var(--sub)}
+.qnote{font-size:13px;color:var(--sub);margin:10px 2px 4px;line-height:1.6}
+.qsec{margin:18px 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}.qsec::after{content:"";flex:1;height:2px;background:var(--line)}
+.qc{display:flex;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
+.qc img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}
+.qc .qb{flex:1;min-width:0}.qc .qs{color:var(--gold,#c9a657);font-size:13px;letter-spacing:1px}.qc .qw{font-size:12px;color:var(--sub)}
+.qc .qa{font-weight:800;line-height:1.5;margin:2px 0}.qc .qy{font-size:12px;color:var(--sub);line-height:1.5}
+.qbtn{display:flex;gap:6px;margin-top:8px}.qbtn button{flex:1;min-height:40px;border:2px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font-weight:800;font-family:inherit}
+.qbtn button[data-a=done]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.qc.done{opacity:.75}.qc .qst{font-size:13px;font-weight:800;margin-top:8px}.qc .qst button{margin-left:8px;border:0;background:none;color:var(--sub);text-decoration:underline;font-family:inherit}
+.qempty{color:var(--sub);font-size:14px;padding:10px 2px}
+</style>
 <div class="zt" id="zt" hidden><div class="zring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="zarc" cx="60" cy="60" r="52"/></svg><div class="zn" id="zn">0:00</div></div><p id="zmsg">目を閉じて、息を数えるだけ</p><button id="zstop">やめる</button></div>
 <style>
 .lamp{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 30%,#ffcf7a 0,#ffcf7a00 60%);mix-blend-mode:soft-light;transition:opacity 1s}
@@ -348,11 +367,11 @@ body[data-skin=a] .hm .mepg{border:2px solid var(--line)}
 .gear{background:none;border:0;color:var(--sub);font-size:22px;min-width:44px;min-height:44px;line-height:1;padding:0}
 .setp{display:flex;align-items:center;gap:10px;padding-top:0}.setp[hidden]{display:none}.setp b{font-size:13px;color:var(--sub);font-weight:700}.setp .skinbar{padding:0;margin:0}
 body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
 nav button{background:none;border:0;min-height:60px;font-weight:800;color:var(--sub);font-size:15px}
 nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 </style>
-<nav id="nav"><button data-v="home" class="on">ホーム</button><button data-v="sns">タイムライン</button><button data-v="log">日課</button></nav>
+<nav id="nav"><button data-v="home" class="on">ホーム</button><button data-v="sns">タイムライン</button><button data-v="log">日課</button><button data-v="qst">おつかい</button></nav>
 
 <script>
 {
@@ -646,6 +665,21 @@ function applySkin(){document.body.dataset.skin=skin;document.querySelectorAll('
 $('#skinbar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skin=b.dataset.s;save('bs.skin3',skin);applySkin()});
 applySkin();
 $('#gear').addEventListener('click',()=>{const p=$('#setp');p.hidden=!p.hidden;$('#gear').setAttribute('aria-expanded',String(!p.hidden))});
+
+
+/* おつかい（AIからのお願い。ルール13章） */
+const QN={claude:'Claude',gpt:'GPT',muse:'Muse'},QK={daily:'今日のおつかい',weekly:'今週のおつかい',monthly:'今月のおつかい'},QS={done:'できた！',pass:'パスした',later:'あとで'};
+let qd=null;
+function renderQ(){if(!qd)return;$('#qstreak').textContent=qd.streak||0;$('#qtk').textContent='お休み券 '+(qd.tickets??2);
+ const qs=qd.quests||[];if(!qs.length){$('#qlist').innerHTML='<p class="qempty">今日のおつかいはまだありません。毎朝8時ごろに届きます</p>';return}
+ let h='';for(const k of ['daily','weekly','monthly']){const a=qs.filter(q=>q.kind===k);if(!a.length)continue;h+='<div class="qsec">'+QK[k]+'</div>';
+  for(const q of a){const st=q.status&&q.status!=='wait';h+='<div class="qc'+(q.status==='done'?' done':'')+'"><img src="img/'+q.who+'_idle0.png" alt=""><div class="qb"><div class="qs">'+'★'.repeat(q.stars)+'<span class="qw"> '+esc(QN[q.who]||q.who)+'から</span></div><div class="qa">'+esc(q.ask)+'</div>'+(q.why?'<div class="qy">なぜ：'+esc(q.why)+'</div>':'')+
+   (st?'<div class="qst">'+QS[q.status]+'<button data-q="'+esc(q.id)+'" data-a="wait">もどす</button></div>':'<div class="qbtn"><button data-q="'+esc(q.id)+'" data-a="done">できた</button><button data-q="'+esc(q.id)+'" data-a="later">あとで</button><button data-q="'+esc(q.id)+'" data-a="pass">パス</button></div>')+'</div></div>'}}
+ $('#qlist').innerHTML=h}
+async function loadQ(){try{const r=await fetch('/bushitsu/__quests',{cache:'no-store'});if(r.ok){qd=await r.json();renderQ()}}catch(e){}}
+$('#qlist').addEventListener('click',async e=>{const b=e.target.closest('[data-q]');if(!b)return;b.disabled=true;
+ await fetch('/bushitsu/__quest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:b.dataset.q,act:b.dataset.a})}).catch(()=>{});loadQ()});
+loadQ();setInterval(()=>{if(!document.hidden)loadQ()},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadQ()});
 
 /* タブ */
 function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));save('bs.tab',v)}
