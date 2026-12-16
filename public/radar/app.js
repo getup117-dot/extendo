@@ -1592,13 +1592,16 @@
   function renderBattleForm(){
     const d=state.battleDraft;if(!d)return;
     const box=$('battleOpponent');
-    if(d.free){box.innerHTML=`<div class="field"><label for="battleFreeNick">相手のニックネーム</label><input autocomplete="off" id="battleFreeNick" maxlength="32" value="${esc(d.freeName||'')}" placeholder="例：ケイタ"></div><p class="help">自分だけのメモになります。</p><button type="button" class="linklike" data-action="battle-free">登録している人から選ぶ</button>`;$('battleFreeNick').addEventListener('input',e=>{d.freeName=e.target.value;});}
+    if(d.free){box.innerHTML=`<div class="field"><label for="battleFreeNick">相手のニックネーム</label><input autocomplete="off" id="battleFreeNick" maxlength="32" value="${esc(d.freeName||'')}" placeholder="例：ケイタ"></div><button type="button" class="linklike" data-action="battle-free">登録している人から選ぶ</button>`;$('battleFreeNick').addEventListener('input',e=>{d.freeName=e.target.value;});}
     else if(d.opponent){box.innerHTML=`<div class="picked-opponent">${avatarHTML(d.opponent)}<div><strong>${esc(fullName(d.opponent))}</strong>${profileBadges(d.opponent)}</div><button type="button" class="tiny-btn" data-action="pick-opponent" data-id="">変える</button></div>`;}
     else{
       const groups=battleCandidates();
       box.innerHTML=`<div class="field"><label for="battleSearch">対戦相手</label><input id="battleSearch" type="search" placeholder="ニックネームか #番号 で探す" autocomplete="off" value="${esc(d.query||'')}"></div><div id="battleCandidates" class="candidate-list">${candidateHTML(groups)}</div><button type="button" class="linklike" data-action="battle-free">相手がまだ登録していない</button>`;
       $('battleSearch').addEventListener('input',()=>{d.query=$('battleSearch').value;$('battleCandidates').innerHTML=candidateHTML(battleCandidates());});
     }
+    $('battleResultField').hidden=!d.free;
+    $('battleHelp').textContent=d.free?'自分だけのメモになります。':'勝った人が記録して、負けた人がOKすると確定します。';
+    const sb=$('battleForm').querySelector('button[type="submit"]');if(sb)sb.textContent=d.free?'記録する':'勝ったので記録する';
     document.querySelectorAll('[data-action="battle-result"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.value===d.result)));
   }
   function candidateHTML(groups){
@@ -1614,7 +1617,12 @@
     if(d.free)d.freeName=clean($('battleFreeNick')?.value);
     if(!d.free&&!d.opponent)throw Error('対戦相手を選んでください');
     if(d.free&&!d.freeName)throw Error('相手のニックネームを入れてください');
-    if(!d.result)throw Error('勝ち・負け・引き分けを選んでください');
+    if(!d.free){
+      d.result='win';
+      const dup=incomingRequests().find(b=>b.reporter===d.opponent);
+      if(dup)throw Error(`${nameFor(d.opponent)}さんがもう記録しています。承認待ちから「OK」してください`);
+    }
+    if(!d.result)throw Error('勝ち・負けを選んでください');
     const record={reporter:selfId(),result:d.result,
       ...(d.free?{status:'memo',opponent:null,opponent_name:d.freeName.slice(0,32)}:{status:'pending',opponent:d.opponent,opponent_name:''})};
     const {data:ins,error}=await state.sb.from('battles').insert(record).select('*').single();if(error)throw Error('記録できませんでした：'+error.message);
