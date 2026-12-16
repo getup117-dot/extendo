@@ -3,6 +3,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { ikuseiLine } from "./bushitsu-ikusei.js";
 import { questAi } from "./bushitsu-quest.js";
+import { diaryPut } from "./bushitsu-diary.js";
 
 const MODEL = "claude-haiku-5-5";
 const WHO = ["claude", "gpt", "muse"];
@@ -209,6 +210,10 @@ export class BushitsuStore extends DurableObject {
     const cards = this.sql.exec(`SELECT id, title, last, next, t, skip FROM card WHERE done = 0 ORDER BY t DESC LIMIT 10`).toArray();
     return { meters, med, board, cards };
   }
+  // 日記（bushitsu-diary.js）：1人1行、ファイルの中身を丸ごと持つ
+  diaryInit() { this.sql.exec(`CREATE TABLE IF NOT EXISTS diary(who TEXT PRIMARY KEY, text TEXT, t INTEGER)`); }
+  diaryPut(who, text) { this.diaryInit(); this.sql.exec(`INSERT OR REPLACE INTO diary(who, text, t) VALUES(?,?,?)`, who, text, Date.now()); }
+  diaryAll() { this.diaryInit(); return this.sql.exec(`SELECT who, text, t FROM diary`).toArray(); }
   boardRecent(n = 6) {
     return this.sql.exec(`SELECT who, tag, text, day FROM board WHERE who != 'me' AND tag = '進んだ' ORDER BY t DESC LIMIT ?`, n).toArray();
   }
@@ -381,6 +386,7 @@ export async function handleBushitsuAi(request, env, verify) {
     return Response.json(await store(env).quotaRefresh("claim","muse"),{headers:{"Cache-Control":"private, no-store"}});
   }
   if (f.kind === "ikusei") { const r = await ikuseiLine(env, f.line); return json(r, r.ok ? 200 : 400); }
+  if (f.kind === "diary") { const r = await diaryPut(env, f); return json(r, r.ok ? 200 : 400); }
   if (f.kind === "quests-put" || f.kind === "quests-read") { const r = await questAi(env, f); return json(r, r.ok ? 200 : 400); }
   const who = String(f.who || "").toLowerCase();
   if (!WHO.includes(who)) return json({ ok: false }, 400);
