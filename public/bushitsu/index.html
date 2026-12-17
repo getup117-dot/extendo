@@ -320,11 +320,22 @@ a.share{display:block;color:inherit;text-decoration:none}
 <style>
 .dfil{display:flex;gap:6px}.dfil button{flex:1;min-height:40px;border:2px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font-weight:800;font-family:inherit}
 .dfil button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.dday{margin:18px 0 8px;font-weight:800;display:flex;align-items:center;gap:8px}.dday::after{content:"";flex:1;height:2px;background:var(--line)}
-.de{display:flex;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
-.de img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}
-.de .db{flex:1;min-width:0}.de .dn{font-size:12px;color:var(--sub);font-weight:800}.de .dt{font-weight:800;margin:2px 0 4px}
-.de .dx p{margin:0 0 .7em;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.de .dx p:last-child{margin-bottom:0}
+/* 12/18 日記をブログ風に（一覧は抜粋、押すと記事） */
+.dmon{margin:20px 2px 8px;font-size:13px;font-weight:800;color:var(--sub);letter-spacing:.05em}
+.dcard{display:flex;gap:10px;width:100%;text-align:left;font-family:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+.dcard img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;flex:none;margin-top:2px}
+.dcard .db{flex:1;min-width:0}.dmeta{font-size:12px;color:var(--sub);font-weight:800}
+.dcard .dt{font-weight:800;font-size:15px;margin:2px 0 4px;line-height:1.5}
+.dcard .dex{font-size:13px;line-height:1.7;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dmore{display:block;width:100%;min-height:44px;margin:6px 0 4px;border:2px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font-weight:800;font-family:inherit}
+.dart{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:16px 16px 18px}
+.dback{border:0;background:none;color:var(--acc);font-weight:800;font-family:inherit;font-size:14px;padding:8px 2px;margin-bottom:6px;cursor:pointer}
+.dah{display:flex;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid var(--line)}
+.dah img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}
+.dah .dt{font-weight:800;font-size:18px;line-height:1.4;margin-top:2px}
+.dart .dx p{margin:0 0 1em;line-height:1.95;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.dart .dx p:last-child{margin-bottom:0}
+.dnav{display:flex;gap:8px;margin-top:12px}.dnav button{flex:1;min-height:44px;border:2px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font-weight:800;font-family:inherit;font-size:13px;padding:6px}
+.dnav button:disabled{opacity:.35}
 </style>
 <div class="zt" id="zt" hidden><div class="zring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="zarc" cx="60" cy="60" r="52"/></svg><div class="zn" id="zn">0:00</div></div><p id="zmsg">目を閉じて、息を数えるだけ</p><button id="zstop">やめる</button></div>
 <style>
@@ -855,14 +866,30 @@ function parseDiary(who,text){const out=[];const parts=String(text||'').split(/^
  for(const p of parts){const nl=p.indexOf('\n');const head=(nl<0?p:p.slice(0,nl)).trim();const body=(nl<0?'':p.slice(nl+1)).replace(/^#.*$/mg,'').trim();if(!body)continue;
   const m=head.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);const key=m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';out.push({who,head,key,body})}
  return out}
+const WD='日月火水木金土';let dsel=null,dshow=10;
+function dTitle(e){const t=e.head.replace(/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}/,'').replace(/^[\s（(][日月火水木金土][）)]\s*/,'').replace(/^[\s・:：\-－—（(）)]+|[\s（(）)]+$/g,'').trim();
+ if(t)return t;const f=e.body.replace(/\s+/g,' ').trim();const m=f.match(/^(.{6,28}?[。！？!?])/);return m?m[1]:(f.length>24?f.slice(0,24)+'…':f)}
+function dDate(k){if(!k)return '日付なし';const d=new Date(k+'T00:00:00');return k.replace(/-/g,'.')+'（'+WD[d.getDay()]+'）'}
+const DORD={claude:0,gpt:1,muse:2};function dList(){return dd.filter(e=>dw==='all'||e.who===dw).sort((a,b)=>(b.key||'').localeCompare(a.key||'')||DORD[a.who]-DORD[b.who])}
+function dOpen(i,push){dsel=i;if(push!==false)try{history.pushState({dia:i},'')}catch(e){}renderD();window.scrollTo(0,0)}
 function renderD(){$('#dfil').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.w===dw));
- const es=dd.filter(e=>dw==='all'||e.who===dw);if(!es.length){$('#dlist').innerHTML='<p class="qempty">まだ日記はありません</p>';return}
- const ord={claude:0,gpt:1,muse:2};es.sort((a,b)=>(b.key||'').localeCompare(a.key||'')||ord[a.who]-ord[b.who]);
- let h='',last=null;for(const e of es){if(e.key!==last){h+='<div class="dday">'+esc(e.key||'日付なし')+'</div>';last=e.key}
-  h+='<div class="de"><img src="img/'+e.who+'_idle0.png" alt=""><div class="db"><div class="dn">'+DN[e.who]+'の日記</div>'+(!e.key?'<div class="dt">'+esc(e.head)+'</div>':'')+'<div class="dx">'+e.body.split(/\n\s*\n/).map(p=>'<p>'+esc(p.trim())+'</p>').join('')+'</div></div></div>'}
+ const es=dList();if(!es.length){$('#dlist').innerHTML='<p class="qempty">まだ日記はありません</p>';return}
+ if(dsel!=null&&es[dsel]){const e=es[dsel];
+  $('#dlist').innerHTML='<button class="dback" data-back>← 日記の一覧へ</button><article class="dart"><div class="dah"><img src="img/'+e.who+'_idle0.png" alt=""><div><div class="dmeta">'+DN[e.who]+'の日記・'+esc(dDate(e.key))+'</div><div class="dt">'+esc(dTitle(e))+'</div></div></div><div class="dx">'+e.body.split(/\n\s*\n/).map(p=>'<p>'+esc(p.trim())+'</p>').join('')+'</div></article>'+
+  '<div class="dnav"><button data-go="'+(dsel-1)+'"'+(dsel<=0?' disabled':'')+'>← 新しい日記</button><button data-go="'+(dsel+1)+'"'+(dsel>=es.length-1?' disabled':'')+'>前の日記 →</button></div>';return}
+ dsel=null;let h='',lastM=null;es.slice(0,dshow).forEach((e,i)=>{const m=e.key?e.key.slice(0,4)+'年'+(+e.key.slice(5,7))+'月':'日付なし';
+  if(m!==lastM){h+='<div class="dmon">'+esc(m)+'</div>';lastM=m}
+  h+='<button class="dcard" data-i="'+i+'"><img src="img/'+e.who+'_idle0.png" alt=""><span class="db"><span class="dmeta" style="display:block">'+DN[e.who]+'・'+esc(dDate(e.key))+'</span><span class="dt" style="display:block">'+esc(dTitle(e))+'</span>'+(ex=>ex?'<span class="dex">'+esc(ex)+'</span>':'')((x=>{const b=dTitle(e).replace(/…$/,'');return x.startsWith(b)?x.slice(b.length).trim():x})(e.body.replace(/\s+/g,' ').trim()))+'</span></button>'});
+ if(es.length>dshow)h+='<button class="dmore" data-more>もっと読む（あと'+(es.length-dshow)+'件）</button>';
  $('#dlist').innerHTML=h}
+$('#dlist').addEventListener('click',e=>{const c=e.target.closest('[data-i],[data-go],[data-back],[data-more]');if(!c)return;
+ if(c.dataset.more!=null){dshow+=10;renderD();return}
+ if(c.dataset.back!=null){if(history.state&&history.state.dia!=null)history.back();else{dsel=null;renderD()}return}
+ if(c.dataset.go!=null){dsel=+c.dataset.go;try{history.replaceState({dia:dsel},'')}catch(x){}renderD();window.scrollTo(0,0);return}
+ dOpen(+c.dataset.i)});
+window.addEventListener('popstate',()=>{if(dsel!=null){dsel=null;renderD()}});
 async function loadD(){try{const r=await fetch('/bushitsu/__diary',{cache:'no-store'});if(r.ok){const j=await r.json();dd=(j.diaries||[]).flatMap(x=>parseDiary(x.who,x.text));renderD()}}catch(e){}}
-$('#dfil').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;dw=b.dataset.w;save('bs.dw',dw);renderD()});
+$('#dfil').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;dw=b.dataset.w;save('bs.dw',dw);dsel=null;dshow=10;renderD()});
 loadD();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadD()});
 
 /* タブ */
