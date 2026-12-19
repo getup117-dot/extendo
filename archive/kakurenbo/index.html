@@ -114,36 +114,26 @@ const RCFG=[{peek:3600,miss:5,move:0,fake:0,show:1100},{peek:5200,miss:4,move:0,
 const SP=[
 {id:'oshiire',name:'押入れ',hit:[12,38,108,190],c:[66,133],hide:[68,62,48],peek:[0,0],door:24,
 back:'<rect x="12" y="38" width="108" height="190" fill="#2b2119"/><rect x="12" y="118" width="108" height="7" fill="#5a3a22"/><rect x="70" y="160" width="46" height="18" rx="5" fill="#ece5d2"/><rect x="70" y="180" width="46" height="18" rx="5" fill="#c3cfe4"/><rect x="70" y="200" width="46" height="22" rx="5" fill="#ece5d2"/>',
-cover:'<rect x="12" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M16 200l14-22 10 12 12-20 14 30z" fill="#c9d6c6" opacity=".7"/><circle cx="58" cy="136" r="4" fill="#5a3a22"/><g class="door"><rect x="66" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M68 200l16-26 10 10 10-16 14 32z" fill="#c9d6c6" opacity=".7"/><circle cx="74" cy="136" r="4" fill="#5a3a22"/></g>',
-empty:['予備の布団しかない','枕がもう1個あった','忘れ物：片方の靴下']},
+cover:'<rect x="12" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M16 200l14-22 10 12 12-20 14 30z" fill="#c9d6c6" opacity=".7"/><circle cx="58" cy="136" r="4" fill="#5a3a22"/><g class="door"><rect x="66" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M68 200l16-26 10 10 10-16 14 32z" fill="#c9d6c6" opacity=".7"/><circle cx="74" cy="136" r="4" fill="#5a3a22"/></g>'},
 {id:'kakejiku',name:'掛け軸の裏',hit:[150,36,62,112],c:[181,105],hide:[160,74,42],peek:[-32,0],
-back:'',cover:'<path d="M181 34l-20 10M181 34l20 10" stroke="#4a2e1c" stroke-width="1.5"/><rect x="156" y="48" width="50" height="118" fill="#b9a06e"/><rect x="162" y="56" width="38" height="98" fill="#f7f2e4"/><circle cx="181" cy="96" r="13" fill="none" stroke="#222" stroke-width="4" stroke-dasharray="70 12" stroke-linecap="round"/><rect x="190" y="134" width="6" height="6" fill="#c8432b"/><rect x="152" y="43" width="58" height="6" rx="3" fill="#4a2e1c"/><rect x="152" y="164" width="58" height="7" rx="3.5" fill="#4a2e1c"/>',
-empty:['裏は壁。当然','達筆すぎて読めない','「一期一会」…たぶん']},
+back:'',cover:'<path d="M181 34l-20 10M181 34l20 10" stroke="#4a2e1c" stroke-width="1.5"/><rect x="156" y="48" width="50" height="118" fill="#b9a06e"/><rect x="162" y="56" width="38" height="98" fill="#f7f2e4"/><circle cx="181" cy="96" r="13" fill="none" stroke="#222" stroke-width="4" stroke-dasharray="70 12" stroke-linecap="round"/><rect x="190" y="134" width="6" height="6" fill="#c8432b"/><rect x="152" y="43" width="58" height="6" rx="3" fill="#4a2e1c"/><rect x="152" y="164" width="58" height="7" rx="3.5" fill="#4a2e1c"/>'},
 {id:'tsubo',name:'床の間の壺',hit:[172,150,48,72],c:[196,180],hide:[183,180,26],peek:[0,-36],
-back:'',cover:'<path d="M196 162q-8-18-14-26M196 162q8-14 16-20" stroke="#5a3a22" stroke-width="2" fill="none"/><g fill="#d4452c"><path d="M182 136l3 6 6-2-4 5 4 5-6-1-3 6-3-6-6 1 4-5-4-5 6 2z"/><path d="M212 142l3 5 5-1-3 4 3 4-5-1-3 5-2-5-5 1 3-4-3-4 5 1z" fill="#e38a2c"/></g><rect x="188" y="158" width="16" height="14" fill="#2f4a6a"/><ellipse cx="196" cy="158" rx="9" ry="3" fill="#1d3049"/><ellipse cx="196" cy="192" rx="20" ry="22" fill="#2f4a6a"/><path d="M178 190q18 8 36 0" stroke="#e8e2d0" stroke-width="3" fill="none"/>',
-empty:['もみじが1枚落ちた','壺の中は空っぽ','高そう。そっと戻す']},
+back:'',cover:'<path d="M196 162q-8-18-14-26M196 162q8-14 16-20" stroke="#5a3a22" stroke-width="2" fill="none"/><g fill="#d4452c"><path d="M182 136l3 6 6-2-4 5 4 5-6-1-3 6-3-6-6 1 4-5-4-5 6 2z"/><path d="M212 142l3 5 5-1-3 4 3 4-5-1-3 5-2-5-5 1 3-4-3-4 5 1z" fill="#e38a2c"/></g><rect x="188" y="158" width="16" height="14" fill="#2f4a6a"/><ellipse cx="196" cy="158" rx="9" ry="3" fill="#1d3049"/><ellipse cx="196" cy="192" rx="20" ry="22" fill="#2f4a6a"/><path d="M178 190q18 8 36 0" stroke="#e8e2d0" stroke-width="3" fill="none"/>'},
 {id:'curtain',name:'広縁のカーテン',hit:[238,40,34,190],c:[255,135],hide:[241,120,28],peek:[28,0],
-back:'',cover:'<path d="M240 40h30v188h-30z" fill="#b8975f"/><path d="M248 42v184M258 42v184M265 42v184" stroke="#957646" stroke-width="2"/><path d="M238 132h34" stroke="#6b4428" stroke-width="5"/>',
-empty:['カーテンが揺れただけ','窓の外はいい紅葉','ほこり一つない']},
+back:'',cover:'<path d="M240 40h30v188h-30z" fill="#b8975f"/><path d="M248 42v184M258 42v184M265 42v184" stroke="#957646" stroke-width="2"/><path d="M238 132h34" stroke="#6b4428" stroke-width="5"/>'},
 {id:'fridge',name:'広縁の冷蔵庫',hit:[272,164,30,66],c:[288,200],hide:[275,190,26],peek:[0,-30],
-back:'',cover:'<rect x="274" y="178" width="28" height="50" rx="3" fill="#ece9e1" stroke="#9a958a" stroke-width="1.5"/><path d="M276 196h24" stroke="#b5b0a4"/><rect x="296" y="200" width="2.5" height="12" rx="1" fill="#8a857a"/><rect x="280" y="170" width="6" height="8" rx="1" fill="#7aa36f" opacity=".85"/><rect x="290" y="172" width="6" height="6" rx="1" fill="#f3efe6" stroke="#9a958a" stroke-width=".8"/>',
-empty:['瓶の牛乳が冷えてる','有料ドリンク。触らない','中は空っぽ']},
+back:'',cover:'<rect x="274" y="178" width="28" height="50" rx="3" fill="#ece9e1" stroke="#9a958a" stroke-width="1.5"/><path d="M276 196h24" stroke="#b5b0a4"/><rect x="296" y="200" width="2.5" height="12" rx="1" fill="#8a857a"/><rect x="280" y="170" width="6" height="8" rx="1" fill="#7aa36f" opacity=".85"/><rect x="290" y="172" width="6" height="6" rx="1" fill="#f3efe6" stroke="#9a958a" stroke-width=".8"/>'},
 {id:'chair',name:'広縁の椅子',hit:[302,136,50,94],c:[324,186],hide:[306,150,36],peek:[0,-30],
-back:'',cover:'<rect x="302" y="144" width="44" height="54" rx="8" fill="#6d4b33"/><rect x="307" y="149" width="34" height="44" rx="6" fill="#d9c7a2"/><path d="M298 200h52l-4 12h-44z" fill="#6d4b33"/><path d="M302 204h44" stroke="#d9c7a2" stroke-width="5" stroke-linecap="round"/><path d="M304 212v16M344 212v16" stroke="#4a2e1c" stroke-width="4"/>',
-empty:['広縁の椅子、謎の特等席','座ったら景色が良かった','いない。座り心地は良い']},
+back:'',cover:'<rect x="302" y="144" width="44" height="54" rx="8" fill="#6d4b33"/><rect x="307" y="149" width="34" height="44" rx="6" fill="#d9c7a2"/><path d="M298 200h52l-4 12h-44z" fill="#6d4b33"/><path d="M302 204h44" stroke="#d9c7a2" stroke-width="5" stroke-linecap="round"/><path d="M304 212v16M344 212v16" stroke="#4a2e1c" stroke-width="4"/>'},
 {id:'yukata',name:'浴衣の裏',hit:[10,238,92,156],c:[57,315],hide:[34,300,46],peek:[0,60],
-back:'',cover:'<rect x="18" y="244" width="6" height="150" fill="#5a3a22"/><rect x="90" y="244" width="6" height="150" fill="#5a3a22"/><rect x="10" y="246" width="94" height="6" rx="2" fill="#6b4428"/><rect x="12" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><rect x="84" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><path d="M14 252h86v48H82v84H32v-84H14z" fill="#f5f2ea"/><path d="M22 252v48M40 252v132M56 252v132M72 252v132M92 252v48" stroke="#2f4f8a" stroke-width="3" opacity=".75"/><path d="M48 252l9 18 9-18" fill="none" stroke="#2f4f8a" stroke-width="3"/><rect x="32" y="318" width="50" height="12" fill="#2f4f8a"/>',
-empty:['浴衣のサイズはLだった','帯だけ2本ある','いない。いい匂いはする']},
+back:'',cover:'<rect x="18" y="244" width="6" height="150" fill="#5a3a22"/><rect x="90" y="244" width="6" height="150" fill="#5a3a22"/><rect x="10" y="246" width="94" height="6" rx="2" fill="#6b4428"/><rect x="12" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><rect x="84" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><path d="M14 252h86v48H82v84H32v-84H14z" fill="#f5f2ea"/><path d="M22 252v48M40 252v132M56 252v132M72 252v132M92 252v48" stroke="#2f4f8a" stroke-width="3" opacity=".75"/><path d="M48 252l9 18 9-18" fill="none" stroke="#2f4f8a" stroke-width="3"/><rect x="32" y="318" width="50" height="12" fill="#2f4f8a"/>'},
 {id:'kotatsu',name:'こたつ',hitPath:'M94 284h172l30 114H64z',hit:[76,280,206,120],c:[180,345],hide:[98,334,46],peek:[-46,0],
-back:'',cover:'<path d="M96 314h168l30 82H66z" fill="#a8402f"/><path d="M110 330h140M100 352h160M88 374h184" stroke="#c9634d" stroke-width="3" opacity=".7"/><path d="M96 290h168l12 30H84z" fill="#7a4a28"/><path d="M84 320h192v6H84z" fill="#5a3a22"/><ellipse cx="140" cy="302" rx="13" ry="9" fill="#3c4a3a"/><path d="M152 298l9-4" stroke="#3c4a3a" stroke-width="4" stroke-linecap="round"/><rect x="132" y="290" width="16" height="4" rx="2" fill="#2e3a2c"/><ellipse cx="178" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="198" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="228" cy="304" rx="16" ry="6" fill="#2a1d14"/><circle cx="222" cy="301" r="5" fill="#d08b4c"/><circle cx="233" cy="301" r="5" fill="#d08b4c"/><circle cx="250" cy="308" r="6" fill="#e8892c"/>',
-empty:['ぬくすぎて自分が出られない','みかんの皮が出てきた','足が温まっただけ']},
+back:'',cover:'<path d="M96 314h168l30 82H66z" fill="#a8402f"/><path d="M110 330h140M100 352h160M88 374h184" stroke="#c9634d" stroke-width="3" opacity=".7"/><path d="M96 290h168l12 30H84z" fill="#7a4a28"/><path d="M84 320h192v6H84z" fill="#5a3a22"/><ellipse cx="140" cy="302" rx="13" ry="9" fill="#3c4a3a"/><path d="M152 298l9-4" stroke="#3c4a3a" stroke-width="4" stroke-linecap="round"/><rect x="132" y="290" width="16" height="4" rx="2" fill="#2e3a2c"/><ellipse cx="178" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="198" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="228" cy="304" rx="16" ry="6" fill="#2a1d14"/><circle cx="222" cy="301" r="5" fill="#d08b4c"/><circle cx="233" cy="301" r="5" fill="#d08b4c"/><circle cx="250" cy="308" r="6" fill="#e8892c"/>'},
 {id:'zabuton',name:'座布団の山',hit:[20,398,92,66],c:[64,434],hide:[46,416,36],peek:[0,-32],
-back:'',cover:'<rect x="26" y="440" width="76" height="18" rx="8" fill="#5c3560"/><rect x="26" y="426" width="76" height="18" rx="8" fill="#6a3f6e"/><rect x="26" y="412" width="76" height="18" rx="8" fill="#7b4c80"/><circle cx="64" cy="421" r="2.5" fill="#e3c06a"/>',
-empty:['座布団が1枚増えた？','ふかふか','いない']},
+back:'',cover:'<rect x="26" y="440" width="76" height="18" rx="8" fill="#5c3560"/><rect x="26" y="426" width="76" height="18" rx="8" fill="#6a3f6e"/><rect x="26" y="412" width="76" height="18" rx="8" fill="#7b4c80"/><circle cx="64" cy="421" r="2.5" fill="#e3c06a"/>'},
 {id:'futon',name:'布団の中',hit:[176,408,184,112],c:[270,470],hide:[282,446,48],peek:[0,-32],
 back:'<path d="M192 420h160l8 100H180z" fill="#f6f3ec" stroke="#d8d2c2"/><rect x="212" y="422" width="54" height="18" rx="9" fill="#e8dcc0"/><path d="M220 431h38" stroke="#cdbd99" stroke-width="2"/>',
-cover:'<path d="M186 444q86-10 170-4l4 80H176z" fill="#c8d6ea"/><path d="M200 460l140-4M196 480l150-4M190 500l162-4" stroke="#9fb3d4" stroke-width="3"/><path d="M186 444q86-10 170-4" stroke="#8ea4c8" stroke-width="3" fill="none"/>',
-empty:['布団がまだあったかい…？','湯たんぽだった','寝たくなってきた']}
+cover:'<path d="M186 444q86-10 170-4l4 80H176z" fill="#c8d6ea"/><path d="M200 460l140-4M196 480l150-4M190 500l162-4" stroke="#9fb3d4" stroke-width="3"/><path d="M186 444q86-10 170-4" stroke="#8ea4c8" stroke-width="3" fill="none"/>'}
 ];
 const byId=Object.fromEntries(SP.map(s=>[s.id,s]));
 
@@ -201,7 +191,6 @@ function placeChar(id){
 function showPeek(){
   if(st.phase!=='play')return;const c=RCFG[st.r],s=byId[st.hid],g=document.querySelector('#slot-'+st.hid+' .cg');
   if(g){g.style.transform=`translate(${s.peek[0]}px,${s.peek[1]}px)`;if(s.door)door(s.id,s.door);beep(1400,.06,'triangle',.06);
-    if(st.r===0)bubble(s.id,'ちらっ');
     later(()=>{g.style.transform='';if(s.door)door(s.id,0)},c.show)}
 }
 function peek(){
@@ -233,7 +222,7 @@ function tap(id){
   if(st.tapped.has(id)){bubble(id,'さっき見た');return}
   const c=RCFG[st.r],s=byId[id];st.miss++;st.tapped.add(id);meter();shake(id);vib(40);$('sp-'+id).classList.add('done');beep(160,.18,'sawtooth',.07);
   if(s.door){door(id,44);setTimeout(()=>door(id,0),900)}
-  bubble(id,s.empty[Math.random()*s.empty.length|0]);
+  bubble(id,'スカ');
   if(st.miss>=c.miss)return fail();
   let moved=false;
   if(c.move&&Math.random()<c.move){const o=SP.filter(x=>x.id!==st.hid&&x.id!==id&&!st.tapped.has(x.id));if(o.length){placeChar(o[Math.random()*o.length|0].id);moved=true}}
