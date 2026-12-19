@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ドングリ・ラン</title>
+<meta name="claude:search" content="自分で描いたオリジナルキャラの画像をアップロードして操作できる横スクロールのランゲーム。タップでジャンプして岩やトゲを避けながらドングリを集める。画像の背景を透明にする機能と左右反転機能つき。明るい森のブラウザゲーム。">
+<meta name="description" content="じぶんで描いたキャラで、森をかけぬけろ。画像をアップロードして、ドングリを集めながら走る横スクロールゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="エクステン堂">
+<meta property="og:title" content="ドングリ・ラン｜エクステン堂">
+<meta property="og:description" content="じぶんで描いたキャラで、森をかけぬけろ。画像をアップロードして、ドングリを集めながら走る横スクロールゲーム。">
+<meta property="og:url" content="https://extendo.getup117.workers.dev/donguri/">
+<meta property="og:image" content="https://extendo.getup117.workers.dev/img/ogp_donguri.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e0,#1e1a14);--ink:light-dark(#3a2614,#fff0d8);--card:light-dark(#ffffff,#2c251c);--acc:#c8752a;--line:light-dark(#e8d8bc,#4a3e2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:900px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;font-size:14px;opacity:.8}
+main{max-width:900px;margin:0 auto;padding:0 16px 28px}
+#wrap{border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #3a261433;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas#cv{display:block;width:100%;height:auto;cursor:pointer}
+.how{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 2px 0;font-size:14px}
+.how b{color:var(--acc)}
+</style>
+<header><h1>ドングリ・ラン</h1><p>じぶんのキャラで、森をかけぬけろ。</p></header>
+<main>
+<div id="wrap"><canvas id="cv" width="900" height="420" aria-label="ゲーム画面。タップでジャンプ"></canvas></div>
+<div class="how">
+<span><b>タップ / スペース</b>：ジャンプ（空中でもう1回）</span>
+<span><b>ドングリ</b>：あつめる</span>
+<span><b>岩・トゲ</b>：ハートが1つへる</span>
+</div>
+
+<style>
+#maker{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center}
+@media(max-width:640px){#maker{grid-template-columns:minmax(0,1fr)}}
+#maker h2{font-size:20px;margin:0 0 8px}
+#pv{width:100%;aspect-ratio:1;border-radius:12px;background:repeating-conic-gradient(#d9cdb8 0 25%,#f6eedf 0 50%) 0 0/20px 20px;display:block}
+.ctl{display:grid;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font:800 16px "M PLUS Rounded 1c",sans-serif;cursor:pointer}
+.btn.sub{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,input:focus-visible+span{outline:3px solid #ffb347;outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+label.tg{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:800}
+label.tg input{width:22px;height:22px;accent-color:var(--acc)}
+.rng{display:grid;gap:4px;font-size:14px}
+.rng input{width:100%;accent-color:var(--acc);height:30px}
+.note{font-size:13px;opacity:.75;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+</style>
+<section id="maker">
+<canvas id="pv" width="300" height="300" aria-label="キャラのプレビュー"></canvas>
+<div class="ctl">
+<div><h2>キャラをアップロード</h2><p class="note">自分で描いた絵や、オリジナルキャラの写真を使えます。右向きに走ります。</p></div>
+<div class="row">
+<label class="btn" for="file">画像をえらぶ</label><input id="file" type="file" accept="image/*">
+<button class="btn sub" id="def" type="button">ナガモフにもどす</button>
+</div>
+<label class="tg"><input type="checkbox" id="trans" checked><span>背景をすかす（透過）</span></label>
+<div class="rng"><label for="thr">すかす強さ：<span id="thrv">40</span></label><input type="range" id="thr" min="5" max="120" value="40"></div>
+<label class="tg"><input type="checkbox" id="flip"><span>左右反転</span></label>
+<p class="note">背景は画像のふちの色を目印に消します。白い紙に描いた絵がいちばんきれいに抜けます。</p>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d'),pv=$('pv'),pctx=pv.getContext('2d');
+const W=900,H=420,GY=H-70,PX=230,SH=96;
+let best=0;try{best=+localStorage.getItem('donguri-best')||0}catch(e){}
+
+/* ---------- character image ---------- */
+let src=null,sprite=null; // src: original Image, sprite: processed canvas
+const set={trans:true,thr:40,flip:false};
+function loadSettings(d){if(d){for(const k in set)if(k in d)set[k]=d[k]}$('trans').checked=set.trans;$('thr').value=set.thr;$('thrv').textContent=set.thr;$('flip').checked=set.flip}
+try{const s=JSON.parse(localStorage.getItem('donguri-set')||'null');loadSettings(s)}catch(e){}
+
+function process(){
+ if(!src){sprite=null;drawPreview();return}
+ const max=320,sc=Math.min(1,max/Math.max(src.width,src.height));
+ const w=Math.max(1,Math.round(src.width*sc)),h=Math.max(1,Math.round(src.height*sc));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ x.drawImage(src,0,0,w,h);
+ const id=x.getImageData(0,0,w,h),d=id.data;
+ if(set.trans){
+  // flood fill from all edges, removing pixels close to the edge colour
+  const thr=set.thr,seen=new Uint8Array(w*h),q=[];
+  const push=(i,r,g,b)=>{if(!seen[i]){seen[i]=1;q.push(i,r,g,b)}};
+  for(let i=0;i<w;i++){const a=i,b=(h-1)*w+i;push(a,d[a*4],d[a*4+1],d[a*4+2]);push(b,d[b*4],d[b*4+1],d[b*4+2])}
+  for(let j=0;j<h;j++){const a=j*w,b=j*w+w-1;push(a,d[a*4],d[a*4+1],d[a*4+2]);push(b,d[b*4],d[b*4+1],d[b*4+2])}
+  let k=0;
+  while(k<q.length){
+   const i=q[k],r=q[k+1],g=q[k+2],b=q[k+3];k+=4;
+   const p=i*4,dist=Math.abs(d[p]-r)+Math.abs(d[p+1]-g)+Math.abs(d[p+2]-b);
+   if(d[p+3]<10||dist<thr*1.6){
+    d[p+3]=(dist<thr||d[p+3]<10)?0:Math.min(d[p+3],Math.round(255*(dist-thr)/(thr*.6)));
+    if(d[p+3]>0)continue;
+    const cx=i%w,cy=(i/w)|0,cr=d[p],cg=d[p+1],cb=d[p+2];
+    const nr=(r+cr)>>1,ng=(g+cg)>>1,nb=(b+cb)>>1;
+    if(cx>0)push(i-1,nr,ng,nb);if(cx<w-1)push(i+1,nr,ng,nb);
+    if(cy>0)push(i-w,nr,ng,nb);if(cy<h-1)push(i+w,nr,ng,nb);
+   }
+  }
+ }
+ x.putImageData(id,0,0);
+ // crop to visible
+ let x0=w,y0=h,x1=-1,y1=-1;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>20){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+ if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1}
+ const cw=x1-x0+1,ch=y1-y0+1,o=document.createElement('canvas');o.width=cw;o.height=ch;
+ const ox=o.getContext('2d');
+ if(set.flip){ox.translate(cw,0);ox.scale(-1,1)}
+ ox.drawImage(c,x0,y0,cw,ch,0,0,cw,ch);
+ sprite=o;drawPreview();
+}
+function drawPreview(){
+ pctx.clearRect(0,0,300,300);
+ if(sprite){const s=Math.min(260/sprite.width,260/sprite.height);const w=sprite.width*s,h=sprite.height*s;pctx.drawImage(sprite,(300-w)/2,(300-h)/2,w,h)}
+ else{pctx.save();pctx.translate(150,190);pctx.scale(1.9,1.9);drawNagamofu(pctx,0,0,0,set.flip);pctx.restore()}
+}
+function save(){try{localStorage.setItem('donguri-set',JSON.stringify(set))}catch(e){}}
+function storeImg(){
+ if(!src)return;
+ try{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(src.width,src.height));c.width=src.width*s;c.height=src.height*s;c.getContext('2d').drawImage(src,0,0,c.width,c.height);localStorage.setItem('donguri-img',c.toDataURL('image/png'))}catch(e){}
+}
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{src=im;process();storeImg()};im.src=r.result};r.readAsDataURL(f);
+ e.target.value='';
+});
+$('def').addEventListener('click',()=>{src=null;sprite=null;try{localStorage.removeItem('donguri-img')}catch(e){}drawPreview()});
+$('trans').addEventListener('change',e=>{set.trans=e.target.checked;save();process()});
+$('flip').addEventListener('change',e=>{set.flip=e.target.checked;save();process()});
+let tmr;$('thr').addEventListener('input',e=>{set.thr=+e.target.value;$('thrv').textContent=set.thr;save();clearTimeout(tmr);tmr=setTimeout(process,80)});
+try{const u=localStorage.getItem('donguri-img');if(u){const im=new Image();im.onload=()=>{src=im;process()};im.src=u}}catch(e){}
+window.claude?.hot?.snapshot?.(()=>({set}));
+
+/* ---------- game ---------- */
+let st;
+function reset(){st={mode:'title',y:GY,vy:0,jumps:0,life:3,dist:0,speed:5,obs:[],nuts:[],next:500,nextN:250,inv:0,score:0,nut:0,t:0,pops:[],squash:0}}
+reset();
+function jump(){
+ if(st.mode==='title'){st.mode='play';return}
+ if(st.mode==='over'){if(st.t>30){reset();st.mode='play'}return}
+ if(st.jumps<2){st.vy=st.jumps?-11:-13.5;st.jumps++;st.squash=8}
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&e.target.tagName!=='INPUT'){e.preventDefault();jump()}});
+
+function spawn(){
+ const k=Math.random();
+ if(k<.5)st.obs.push({x:W+40,w:44,h:34+Math.random()*18,type:'rock'});
+ else if(k<.8)st.obs.push({x:W+40,w:58,h:30,type:'thorn'});
+ else{st.obs.push({x:W+40,w:44,h:38,type:'rock'});st.obs.push({x:W+110,w:44,h:58,type:'rock'})}
+ st.next=st.dist+400+Math.random()*420-st.speed*12;
+}
+function spawnN(){
+ const n=3+(Math.random()*4|0),y=GY-40-Math.random()*120,arc=Math.random()<.5;
+ for(let i=0;i<n;i++)st.nuts.push({x:W+30+i*40,y:y-(arc?Math.sin(i/(n-1)*Math.PI)*50:0)});
+ st.nextN=st.dist+300+Math.random()*320;
+}
+function box(){const w=sprite?Math.min(110,SH*sprite.width/sprite.height):70;return{x0:PX-w/2+10,x1:PX+w/2-10,y0:st.y-SH+16,y1:st.y}}
+function update(){
+ st.t++;if(st.squash>0)st.squash--;
+ if(st.mode!=='play')return;
+ st.speed=Math.min(12,5+st.dist/2600);
+ st.dist+=st.speed;
+ st.vy+=.7;st.y+=st.vy;
+ if(st.y>=GY){if(st.vy>4)st.squash=6;st.y=GY;st.vy=0;st.jumps=0}
+ if(st.dist>st.next)spawn();
+ if(st.dist>st.nextN)spawnN();
+ for(const o of st.obs)o.x-=st.speed;
+ for(const n of st.nuts)n.x-=st.speed;
+ st.obs=st.obs.filter(o=>o.x>-80);
+ if(st.inv>0)st.inv--;
+ const b=box();
+ for(const o of st.obs){
+  if(!o.hit&&st.inv===0&&b.x1>o.x+6&&b.x0<o.x+o.w-6&&b.y1>GY-o.h+6){
+   o.hit=1;st.inv=70;st.life--;
+   st.pops.push({x:PX,y:b.y0,txt:'いたっ！',c:'#e8453c',t:40});
+   if(st.life<=0){st.mode='over';st.t=0;best=Math.max(best,st.score|0);try{localStorage.setItem('donguri-best',best)}catch(e){}}
+  }
+ }
+ st.nuts=st.nuts.filter(n=>{
+  if(n.x<-30)return false;
+  if(n.x>b.x0-12&&n.x<b.x1+12&&n.y>b.y0-12&&n.y<b.y1+4){st.nut++;st.score+=10;if(st.nut%30===0&&st.life<5){st.life++;st.pops.push({x:n.x,y:n.y-20,txt:'ハート+1',c:'#e8453c',t:50})}else st.pops.push({x:n.x,y:n.y,txt:'+10',c:'#c8752a',t:26});return false}
+  return true;
+ });
+ st.score+=st.speed*.02;
+ st.pops=st.pops.filter(p=>(p.y-=1,--p.t>0));
+}
+
+/* ---------- drawing ---------- */
+function bg(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffd99a');g.addColorStop(1,'#fff3d6');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#fff8e3';ctx.beginPath();ctx.arc(720,90,46,0,7);ctx.fill();
+ const d=st.dist;
+ trees('#e6b778',.2,GY-40,200,1.3);
+ trees('#c98d4f',.45,GY-10,150,1);
+ ctx.fillStyle='#8fbf5a';ctx.fillRect(0,GY,W,H-GY);
+ ctx.fillStyle='#7a4c2a';ctx.fillRect(0,GY+16,W,H-GY);
+ ctx.fillStyle='#6a4022';
+ for(let x=-(d%60);x<W;x+=60){ctx.fillRect(x,GY+32,26,6);ctx.fillRect(x+30,GY+50,18,6)}
+ ctx.fillStyle='#e07b3c';
+ for(let x=-(d%90);x<W;x+=90){ctx.beginPath();ctx.ellipse(x+20,GY+6,6,3,.5,0,7);ctx.fill()}
+}
+function trees(c,p,base,gap,s){
+ const o=(st.dist*p)%gap;
+ for(let x=-o-60;x<W+60;x+=gap){
+  const hh=(Math.sin((x+st.dist*p-o)*.013)+2)*40*s;
+  ctx.fillStyle='#8a5a34';ctx.globalAlpha=.55;ctx.fillRect(x-6*s,base-hh,12*s,hh+40);
+  ctx.globalAlpha=1;ctx.fillStyle=c;for(const[a,b,r]of[[0,0,42],[-30,18,30],[30,18,30]]){ctx.beginPath();ctx.arc(x+a*s,base-hh+b*s,r*s,0,7);ctx.fill()}
+ }
+}
+function obstacle(o){
+ if(o.type==='rock'){
+  ctx.fillStyle='#8d8aa3';ctx.beginPath();
+  ctx.moveTo(o.x,GY);ctx.lineTo(o.x+6,GY-o.h*.7);ctx.lineTo(o.x+o.w*.45,GY-o.h);ctx.lineTo(o.x+o.w-4,GY-o.h*.75);ctx.lineTo(o.x+o.w,GY);ctx.fill();
+  ctx.fillStyle='#b6b3c9';ctx.beginPath();ctx.moveTo(o.x+10,GY-o.h*.65);ctx.lineTo(o.x+o.w*.45,GY-o.h+4);ctx.lineTo(o.x+o.w*.5,GY-o.h*.55);ctx.fill();
+ }else{
+  ctx.fillStyle='#4f7d34';ctx.beginPath();ctx.ellipse(o.x+o.w/2,GY-12,o.w/2,16,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#e9e2c4';
+  for(let i=0;i<5;i++){const x=o.x+6+i*(o.w-12)/4;ctx.beginPath();ctx.moveTo(x-5,GY-16);ctx.lineTo(x,GY-o.h);ctx.lineTo(x+5,GY-16);ctx.fill()}
+ }
+}
+function acorn(n){
+ const b=Math.sin(st.t/8+n.x/40)*3,x=n.x,y=n.y+b;
+ ctx.fillStyle='#b8692b';ctx.beginPath();ctx.ellipse(x,y+3,9,11,0,0,7);ctx.fill();
+ ctx.fillStyle='#e9a15f';ctx.beginPath();ctx.ellipse(x-3,y+3,3,5,0,0,7);ctx.fill();
+ ctx.fillStyle='#6b4423';ctx.beginPath();ctx.ellipse(x,y-6,11,6,0,Math.PI,0);ctx.fill();ctx.fillRect(x-11,y-7,22,4);
+ ctx.fillRect(x-1.5,y-15,3,5);
+}
+function drawNagamofu(c,x,y,t,flip){
+ c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+ for(let i=4;i>=1;i--){
+  const bx=-i*11,by=-14+Math.sin(t/4+i)*2;
+  if(i===4){c.fillStyle='#ffd166';c.beginPath();for(let k=0;k<6;k++){const a=k/6*Math.PI*2+t/20;c.lineTo(bx-6+Math.cos(a)*13,by+Math.sin(a)*13);c.lineTo(bx-6+Math.cos(a+.5)*6,by+Math.sin(a+.5)*6)}c.fill()}
+  c.fillStyle='#5fd3c6';c.beginPath();c.arc(bx,by,14,0,7);c.fill();
+  c.fillStyle='#c9f5ef';c.beginPath();c.arc(bx,by+6,8,0,Math.PI);c.fill();
+ }
+ const hy=-18;
+ c.fillStyle='#5fd3c6';c.beginPath();c.arc(-8,hy-16,8,0,7);c.arc(10,hy-17,8,0,7);c.fill();
+ c.fillStyle='#ff9fb0';c.beginPath();c.arc(-8,hy-16,4,0,7);c.arc(10,hy-17,4,0,7);c.fill();
+ c.fillStyle='#5fd3c6';c.beginPath();c.ellipse(2,hy,21,18,0,0,7);c.fill();
+ c.fillStyle='#c9f5ef';c.beginPath();c.ellipse(8,hy+7,12,9,0,0,7);c.fill();
+ c.fillStyle='#2b2140';c.beginPath();c.arc(8,hy-4,3.5,0,7);c.arc(16,hy-4,3.5,0,7);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(9,hy-5,1.3,0,7);c.arc(17,hy-5,1.3,0,7);c.fill();
+ c.fillStyle='#ff9fb0aa';c.beginPath();c.arc(2,hy+4,4,0,7);c.arc(20,hy+4,3,0,7);c.fill();
+ c.fillStyle='#2b2140';c.beginPath();c.arc(20,hy+3,2,0,7);c.fill();
+ c.restore();
+}
+function player(){
+ if(st.inv>0&&(st.inv>>2)%2)ctx.globalAlpha=.4;
+ const run=st.mode==='play'&&st.y>=GY,bob=run?Math.abs(Math.sin(st.t/4))*5:0;
+ const sq=st.squash/8*.12,sx=1+sq,sy=1-sq;
+ ctx.fillStyle='#0000002a';ctx.beginPath();ctx.ellipse(PX,GY+2,34-(GY-st.y)*.08,6,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(PX,st.y-bob);ctx.scale(sx,sy);
+ if(run)ctx.rotate(Math.sin(st.t/4)*.04);
+ if(sprite){const w=Math.min(140,SH*sprite.width/sprite.height),h=w*sprite.height/sprite.width;ctx.drawImage(sprite,-w/2,-h,w,h)}
+ else{ctx.scale(1.35,1.35);drawNagamofu(ctx,0,0,st.t,set.flip)}
+ ctx.restore();ctx.globalAlpha=1;
+}
+function hud(){
+ ctx.textAlign='left';
+ acorn({x:32,y:32});
+ ctx.fillStyle='#3a2614';ctx.font='800 26px "M PLUS Rounded 1c",sans-serif';ctx.fillText('× '+st.nut,50,42);
+ ctx.font='500 16px "M PLUS Rounded 1c",sans-serif';ctx.fillText((st.score|0)+' pt　ベスト '+best,20,70);
+ for(let i=0;i<st.life;i++)heart(W-34-i*34,32);
+ ctx.textAlign='center';
+ for(const p of st.pops){ctx.fillStyle=p.c;ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';ctx.fillText(p.txt,p.x,p.y)}
+}
+function heart(x,y){ctx.fillStyle='#e8453c';ctx.beginPath();ctx.moveTo(x,y+10);ctx.bezierCurveTo(x-16,y,x-10,y-12,x,y-4);ctx.bezierCurveTo(x+10,y-12,x+16,y,x,y+10);ctx.fill()}
+function panel(t1,t2,t3){
+ ctx.fillStyle='#3a2614cc';ctx.fillRect(0,0,W,H);
+ ctx.textAlign='center';ctx.fillStyle='#fff3d6';
+ ctx.font='800 48px "M PLUS Rounded 1c",sans-serif';ctx.fillText(t1,W/2,H/2-30);
+ ctx.font='500 20px "M PLUS Rounded 1c",sans-serif';ctx.fillText(t2,W/2,H/2+12);
+ if(t3){ctx.fillStyle='#ffd166';ctx.font='800 22px "M PLUS Rounded 1c",sans-serif';ctx.fillText(t3,W/2,H/2+56)}
+}
+function draw(){
+ bg();st.obs.forEach(obstacle);st.nuts.forEach(acorn);player();hud();
+ if(st.mode==='title')panel('ドングリ・ラン','下からキャラの画像をアップロードできるよ',(st.t>>5)%2?'タップでスタート':'');
+ if(st.mode==='over')panel('ばたんきゅ〜','ドングリ '+st.nut+'こ　'+(st.score|0)+' pt',st.t>30?'タップでもう一回':'');
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+const start=d=>{loadSettings(d?.set);if(src)process();else drawPreview();loop()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
