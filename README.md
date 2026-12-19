@@ -7,12 +7,14 @@
 | `public/index.html` | サイトのトップ（ゲームの棚） |
 | `public/img/` | カバー画像とシェア用画像 |
 | `src/` | ワーカー（`/api/` だけ担当。神経ド衰弱のAIお題生成、聖地巡礼スナップのAI） |
-| `public/<ゲーム名>/` | 各ゲーム（kakurenbo / donguri / doubutsu / ningen / seichi / shinkei / miyanashi / pizza / tekishoku / osouji / matcha / dopagaki / koukai / tenten / ehon） |
+| `public/<ゲーム名>/` | 各ゲーム（donguri / doubutsu / ningen / seichi / shinkei / miyanashi / pizza / tekishoku / osouji / matcha / dopagaki / koukai / tenten / ehon） |
 
 新しいゲームは `public/` にフォルダを1つ足して、トップにカードを1枚足す。
 このリポジトリに変更が入ると、Cloudflare が自動でデプロイします。
 
 神経ド衰弱のAIお題生成には、Cloudflare のシークレット `ANTHROPIC_API_KEY`（Claude API のキー）が必要です。
+
+旅館かくれんぼは非公開で `archive/kakurenbo/` に保管中（Claudeのアーティファクトでだけ遊べる）。
 
 八百長クイズは非公開にして `archive/yaocho/` に保管中（戻すときは public・src・トップのカードを元に戻す）。
 
