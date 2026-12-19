@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旅館かくれんぼ</title>
+<meta name="claude:search" content="好きなキャラの画像をアップロードすると、そのキャラが旅館の和室に隠れるスマホ向けかくれんぼゲーム。押入れ・こたつ・掛け軸・広縁の椅子・布団など10か所をタップして探す。ときどき顔をのぞかせるキャラを見逃さず、湯加減ヒントを頼りに5ラウンド挑戦する。和室のイラスト調の宝探し・間違い探し系パズル。">
+<meta name="description" content="好きなキャラの画像をアップロードすると、旅館の和室のどこかに隠れる。ちらっと顔を出す瞬間を見逃すな。スマホで遊べるかくれんぼゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="エクステン堂">
+<meta property="og:title" content="旅館かくれんぼ｜エクステン堂">
+<meta property="og:description" content="好きなキャラの画像をアップロードすると、旅館の和室のどこかに隠れる。ちらっと顔を出す瞬間を見逃すな。">
+<meta property="og:url" content="https://extendo.getup117.workers.dev/kakurenbo/">
+<meta property="og:image" content="https://extendo.getup117.workers.dev/img/ogp_kakurenbo.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe4cc,#1c1f31);--ink:light-dark(#2a1d14,#f2e9d8);--sub:light-dark(#6b5a48,#b9b0a0);--panel:light-dark(#fffaf0,#282c44);--wood:#6b4428;--acc:#c8432b;--line:light-dark(#d8c9a8,#3b4060)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:46px;padding:0 22px;cursor:pointer;background:var(--acc);color:#fff}
+button:focus-visible,label:focus-within{outline:3px solid #e9a23b;outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:480px;margin:0 auto;padding:10px 12px 28px}
+header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
+h1{font:400 26px/1.05 "Zen Antique Soft",serif;margin:0;flex:1}
+#mute{min-height:40px;padding:0 14px;font-size:14px}
+#hud{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--sub);padding:0 2px 8px;min-height:30px}
+#hud b{color:var(--ink);font-size:16px}
+#meter{display:flex;gap:4px;align-items:center}
+#meter i{width:16px;height:10px;border-radius:5px;background:var(--line)}
+#meter i.on{background:var(--acc)}
+#time{margin-left:auto;font-variant-numeric:tabular-nums}
+#wrap{position:relative;border-radius:16px;overflow:hidden;border:6px solid var(--wood);box-shadow:0 10px 30px #0004;background:#2b2119;user-select:none;-webkit-user-select:none}
+#room{display:block;width:100%;height:auto;touch-action:manipulation}
+.spot{cursor:pointer}
+.spot.shk{animation:shk .42s;transform-box:fill-box;transform-origin:50% 90%}
+@keyframes shk{20%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}80%{transform:rotate(-1deg)}}
+.cg,.door{transition:transform .32s cubic-bezier(.3,1.5,.6,1)}
+.bub{position:absolute;transform:translate(-50%,-110%);background:#fffaf0;color:#2a1d14;border:2px solid #2a1d14;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;animation:bub 1.9s forwards;z-index:3}
+.bub.rustle{background:#2a1d14;color:#fffaf0}
+@keyframes bub{0%{opacity:0;margin-top:6px}12%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
+#msg{min-height:52px;margin-top:10px;padding:12px 16px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:15px}
+#msg small{display:block;font-weight:500;color:var(--sub);font-size:13px}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:5}
+.ov.show{display:flex}
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px 18px;width:100%;max-width:340px;box-shadow:0 12px 40px #0006}
+.card h2{font:400 30px/1.1 "Zen Antique Soft",serif;margin:0 0 6px}
+.card p{margin:6px 0;font-size:14px;color:var(--sub)}
+#title{background:#1c1408aa;backdrop-filter:blur(2px)}
+.pv{width:120px;height:120px;margin:10px auto;border-radius:20px;background:repeating-conic-gradient(#0000 0 25%,#8881 0 50%) 0/20px 20px;display:grid;place-items:center}
+.pv img{max-width:100%;max-height:100%}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.up{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:999px;border:2px dashed var(--acc);color:var(--acc);font-weight:700;cursor:pointer}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);padding:0 12px;margin-top:10px;text-align:center}
+.chk{display:flex;gap:6px;align-items:center;justify-content:center;font-size:13px;color:var(--sub);margin-top:8px}
+.chk input{width:18px;height:18px}
+#dark{background:#0b0a14e6;color:#f6ecd8;font:400 34px/1.2 "Zen Antique Soft",serif;transition:background .4s}
+#dark img{width:110px;height:110px;object-fit:contain;margin-bottom:12px;animation:hop .6s infinite alternate}
+@keyframes hop{to{transform:translateY(-10px) rotate(4deg)}}
+#res{background:#1c140888}
+.card .big{font:400 40px/1.1 "Zen Antique Soft",serif;color:var(--acc);margin:0}
+.stats{display:flex;justify-content:center;gap:16px;margin:10px 0}
+.stats div{font-size:13px;color:var(--sub)}
+.stats b{display:block;font-size:24px;color:var(--ink)}
+#pop{position:absolute;z-index:4;pointer-events:none;object-fit:contain;transition:all .7s cubic-bezier(.3,1.4,.5,1);display:none;filter:drop-shadow(0 6px 10px #0007)}
+.how{font-size:13px;color:var(--sub);margin-top:14px;line-height:1.7}
+.how b{color:var(--ink)}
+</style>
+<main>
+<header><h1>旅館かくれんぼ</h1><a href="../" style="color:var(--sub);font-size:13px;font-weight:700;padding:10px 4px">エクステン堂へ</a><button id="mute" class="ghost" aria-pressed="false">音あり</button></header>
+<div id="hud"><span>その<b id="rnd">1</b>/5</span><span>のぼせ</span><span id="meter"></span><span id="time">0.0秒</span></div>
+<div id="wrap">
+<svg id="room" viewBox="0 0 360 520" aria-label="旅館の和室"></svg>
+<img id="pop" alt="">
+<div id="title" class="ov show"><div class="card">
+<h2>旅館かくれんぼ</h2>
+<p>キャラの画像をえらぶと、この和室のどこかに隠れます</p>
+<div class="pv"><img id="pvimg" alt="隠れるキャラ"></div>
+<div class="row"><label class="up">画像をアップロード<input type="file" id="file" accept="image/*"></label></div>
+<label class="chk"><input type="checkbox" id="circ">まるく切り抜く</label>
+<input type="text" id="cname" placeholder="キャラの名前（なくてもOK）" maxlength="12" aria-label="キャラの名前">
+<div class="row"><button id="start">かくれんぼ開始</button></div>
+<p id="bestline"></p>
+</div></div>
+<div id="dark" class="ov"></div>
+<div id="res" class="ov"><div class="card" id="rescard"></div></div>
+</div>
+<div id="msg">画像をえらんで「かくれんぼ開始」<small>画像はこの端末の中だけで使い、どこにも送りません</small></div>
+<div class="how"><b>あそびかた</b>　あやしい場所をタップ。ときどきキャラが<b>ちらっ</b>と顔を出すので見逃さないで。外すと<b>湯加減ヒント</b>（あつい＝近い／ぬるい＝遠い）。外しすぎると<b>のぼせ</b>て負け。後半はキャラが移動したり、ニセの物音もします。</div>
+</main>
+<script>
+{
+const W=360,H=520;
+const DEF='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M40 14q-6-8 0-12M52 12q-6-8 0-12M64 14q-6-8 0-12" stroke="#c9bfae" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="62" rx="46" ry="34" fill="#a5612f"/><ellipse cx="50" cy="56" rx="42" ry="32" fill="#d08b4c"/><circle cx="50" cy="38" r="9" fill="none" stroke="#7a4220" stroke-width="3"/><path d="M45 38h10M50 33v10" stroke="#7a4220" stroke-width="2.5"/><circle cx="36" cy="60" r="4.5" fill="#2e1a0e"/><circle cx="64" cy="60" r="4.5" fill="#2e1a0e"/><ellipse cx="28" cy="69" rx="6" ry="3.5" fill="#f2a08a"/><ellipse cx="72" cy="69" rx="6" ry="3.5" fill="#f2a08a"/><path d="M45 68q5 5 10 0" stroke="#2e1a0e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
+const DEFNAME='まんじゅうくん';
+const RCFG=[{peek:3600,miss:5,move:0,fake:0,show:900},{peek:5200,miss:4,move:0,fake:0,show:800},{peek:6800,miss:4,move:.5,fake:0,show:700},{peek:8000,miss:4,move:.6,fake:.5,show:600},{peek:9500,miss:3,move:1,fake:.7,show:500}];
+
+const SP=[
+{id:'oshiire',name:'押入れ',hit:[12,38,108,190],c:[66,133],hide:[68,62,48],peek:[0,0],door:24,
+back:'<rect x="12" y="38" width="108" height="190" fill="#2b2119"/><rect x="12" y="118" width="108" height="7" fill="#5a3a22"/><rect x="70" y="160" width="46" height="18" rx="5" fill="#ece5d2"/><rect x="70" y="180" width="46" height="18" rx="5" fill="#c3cfe4"/><rect x="70" y="200" width="46" height="22" rx="5" fill="#ece5d2"/>',
+cover:'<rect x="12" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M16 200l14-22 10 12 12-20 14 30z" fill="#c9d6c6" opacity=".7"/><circle cx="58" cy="136" r="4" fill="#5a3a22"/><g class="door"><rect x="66" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M68 200l16-26 10 10 10-16 14 32z" fill="#c9d6c6" opacity=".7"/><circle cx="74" cy="136" r="4" fill="#5a3a22"/></g>',
+empty:['予備の布団しかない','枕がもう1個あった','忘れ物：片方の靴下']},
+{id:'kakejiku',name:'掛け軸の裏',hit:[148,34,66,140],c:[181,105],hide:[160,74,42],peek:[-32,0],
+back:'',cover:'<path d="M181 34l-20 10M181 34l20 10" stroke="#4a2e1c" stroke-width="1.5"/><rect x="156" y="48" width="50" height="118" fill="#b9a06e"/><rect x="162" y="56" width="38" height="98" fill="#f7f2e4"/><circle cx="181" cy="96" r="13" fill="none" stroke="#222" stroke-width="4" stroke-dasharray="70 12" stroke-linecap="round"/><rect x="190" y="134" width="6" height="6" fill="#c8432b"/><rect x="152" y="43" width="58" height="6" rx="3" fill="#4a2e1c"/><rect x="152" y="164" width="58" height="7" rx="3.5" fill="#4a2e1c"/>',
+empty:['裏は壁。当然','達筆すぎて読めない','「一期一会」…たぶん']},
+{id:'tsubo',name:'床の間の壺',hit:[166,128,60,90],c:[196,180],hide:[183,180,26],peek:[0,-36],
+back:'',cover:'<path d="M196 162q-8-18-14-26M196 162q8-14 16-20" stroke="#5a3a22" stroke-width="2" fill="none"/><g fill="#d4452c"><path d="M182 136l3 6 6-2-4 5 4 5-6-1-3 6-3-6-6 1 4-5-4-5 6 2z"/><path d="M212 142l3 5 5-1-3 4 3 4-5-1-3 5-2-5-5 1 3-4-3-4 5 1z" fill="#e38a2c"/></g><rect x="188" y="158" width="16" height="14" fill="#2f4a6a"/><ellipse cx="196" cy="158" rx="9" ry="3" fill="#1d3049"/><ellipse cx="196" cy="192" rx="20" ry="22" fill="#2f4a6a"/><path d="M178 190q18 8 36 0" stroke="#e8e2d0" stroke-width="3" fill="none"/>',
+empty:['もみじが1枚落ちた','壺の中は空っぽ','高そう。そっと戻す']},
+{id:'curtain',name:'広縁のカーテン',hit:[238,40,34,190],c:[255,135],hide:[241,120,28],peek:[28,0],
+back:'',cover:'<path d="M240 40h30v188h-30z" fill="#b8975f"/><path d="M248 42v184M258 42v184M265 42v184" stroke="#957646" stroke-width="2"/><path d="M238 132h34" stroke="#6b4428" stroke-width="5"/>',
+empty:['カーテンが揺れただけ','窓の外はいい紅葉','ほこり一つない']},
+{id:'fridge',name:'広縁の冷蔵庫',hit:[270,158,36,72],c:[288,200],hide:[275,190,26],peek:[0,-30],
+back:'',cover:'<rect x="274" y="178" width="28" height="50" rx="3" fill="#ece9e1" stroke="#9a958a" stroke-width="1.5"/><path d="M276 196h24" stroke="#b5b0a4"/><rect x="296" y="200" width="2.5" height="12" rx="1" fill="#8a857a"/><rect x="280" y="170" width="6" height="8" rx="1" fill="#7aa36f" opacity=".85"/><rect x="290" y="172" width="6" height="6" rx="1" fill="#f3efe6" stroke="#9a958a" stroke-width=".8"/>',
+empty:['瓶の牛乳が冷えてる','有料ドリンク。触らない','中は空っぽ']},
+{id:'chair',name:'広縁の椅子',hit:[298,134,54,94],c:[324,186],hide:[306,150,36],peek:[0,-30],
+back:'',cover:'<rect x="302" y="144" width="44" height="54" rx="8" fill="#6d4b33"/><rect x="307" y="149" width="34" height="44" rx="6" fill="#d9c7a2"/><path d="M298 200h52l-4 12h-44z" fill="#6d4b33"/><path d="M302 204h44" stroke="#d9c7a2" stroke-width="5" stroke-linecap="round"/><path d="M304 212v16M344 212v16" stroke="#4a2e1c" stroke-width="4"/>',
+empty:['広縁の椅子、謎の特等席','座ったら景色が良かった','いない。座り心地は良い']},
+{id:'yukata',name:'浴衣の裏',hit:[10,238,96,156],c:[57,315],hide:[34,300,46],peek:[0,60],
+back:'',cover:'<rect x="18" y="244" width="6" height="150" fill="#5a3a22"/><rect x="90" y="244" width="6" height="150" fill="#5a3a22"/><rect x="10" y="246" width="94" height="6" rx="2" fill="#6b4428"/><rect x="12" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><rect x="84" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><path d="M14 252h86v48H82v84H32v-84H14z" fill="#f5f2ea"/><path d="M22 252v48M40 252v132M56 252v132M72 252v132M92 252v48" stroke="#2f4f8a" stroke-width="3" opacity=".75"/><path d="M48 252l9 18 9-18" fill="none" stroke="#2f4f8a" stroke-width="3"/><rect x="32" y="318" width="50" height="12" fill="#2f4f8a"/>',
+empty:['浴衣のサイズはLだった','帯だけ2本ある','いない。いい匂いはする']},
+{id:'kotatsu',name:'こたつ',hit:[76,280,206,120],c:[180,345],hide:[98,334,46],peek:[-46,0],
+back:'',cover:'<path d="M96 314h168l30 82H66z" fill="#a8402f"/><path d="M110 330h140M100 352h160M88 374h184" stroke="#c9634d" stroke-width="3" opacity=".7"/><path d="M96 290h168l12 30H84z" fill="#7a4a28"/><path d="M84 320h192v6H84z" fill="#5a3a22"/><ellipse cx="140" cy="302" rx="13" ry="9" fill="#3c4a3a"/><path d="M152 298l9-4" stroke="#3c4a3a" stroke-width="4" stroke-linecap="round"/><rect x="132" y="290" width="16" height="4" rx="2" fill="#2e3a2c"/><ellipse cx="178" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="198" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="228" cy="304" rx="16" ry="6" fill="#2a1d14"/><circle cx="222" cy="301" r="5" fill="#d08b4c"/><circle cx="233" cy="301" r="5" fill="#d08b4c"/><circle cx="250" cy="308" r="6" fill="#e8892c"/>',
+empty:['ぬくすぎて自分が出られない','みかんの皮が出てきた','足が温まっただけ']},
+{id:'zabuton',name:'座布団の山',hit:[20,398,92,66],c:[64,434],hide:[46,416,36],peek:[0,-32],
+back:'',cover:'<rect x="26" y="440" width="76" height="18" rx="8" fill="#5c3560"/><rect x="26" y="426" width="76" height="18" rx="8" fill="#6a3f6e"/><rect x="26" y="412" width="76" height="18" rx="8" fill="#7b4c80"/><circle cx="64" cy="421" r="2.5" fill="#e3c06a"/>',
+empty:['座布団が1枚増えた？','ふかふか','いない']},
+{id:'futon',name:'布団の中',hit:[176,408,184,112],c:[270,470],hide:[282,446,48],peek:[0,-32],
+back:'<path d="M192 420h160l8 100H180z" fill="#f6f3ec" stroke="#d8d2c2"/><rect x="212" y="422" width="54" height="18" rx="9" fill="#e8dcc0"/><path d="M220 431h38" stroke="#cdbd99" stroke-width="2"/>',
+cover:'<path d="M186 444q86-10 170-4l4 80H176z" fill="#c8d6ea"/><path d="M200 460l140-4M196 480l150-4M190 500l162-4" stroke="#9fb3d4" stroke-width="3"/><path d="M186 444q86-10 170-4" stroke="#8ea4c8" stroke-width="3" fill="none"/>',
+empty:['布団がまだあったかい…？','湯たんぽだった','寝たくなってきた']}
+];
+const byId=Object.fromEntries(SP.map(s=>[s.id,s]));
+
+const base=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ec"/><stop offset="1" stop-color="#f4e6c8"/></linearGradient><linearGradient id="tat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfae70"/><stop offset="1" stop-color="#d6c486"/></linearGradient></defs>
+<rect width="360" height="24" fill="#4a2e1c"/><rect y="24" width="360" height="8" fill="#7a5232"/><rect y="32" width="360" height="198" fill="#e9dcbc"/>
+<rect x="130" y="40" width="104" height="190" fill="#d9c69c"/><rect x="130" y="32" width="104" height="10" fill="#6b4428"/><path d="M130 206h104v24H130z" fill="#8a5a34"/><rect x="130" y="224" width="104" height="6" fill="#2e1c12"/>
+<rect x="240" y="40" width="110" height="120" fill="url(#sky)"/><path d="M240 120l26-22 18 12 30-28 36 30v48H240z" fill="#8aa39a" opacity=".7"/><g fill="#d4562e"><circle cx="330" cy="98" r="14"/><circle cx="316" cy="108" r="10" fill="#e3872f"/><circle cx="342" cy="112" r="9"/></g><path d="M240 40h110M290 40v120M240 100h110" stroke="#8a6a4a" stroke-width="3"/><rect x="240" y="160" width="110" height="70" fill="#b88a5a"/><path d="M240 178h110M240 198h110M240 216h110" stroke="#a37848" stroke-width="1.5"/>
+<rect y="32" width="10" height="198" fill="#7a5232"/><rect x="122" y="32" width="8" height="198" fill="#9a6a3c"/><rect x="234" y="32" width="6" height="198" fill="#7a5232"/><rect x="350" y="32" width="10" height="198" fill="#7a5232"/>
+<rect y="230" width="360" height="290" fill="url(#tat)"/><rect y="228" width="360" height="6" fill="#8a5a34"/>
+<g stroke="#3d4a2e" stroke-width="4" opacity=".55"><path d="M0 332h360M0 452h360M60 234L-19 520M180 234v286M300 234l79 286"/></g>`;
+const room=document.getElementById('room');
+room.innerHTML=base+SP.map(s=>`<g class="spot" id="sp-${s.id}" data-id="${s.id}" role="button" aria-label="${s.name}">${s.back}<g class="slot" id="slot-${s.id}"></g>${s.cover}<rect x="${s.hit[0]}" y="${s.hit[1]}" width="${s.hit[2]}" height="${s.hit[3]}" fill="transparent"/></g>`).join('');
+
+const $=i=>document.getElementById(i);
+const wrap=$('wrap'),msg=$('msg'),pop=$('pop');
+let charURL=DEF,srcImg=null,best=0,muted=false,ac=null;
+try{best=+localStorage.getItem('rk-best')||0}catch(e){}
+let st={phase:'title',r:0,hid:null,miss:0,tapped:new Set(),t0:0,scores:[]},timers=[],tick=null;
+
+const beep=(f,d=.12,type='sine',v=.15,delay=0)=>{if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音なし':'音あり';$('mute').setAttribute('aria-pressed',muted)};
+
+const nm=()=>$('cname').value.trim()||(charURL===DEF?DEFNAME:'あの子');
+const say=(a,b='')=>{msg.innerHTML='';msg.append(a);if(b){const s=document.createElement('small');s.textContent=b;msg.append(s)}};
+const pct=(x,y)=>({left:x/W*100+'%',top:y/H*100+'%'});
+function bubble(id,text,cls=''){const s=byId[id],b=document.createElement('div');b.className='bub '+cls;b.textContent=text;Object.assign(b.style,pct(s.c[0],s.hit[1]+6));wrap.append(b);setTimeout(()=>b.remove(),1900)}
+function shake(id){const g=$('sp-'+id);g.classList.remove('shk');void g.getBBox();g.classList.add('shk');setTimeout(()=>g.classList.remove('shk'),450)}
+const door=(id,dx)=>{const d=$('sp-'+id).querySelector('.door');if(d)d.style.transform=`translate(${dx}px,0)`};
+
+function setPreview(){$('pvimg').src=charURL}
+function process(){
+  if(!srcImg)return;
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const iw=srcImg.naturalWidth,ih=srcImg.naturalHeight;
+  if($('circ').checked){const sc=Math.max(256/iw,256/ih);x.save();x.beginPath();x.arc(128,128,122,0,7);x.clip();x.drawImage(srcImg,(256-iw*sc)/2,(256-ih*sc)/2,iw*sc,ih*sc);x.restore();x.lineWidth=8;x.strokeStyle='#fffaf0';x.beginPath();x.arc(128,128,122,0,7);x.stroke()}
+  else{const sc=Math.min(256/iw,256/ih);x.drawImage(srcImg,(256-iw*sc)/2,(256-ih*sc)/2,iw*sc,ih*sc)}
+  charURL=c.toDataURL('image/png');setPreview();
+}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{srcImg=img;
+  const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(img,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let tr=0;for(let i=3;i<d.length;i+=4)if(d[i]<240)tr++;
+  $('circ').checked=tr<2;process();say('いい感じ。名前を入れて開始しよう')};img.onerror=()=>say('この画像は読み込めませんでした','JPG・PNGなどで試してください');img.src=URL.createObjectURL(f)};
+$('circ').onchange=process;
+
+function meter(){const n=RCFG[st.r].miss;$('meter').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<st.miss?'on':''}"></i>`).join('')}
+function clearT(){timers.forEach(clearTimeout);timers=[];clearInterval(tick)}
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+
+function placeChar(id){
+  document.querySelectorAll('.slot').forEach(s=>s.innerHTML='');
+  const s=byId[id],[x,y,z]=s.hide;
+  $('slot-'+id).innerHTML=`<g class="cg"><image href="${charURL}" x="${x}" y="${y}" width="${z}" height="${z}" preserveAspectRatio="xMidYMid meet"/></g>`;
+  st.hid=id;
+}
+function peek(){
+  if(st.phase!=='play')return;const c=RCFG[st.r],s=byId[st.hid],g=document.querySelector('#slot-'+st.hid+' .cg');
+  if(g){g.style.transform=`translate(${s.peek[0]}px,${s.peek[1]}px)`;if(s.door)door(s.id,s.door);beep(1400,.06,'triangle',.06);
+    later(()=>{g.style.transform='';if(s.door)door(s.id,0)},c.show)}
+  if(c.fake&&Math.random()<c.fake){const o=SP.filter(x=>x.id!==st.hid);const f=o[Math.random()*o.length|0];later(()=>{if(st.phase!=='play')return;shake(f.id);bubble(f.id,'ゴソッ…','rustle');beep(180,.12,'square',.05)},c.peek*.45)}
+  later(peek,c.peek*(.8+Math.random()*.4));
+}
+function countdown(){
+  st.phase='count';clearT();meter();$('rnd').textContent=st.r+1;$('time').textContent='0.0秒';
+  document.querySelectorAll('.door').forEach(d=>d.style.transform='');
+  const dk=$('dark');dk.classList.add('show');dk.innerHTML='';const im=new Image();im.src=charURL;im.alt='';const t=document.createElement('div');t.textContent=nm()+'がかくれるよ';dk.append(im,t);
+  say(`その${st.r+1}　${nm()}がかくれる番`,['まずは小手調べ','顔を出す回数がへるよ','見つけそこねると移動するかも','ニセの物音に注意','最終戦。のぼせ3回まで'][st.r]);
+  const seq=['もういいかい？','まーだだよ','もういいかい？','もういいよ！'];
+  later(()=>{im.remove();placeChar(SP[Math.random()*SP.length|0].id)},1100);
+  seq.forEach((w,i)=>later(()=>{t.textContent=w;beep(i%2?520:660,.18,'triangle',.08)},1100+i*750));
+  later(play,1100+seq.length*750);
+}
+function play(){
+  $('dark').classList.remove('show');st.phase='play';st.miss=0;st.tapped=new Set();st.t0=performance.now();
+  tick=setInterval(()=>$('time').textContent=((performance.now()-st.t0)/1000).toFixed(1)+'秒',100);
+  say('どこにいる？　あやしい所をタップ','ちらっと顔を出す瞬間を見逃さないで');
+  later(peek,RCFG[st.r].peek*.5);
+}
+function tap(id){
+  if(st.phase!=='play')return;
+  if(id===st.hid)return found();
+  if(st.tapped.has(id)){bubble(id,'さっき見た');return}
+  const c=RCFG[st.r],s=byId[id];st.miss++;st.tapped.add(id);meter();shake(id);beep(160,.18,'sawtooth',.07);
+  if(s.door){door(id,44);setTimeout(()=>door(id,0),900)}
+  bubble(id,s.empty[Math.random()*s.empty.length|0]);
+  if(st.miss>=c.miss)return fail();
+  let moved=false;
+  if(c.move&&Math.random()<c.move){const o=SP.filter(x=>x.id!==st.hid&&x.id!==id&&!st.tapped.has(x.id));if(o.length){placeChar(o[Math.random()*o.length|0].id);moved=true}}
+  const h=byId[st.hid],d=Math.hypot(s.c[0]-h.c[0],s.c[1]-h.c[1]);
+  const heat=d<120?'湯加減：あつい！ すぐ近く':d<210?'湯加減：いい湯。まあまあ近い':'湯加減：ぬるい… 遠そう';
+  say(heat,(moved?'ゴソゴソ…どこかへ移動した気配。':'')+`のぼせまであと${c.miss-st.miss}回`);
+}
+function popOut(cb){
+  const s=byId[st.hid],[x,y,z]=s.hide;document.querySelectorAll('.slot').forEach(e=>e.innerHTML='');
+  pop.src=charURL;pop.style.transition='none';Object.assign(pop.style,pct(x,y),{width:z/W*100+'%',height:z/H*100+'%',display:'block',transform:'none'});
+  if(s.door)door(s.id,44);void pop.offsetWidth;pop.style.transition='';
+  Object.assign(pop.style,pct(110,120),{width:140/W*100+'%',height:140/H*100+'%',transform:'rotate(-6deg)'});
+  setTimeout(cb,850);
+}
+function found(){
+  st.phase='res';clearT();const sec=(performance.now()-st.t0)/1000,sc=Math.max(100,Math.round(1000-sec*20-st.miss*120));st.scores[st.r]=sc;
+  [660,880,1100,1320].forEach((f,i)=>beep(f,.16,'triangle',.1,i*.09));
+  say(`みーつけた！　${nm()}は${byId[st.hid].name}にいた`);
+  popOut(()=>result(true,sec,sc));
+}
+function fail(){
+  st.phase='res';clearT();st.scores[st.r]=0;beep(300,.3,'sine',.1);beep(200,.4,'sine',.1,.25);
+  say(`のぼせた…　${nm()}は${byId[st.hid].name}にいた`);
+  popOut(()=>result(false,0,0));
+}
+function result(ok,sec,sc){
+  const last=st.r===4,card=$('rescard');
+  card.innerHTML=ok?`<img src="${charURL}" alt="" style="width:96px;height:96px;object-fit:contain;transform:rotate(-6deg)"><p class="big">みーつけた！</p><p></p><div class="stats"><div>タイム<b>${sec.toFixed(1)}秒</b></div><div>外した<b>${st.miss}回</b></div><div>得点<b>${sc}</b></div></div>`
+   :`<img src="${charURL}" alt="" style="width:96px;height:96px;object-fit:contain;opacity:.8"><p class="big">のぼせた…</p><p></p><div class="stats"><div>得点<b>0</b></div></div>`;
+  card.querySelectorAll('p')[1].textContent=`${nm()}は「${byId[st.hid].name}」にいた`;
+  const b=document.createElement('button');b.textContent=last?'結果を見る':'次のかくれんぼへ';b.onclick=()=>{$('res').classList.remove('show');pop.style.display='none';last?end():(st.r++,countdown())};
+  const row=document.createElement('div');row.className='row';row.append(b);card.append(row);$('res').classList.add('show');b.focus();
+}
+function end(){
+  st.phase='end';const tot=st.scores.reduce((a,b)=>a+(b||0),0),nb=tot>best;if(nb){best=tot;try{localStorage.setItem('rk-best',best)}catch(e){}}
+  const rank=tot>=4200?'伝説の女将':tot>=3200?'敏腕仲居':tot>=2000?'常連客':tot>=800?'湯あたり客':'迷子の宿泊客';
+  const card=$('rescard');
+  card.innerHTML=`<p>合計</p><p class="big">${tot}点</p><p style="font-size:18px;color:var(--ink);font-weight:700">称号：${rank}</p><p>${nb?'自己ベスト更新！':'自己ベスト '+best+'点'}</p><div class="stats">${st.scores.map((s,i)=>`<div>その${i+1}<b>${s}</b></div>`).join('')}</div><div class="row"><button id="again">もう一回</button><button id="change" class="ghost">キャラを変える</button></div>`;
+  $('res').classList.add('show');say(`おつかれさま。称号は「${rank}」`);
+  $('again').onclick=()=>{$('res').classList.remove('show');startGame()};
+  $('change').onclick=()=>{$('res').classList.remove('show');toTitle()};
+}
+function toTitle(){st.phase='title';clearT();document.querySelectorAll('.slot').forEach(e=>e.innerHTML='');$('bestline').textContent=best?`自己ベスト ${best}点`:'';$('title').classList.add('show');say('画像をえらんで「かくれんぼ開始」','画像はこの端末の中だけで使い、どこにも送りません')}
+function startGame(){st.r=0;st.scores=[];$('title').classList.remove('show');countdown()}
+$('start').onclick=()=>{beep(880,.08);startGame()};
+room.addEventListener('click',e=>{const g=e.target.closest('.spot');if(g)tap(g.dataset.id)});
+$('dark').addEventListener('click',()=>{});
+
+function start(d){if(d&&d.char){charURL=d.char}if(d&&d.name)$('cname').value=d.name;setPreview();toTitle()}
+window.claude?.hot?.snapshot?.(()=>({char:charURL===DEF?null:charURL,name:$('cname').value}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
