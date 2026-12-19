@@ -46,7 +46,11 @@ h1{font:400 26px/1.05 "Zen Antique Soft",serif;margin:0;flex:1}
 .spot{cursor:pointer}
 .spot.shk{animation:shk .42s;transform-box:fill-box;transform-origin:50% 90%}
 @keyframes shk{20%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}80%{transform:rotate(-1deg)}}
-.cg,.door{transition:transform .32s cubic-bezier(.3,1.5,.6,1)}
+.spot.done{filter:saturate(.3) brightness(.88)}
+.rip{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #fffaf0;pointer-events:none;z-index:2;animation:rip .4s ease-out forwards}
+@keyframes rip{from{transform:scale(.3);opacity:.9}to{transform:scale(1.2);opacity:0}}
+#dark small{font:500 13px 'Zen Maru Gothic',sans-serif;opacity:.7;margin-top:14px}
+.cg,.door{transition:transform .2s cubic-bezier(.3,1.5,.6,1)}
 .bub{position:absolute;transform:translate(-50%,-110%);background:#fffaf0;color:#2a1d14;border:2px solid #2a1d14;border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;animation:bub 1.9s forwards;z-index:3}
 .bub.rustle{background:#2a1d14;color:#fffaf0}
 @keyframes bub{0%{opacity:0;margin-top:6px}12%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
@@ -98,39 +102,39 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;border-r
 <div id="res" class="ov"><div class="card" id="rescard"></div></div>
 </div>
 <div id="msg">画像をえらんで「かくれんぼ開始」<small>画像はこの端末の中だけで使い、どこにも送りません</small></div>
-<div class="how"><b>あそびかた</b>　あやしい場所をタップ。ときどきキャラが<b>ちらっ</b>と顔を出すので見逃さないで。外すと<b>湯加減ヒント</b>（あつい＝近い／ぬるい＝遠い）。外しすぎると<b>のぼせ</b>て負け。後半はキャラが移動したり、ニセの物音もします。</div>
+<div class="how"><b>あそびかた</b>　あやしい場所をタップ。一度見た場所は色がうすくなります。ときどきキャラが<b>ちらっ</b>と顔を出すので見逃さないで。外すと<b>湯加減ヒント</b>（あつい＝近い／ぬるい＝遠い）。外しすぎると<b>のぼせ</b>て負け。後半はキャラが移動したり、ニセの物音もします。</div>
 </main>
 <script>
 {
 const W=360,H=520;
 const DEF='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M40 14q-6-8 0-12M52 12q-6-8 0-12M64 14q-6-8 0-12" stroke="#c9bfae" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="62" rx="46" ry="34" fill="#a5612f"/><ellipse cx="50" cy="56" rx="42" ry="32" fill="#d08b4c"/><circle cx="50" cy="38" r="9" fill="none" stroke="#7a4220" stroke-width="3"/><path d="M45 38h10M50 33v10" stroke="#7a4220" stroke-width="2.5"/><circle cx="36" cy="60" r="4.5" fill="#2e1a0e"/><circle cx="64" cy="60" r="4.5" fill="#2e1a0e"/><ellipse cx="28" cy="69" rx="6" ry="3.5" fill="#f2a08a"/><ellipse cx="72" cy="69" rx="6" ry="3.5" fill="#f2a08a"/><path d="M45 68q5 5 10 0" stroke="#2e1a0e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
 const DEFNAME='まんじゅうくん';
-const RCFG=[{peek:3600,miss:5,move:0,fake:0,show:900},{peek:5200,miss:4,move:0,fake:0,show:800},{peek:6800,miss:4,move:.5,fake:0,show:700},{peek:8000,miss:4,move:.6,fake:.5,show:600},{peek:9500,miss:3,move:1,fake:.7,show:500}];
+const RCFG=[{peek:3600,miss:5,move:0,fake:0,show:1100},{peek:5200,miss:4,move:0,fake:0,show:950},{peek:6800,miss:4,move:.5,fake:0,show:800},{peek:8000,miss:4,move:.6,fake:.5,show:700},{peek:9500,miss:3,move:1,fake:.7,show:600}];
 
 const SP=[
 {id:'oshiire',name:'押入れ',hit:[12,38,108,190],c:[66,133],hide:[68,62,48],peek:[0,0],door:24,
 back:'<rect x="12" y="38" width="108" height="190" fill="#2b2119"/><rect x="12" y="118" width="108" height="7" fill="#5a3a22"/><rect x="70" y="160" width="46" height="18" rx="5" fill="#ece5d2"/><rect x="70" y="180" width="46" height="18" rx="5" fill="#c3cfe4"/><rect x="70" y="200" width="46" height="22" rx="5" fill="#ece5d2"/>',
 cover:'<rect x="12" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M16 200l14-22 10 12 12-20 14 30z" fill="#c9d6c6" opacity=".7"/><circle cx="58" cy="136" r="4" fill="#5a3a22"/><g class="door"><rect x="66" y="38" width="54" height="190" fill="#f2ead4" stroke="#6b4428" stroke-width="3"/><path d="M68 200l16-26 10 10 10-16 14 32z" fill="#c9d6c6" opacity=".7"/><circle cx="74" cy="136" r="4" fill="#5a3a22"/></g>',
 empty:['予備の布団しかない','枕がもう1個あった','忘れ物：片方の靴下']},
-{id:'kakejiku',name:'掛け軸の裏',hit:[148,34,66,140],c:[181,105],hide:[160,74,42],peek:[-32,0],
+{id:'kakejiku',name:'掛け軸の裏',hit:[150,36,62,112],c:[181,105],hide:[160,74,42],peek:[-32,0],
 back:'',cover:'<path d="M181 34l-20 10M181 34l20 10" stroke="#4a2e1c" stroke-width="1.5"/><rect x="156" y="48" width="50" height="118" fill="#b9a06e"/><rect x="162" y="56" width="38" height="98" fill="#f7f2e4"/><circle cx="181" cy="96" r="13" fill="none" stroke="#222" stroke-width="4" stroke-dasharray="70 12" stroke-linecap="round"/><rect x="190" y="134" width="6" height="6" fill="#c8432b"/><rect x="152" y="43" width="58" height="6" rx="3" fill="#4a2e1c"/><rect x="152" y="164" width="58" height="7" rx="3.5" fill="#4a2e1c"/>',
 empty:['裏は壁。当然','達筆すぎて読めない','「一期一会」…たぶん']},
-{id:'tsubo',name:'床の間の壺',hit:[166,128,60,90],c:[196,180],hide:[183,180,26],peek:[0,-36],
+{id:'tsubo',name:'床の間の壺',hit:[172,150,48,72],c:[196,180],hide:[183,180,26],peek:[0,-36],
 back:'',cover:'<path d="M196 162q-8-18-14-26M196 162q8-14 16-20" stroke="#5a3a22" stroke-width="2" fill="none"/><g fill="#d4452c"><path d="M182 136l3 6 6-2-4 5 4 5-6-1-3 6-3-6-6 1 4-5-4-5 6 2z"/><path d="M212 142l3 5 5-1-3 4 3 4-5-1-3 5-2-5-5 1 3-4-3-4 5 1z" fill="#e38a2c"/></g><rect x="188" y="158" width="16" height="14" fill="#2f4a6a"/><ellipse cx="196" cy="158" rx="9" ry="3" fill="#1d3049"/><ellipse cx="196" cy="192" rx="20" ry="22" fill="#2f4a6a"/><path d="M178 190q18 8 36 0" stroke="#e8e2d0" stroke-width="3" fill="none"/>',
 empty:['もみじが1枚落ちた','壺の中は空っぽ','高そう。そっと戻す']},
 {id:'curtain',name:'広縁のカーテン',hit:[238,40,34,190],c:[255,135],hide:[241,120,28],peek:[28,0],
 back:'',cover:'<path d="M240 40h30v188h-30z" fill="#b8975f"/><path d="M248 42v184M258 42v184M265 42v184" stroke="#957646" stroke-width="2"/><path d="M238 132h34" stroke="#6b4428" stroke-width="5"/>',
 empty:['カーテンが揺れただけ','窓の外はいい紅葉','ほこり一つない']},
-{id:'fridge',name:'広縁の冷蔵庫',hit:[270,158,36,72],c:[288,200],hide:[275,190,26],peek:[0,-30],
+{id:'fridge',name:'広縁の冷蔵庫',hit:[272,164,30,66],c:[288,200],hide:[275,190,26],peek:[0,-30],
 back:'',cover:'<rect x="274" y="178" width="28" height="50" rx="3" fill="#ece9e1" stroke="#9a958a" stroke-width="1.5"/><path d="M276 196h24" stroke="#b5b0a4"/><rect x="296" y="200" width="2.5" height="12" rx="1" fill="#8a857a"/><rect x="280" y="170" width="6" height="8" rx="1" fill="#7aa36f" opacity=".85"/><rect x="290" y="172" width="6" height="6" rx="1" fill="#f3efe6" stroke="#9a958a" stroke-width=".8"/>',
 empty:['瓶の牛乳が冷えてる','有料ドリンク。触らない','中は空っぽ']},
-{id:'chair',name:'広縁の椅子',hit:[298,134,54,94],c:[324,186],hide:[306,150,36],peek:[0,-30],
+{id:'chair',name:'広縁の椅子',hit:[302,136,50,94],c:[324,186],hide:[306,150,36],peek:[0,-30],
 back:'',cover:'<rect x="302" y="144" width="44" height="54" rx="8" fill="#6d4b33"/><rect x="307" y="149" width="34" height="44" rx="6" fill="#d9c7a2"/><path d="M298 200h52l-4 12h-44z" fill="#6d4b33"/><path d="M302 204h44" stroke="#d9c7a2" stroke-width="5" stroke-linecap="round"/><path d="M304 212v16M344 212v16" stroke="#4a2e1c" stroke-width="4"/>',
 empty:['広縁の椅子、謎の特等席','座ったら景色が良かった','いない。座り心地は良い']},
-{id:'yukata',name:'浴衣の裏',hit:[10,238,96,156],c:[57,315],hide:[34,300,46],peek:[0,60],
+{id:'yukata',name:'浴衣の裏',hit:[10,238,92,156],c:[57,315],hide:[34,300,46],peek:[0,60],
 back:'',cover:'<rect x="18" y="244" width="6" height="150" fill="#5a3a22"/><rect x="90" y="244" width="6" height="150" fill="#5a3a22"/><rect x="10" y="246" width="94" height="6" rx="2" fill="#6b4428"/><rect x="12" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><rect x="84" y="390" width="18" height="5" rx="2" fill="#5a3a22"/><path d="M14 252h86v48H82v84H32v-84H14z" fill="#f5f2ea"/><path d="M22 252v48M40 252v132M56 252v132M72 252v132M92 252v48" stroke="#2f4f8a" stroke-width="3" opacity=".75"/><path d="M48 252l9 18 9-18" fill="none" stroke="#2f4f8a" stroke-width="3"/><rect x="32" y="318" width="50" height="12" fill="#2f4f8a"/>',
 empty:['浴衣のサイズはLだった','帯だけ2本ある','いない。いい匂いはする']},
-{id:'kotatsu',name:'こたつ',hit:[76,280,206,120],c:[180,345],hide:[98,334,46],peek:[-46,0],
+{id:'kotatsu',name:'こたつ',hitPath:'M94 284h172l30 114H64z',hit:[76,280,206,120],c:[180,345],hide:[98,334,46],peek:[-46,0],
 back:'',cover:'<path d="M96 314h168l30 82H66z" fill="#a8402f"/><path d="M110 330h140M100 352h160M88 374h184" stroke="#c9634d" stroke-width="3" opacity=".7"/><path d="M96 290h168l12 30H84z" fill="#7a4a28"/><path d="M84 320h192v6H84z" fill="#5a3a22"/><ellipse cx="140" cy="302" rx="13" ry="9" fill="#3c4a3a"/><path d="M152 298l9-4" stroke="#3c4a3a" stroke-width="4" stroke-linecap="round"/><rect x="132" y="290" width="16" height="4" rx="2" fill="#2e3a2c"/><ellipse cx="178" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="198" cy="306" rx="7" ry="4" fill="#ede6d4"/><ellipse cx="228" cy="304" rx="16" ry="6" fill="#2a1d14"/><circle cx="222" cy="301" r="5" fill="#d08b4c"/><circle cx="233" cy="301" r="5" fill="#d08b4c"/><circle cx="250" cy="308" r="6" fill="#e8892c"/>',
 empty:['ぬくすぎて自分が出られない','みかんの皮が出てきた','足が温まっただけ']},
 {id:'zabuton',name:'座布団の山',hit:[20,398,92,66],c:[64,434],hide:[46,416,36],peek:[0,-32],
@@ -151,7 +155,7 @@ const base=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop off
 <rect y="230" width="360" height="290" fill="url(#tat)"/><rect y="228" width="360" height="6" fill="#8a5a34"/>
 <g stroke="#3d4a2e" stroke-width="4" opacity=".55"><path d="M0 332h360M0 452h360M60 234L-19 520M180 234v286M300 234l79 286"/></g>`;
 const room=document.getElementById('room');
-room.innerHTML=base+SP.map(s=>`<g class="spot" id="sp-${s.id}" data-id="${s.id}" role="button" aria-label="${s.name}">${s.back}<g class="slot" id="slot-${s.id}"></g>${s.cover}<rect x="${s.hit[0]}" y="${s.hit[1]}" width="${s.hit[2]}" height="${s.hit[3]}" fill="transparent"/></g>`).join('');
+room.innerHTML=base+SP.map(s=>`<g class="spot" id="sp-${s.id}" data-id="${s.id}" role="button" aria-label="${s.name}">${s.back}<g class="slot" id="slot-${s.id}"></g>${s.cover}${s.hitPath?`<path d="${s.hitPath}" fill="transparent"/>`:`<rect x="${s.hit[0]}" y="${s.hit[1]}" width="${s.hit[2]}" height="${s.hit[3]}" fill="transparent"/>`}</g>`).join('');
 
 const $=i=>document.getElementById(i);
 const wrap=$('wrap'),msg=$('msg'),pop=$('pop');
@@ -162,6 +166,7 @@ let st={phase:'title',r:0,hid:null,miss:0,tapped:new Set(),t0:0,scores:[]},timer
 const beep=(f,d=.12,type='sine',v=.15,delay=0)=>{if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'音なし':'音あり';$('mute').setAttribute('aria-pressed',muted)};
 
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const nm=()=>$('cname').value.trim()||(charURL===DEF?DEFNAME:'あの子');
 const say=(a,b='')=>{msg.innerHTML='';msg.append(a);if(b){const s=document.createElement('small');s.textContent=b;msg.append(s)}};
 const pct=(x,y)=>({left:x/W*100+'%',top:y/H*100+'%'});
@@ -193,10 +198,14 @@ function placeChar(id){
   $('slot-'+id).innerHTML=`<g class="cg"><image href="${charURL}" x="${x}" y="${y}" width="${z}" height="${z}" preserveAspectRatio="xMidYMid meet"/></g>`;
   st.hid=id;
 }
-function peek(){
+function showPeek(){
   if(st.phase!=='play')return;const c=RCFG[st.r],s=byId[st.hid],g=document.querySelector('#slot-'+st.hid+' .cg');
   if(g){g.style.transform=`translate(${s.peek[0]}px,${s.peek[1]}px)`;if(s.door)door(s.id,s.door);beep(1400,.06,'triangle',.06);
+    if(st.r===0)bubble(s.id,'ちらっ');
     later(()=>{g.style.transform='';if(s.door)door(s.id,0)},c.show)}
+}
+function peek(){
+  if(st.phase!=='play')return;const c=RCFG[st.r];showPeek();
   if(c.fake&&Math.random()<c.fake){const o=SP.filter(x=>x.id!==st.hid);const f=o[Math.random()*o.length|0];later(()=>{if(st.phase!=='play')return;shake(f.id);bubble(f.id,'ゴソッ…','rustle');beep(180,.12,'square',.05)},c.peek*.45)}
   later(peek,c.peek*(.8+Math.random()*.4));
 }
@@ -205,22 +214,24 @@ function countdown(){
   document.querySelectorAll('.door').forEach(d=>d.style.transform='');
   const dk=$('dark');dk.classList.add('show');dk.innerHTML='';const im=new Image();im.src=charURL;im.alt='';const t=document.createElement('div');t.textContent=nm()+'がかくれるよ';dk.append(im,t);
   say(`その${st.r+1}　${nm()}がかくれる番`,['まずは小手調べ','顔を出す回数がへるよ','見つけそこねると移動するかも','ニセの物音に注意','最終戦。のぼせ3回まで'][st.r]);
-  const seq=['もういいかい？','まーだだよ','もういいかい？','もういいよ！'];
-  later(()=>{im.remove();placeChar(SP[Math.random()*SP.length|0].id)},1100);
-  seq.forEach((w,i)=>later(()=>{t.textContent=w;beep(i%2?520:660,.18,'triangle',.08)},1100+i*750));
-  later(play,1100+seq.length*750);
+  const sk=document.createElement('small');sk.textContent='タップでスキップ';dk.append(sk);
+  const seq=st.r?['もういいかい？','もういいよ！']:['もういいかい？','まーだだよ','もういいかい？','もういいよ！'],t1=st.r?800:1100;
+  st.placed=false;document.querySelectorAll('.spot.done').forEach(e=>e.classList.remove('done'));
+  later(()=>{im.remove();placeChar(SP[Math.random()*SP.length|0].id);st.placed=true},t1);
+  seq.forEach((w,i)=>later(()=>{t.textContent=w;beep(i%2?520:660,.18,'triangle',.08)},t1+i*700));
+  later(play,t1+seq.length*700);
 }
 function play(){
   $('dark').classList.remove('show');st.phase='play';st.miss=0;st.tapped=new Set();st.t0=performance.now();
   tick=setInterval(()=>$('time').textContent=((performance.now()-st.t0)/1000).toFixed(1)+'秒',100);
   say('どこにいる？　あやしい所をタップ','ちらっと顔を出す瞬間を見逃さないで');
-  later(peek,RCFG[st.r].peek*.5);
+  later(peek,Math.min(1500,RCFG[st.r].peek*.5));
 }
 function tap(id){
   if(st.phase!=='play')return;
   if(id===st.hid)return found();
   if(st.tapped.has(id)){bubble(id,'さっき見た');return}
-  const c=RCFG[st.r],s=byId[id];st.miss++;st.tapped.add(id);meter();shake(id);beep(160,.18,'sawtooth',.07);
+  const c=RCFG[st.r],s=byId[id];st.miss++;st.tapped.add(id);meter();shake(id);vib(40);$('sp-'+id).classList.add('done');beep(160,.18,'sawtooth',.07);
   if(s.door){door(id,44);setTimeout(()=>door(id,0),900)}
   bubble(id,s.empty[Math.random()*s.empty.length|0]);
   if(st.miss>=c.miss)return fail();
@@ -228,7 +239,8 @@ function tap(id){
   if(c.move&&Math.random()<c.move){const o=SP.filter(x=>x.id!==st.hid&&x.id!==id&&!st.tapped.has(x.id));if(o.length){placeChar(o[Math.random()*o.length|0].id);moved=true}}
   const h=byId[st.hid],d=Math.hypot(s.c[0]-h.c[0],s.c[1]-h.c[1]);
   const heat=d<120?'湯加減：あつい！ すぐ近く':d<210?'湯加減：いい湯。まあまあ近い':'湯加減：ぬるい… 遠そう';
-  say(heat,(moved?'ゴソゴソ…どこかへ移動した気配。':'')+`のぼせまであと${c.miss-st.miss}回`);
+  const left=c.miss-st.miss;if(left===1)later(showPeek,1000);
+  say(heat,(moved?'ゴソゴソ…どこかへ移動した気配。':'')+(left===1?'ラスト1回。もうすぐ顔を出すかも':`のぼせまであと${left}回`));
 }
 function popOut(cb){
   const s=byId[st.hid],[x,y,z]=s.hide;document.querySelectorAll('.slot').forEach(e=>e.innerHTML='');
@@ -239,12 +251,12 @@ function popOut(cb){
 }
 function found(){
   st.phase='res';clearT();const sec=(performance.now()-st.t0)/1000,sc=Math.max(100,Math.round(1000-sec*20-st.miss*120));st.scores[st.r]=sc;
-  [660,880,1100,1320].forEach((f,i)=>beep(f,.16,'triangle',.1,i*.09));
+  vib([30,40,80]);[660,880,1100,1320].forEach((f,i)=>beep(f,.16,'triangle',.1,i*.09));
   say(`みーつけた！　${nm()}は${byId[st.hid].name}にいた`);
   popOut(()=>result(true,sec,sc));
 }
 function fail(){
-  st.phase='res';clearT();st.scores[st.r]=0;beep(300,.3,'sine',.1);beep(200,.4,'sine',.1,.25);
+  st.phase='res';clearT();st.scores[st.r]=0;vib(200);beep(300,.3,'sine',.1);beep(200,.4,'sine',.1,.25);
   say(`のぼせた…　${nm()}は${byId[st.hid].name}にいた`);
   popOut(()=>result(false,0,0));
 }
@@ -269,7 +281,8 @@ function toTitle(){st.phase='title';clearT();document.querySelectorAll('.slot').
 function startGame(){st.r=0;st.scores=[];$('title').classList.remove('show');countdown()}
 $('start').onclick=()=>{beep(880,.08);startGame()};
 room.addEventListener('click',e=>{const g=e.target.closest('.spot');if(g)tap(g.dataset.id)});
-$('dark').addEventListener('click',()=>{});
+$('dark').addEventListener('click',()=>{if(st.phase!=='count')return;clearT();if(!st.placed){placeChar(SP[Math.random()*SP.length|0].id);st.placed=true}play()});
+wrap.addEventListener('pointerdown',e=>{if(st.phase!=='play')return;const r=wrap.getBoundingClientRect(),d=document.createElement('div');d.className='rip';d.style.left=e.clientX-r.left+'px';d.style.top=e.clientY-r.top+'px';wrap.append(d);setTimeout(()=>d.remove(),420)});
 
 function start(d){if(d&&d.char){charURL=d.char}if(d&&d.name)$('cname').value=d.name;setPreview();toTitle()}
 window.claude?.hot?.snapshot?.(()=>({char:charURL===DEF?null:charURL,name:$('cname').value}));
